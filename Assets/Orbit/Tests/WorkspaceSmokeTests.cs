@@ -1,4 +1,9 @@
 using System.Collections;
+using System.Collections.Generic;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+#endif
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -10,6 +15,41 @@ namespace Orbit.Tests
 {
     public class WorkspaceSmokeTests
     {
+        private const string SaveKey = "Orbit.Routines.v2";
+        private readonly Dictionary<string, string> originals = new Dictionary<string, string>();
+
+        [SetUp]
+        public void IsolateLocalState()
+        {
+            void Backup(string key)
+            {
+                if (PlayerPrefs.HasKey(key)) originals[key] = PlayerPrefs.GetString(key);
+                PlayerPrefs.DeleteKey(key);
+            }
+            originals.Clear();
+            Backup("Orbit.Routines.v1");
+            Backup(SaveKey);
+            for (int i = -1; i <= 1; ++i)
+            {
+                Backup("Orbit.Daily.v1." + i);
+                Backup("Orbit.Panel.v1." + i);
+            }
+        }
+
+        [TearDown]
+        public void RestoreLocalState()
+        {
+            PlayerPrefs.DeleteKey(SaveKey);
+            PlayerPrefs.DeleteKey("Orbit.Routines.v1");
+            for (int i = -1; i <= 1; ++i)
+            {
+                PlayerPrefs.DeleteKey("Orbit.Daily.v1." + i);
+                PlayerPrefs.DeleteKey("Orbit.Panel.v1." + i);
+            }
+            foreach (var entry in originals) PlayerPrefs.SetString(entry.Key, entry.Value);
+            PlayerPrefs.Save();
+        }
+
         private static void Press(Button button)
         {
             using (var submit = NavigationSubmitEvent.GetPooled())
@@ -65,180 +105,226 @@ namespace Orbit.Tests
         [UnityTest]
         public IEnumerator CreateReorderAndRecoverAPersonalRoutine()
         {
-            const string key = "Orbit.Routines.v2";
-            bool existed = PlayerPrefs.HasKey(key);
-            string original = PlayerPrefs.GetString(key);
-            PlayerPrefs.SetString(key, "");
-            try
-            {
-                yield return SceneManager.LoadSceneAsync("Workspace");
-                yield return null;
-                yield return null;
-                var center = PanelRoot("Orbit");
-                CaptureWorkspace("Home");
-                yield return Tap("library");
-                CaptureWorkspace("Library");
-                yield return Tap("create");
-                center.Q<TextField>("name").value = "Mañana";
-                center.Q<TextField>("step").value = "Prepara el desayuno";
-                yield return Tap("duration-5");
-                CaptureWorkspace("Editor");
-                yield return Tap("add-step");
-                yield return Tap("step-keys");
-                yield return Tap("key-t");
-                yield return Tap("symbols");
-                yield return Tap("key-é");
-                CaptureWorkspace("Keys");
-                yield return Tap("accept-text");
-                Assert.That(center.Q<TextField>("step").value, Is.EqualTo("Té"));
-                yield return Tap("move-up");
-                yield return Tap("save");
-                Assert.That(center.Q<Label>(className: "routine-title").text, Is.EqualTo("Mañana"));
-                Assert.That(center.Q<Label>(className: "instruction").text, Is.EqualTo("Té"));
-                yield return Tap("advance");
-                yield return Tap("step-timer");
-                Assert.That(PanelRoot("Timer A").Q<Label>(className: "clock-title").text, Is.EqualTo("Mañana"));
-                yield return Tap("steps");
-                CaptureWorkspace("Checklist");
-                yield return Tap("check-1");
-                yield return Tap("back");
-                Assert.IsTrue(center.Q<Label>(className: "eyebrow").ClassListContains("finished"));
-                yield return SceneManager.LoadSceneAsync("Workspace");
-                yield return null;
-                yield return null;
-                center = PanelRoot("Orbit");
-                Assert.That(center.Q<Label>(className: "routine-title").text, Is.EqualTo("Mañana"));
-                Assert.IsTrue(center.Q<Label>(className: "eyebrow").ClassListContains("finished"));
-                yield return Tap("steps");
-                yield return Tap("edit");
-                yield return Tap("delete-list");
-                yield return Tap("cancel");
-                yield return Tap("delete-list");
-                yield return Tap("confirm");
-                Assert.That(center.Q<Button>("routine-3"), Is.Null);
-            }
-            finally
-            {
-                if (existed) PlayerPrefs.SetString(key, original);
-                else PlayerPrefs.DeleteKey(key);
-                PlayerPrefs.Save();
-            }
+            yield return SceneManager.LoadSceneAsync("Workspace");
+            yield return null;
+            yield return null;
+            var center = PanelRoot("Orbit");
+            CaptureWorkspace("Home");
+            yield return Tap("library");
+            CaptureWorkspace("Library");
+            yield return Tap("create");
+            center.Q<TextField>("name").value = "Mañana";
+            center.Q<TextField>("step").value = "Prepara el desayuno";
+            yield return Tap("duration-5");
+            CaptureWorkspace("Editor");
+            yield return Tap("add-step");
+            yield return Tap("step-keys");
+            yield return Tap("key-t");
+            yield return Tap("symbols");
+            yield return Tap("key-é");
+            CaptureWorkspace("Keys");
+            yield return Tap("accept-text");
+            Assert.That(center.Q<TextField>("step").value, Is.EqualTo("Té"));
+            yield return Tap("move-up");
+            yield return Tap("save");
+            Assert.That(center.Q<Label>(className: "routine-title").text, Is.EqualTo("Mañana"));
+            Assert.That(center.Q<Label>(className: "instruction").text, Is.EqualTo("Té"));
+            yield return Tap("advance");
+            yield return Tap("step-timer");
+            Assert.That(PanelRoot("Timer A").Q<Label>(className: "clock-title").text, Is.EqualTo("Mañana"));
+            yield return Tap("steps");
+            CaptureWorkspace("Checklist");
+            yield return Tap("check-1");
+            yield return Tap("back");
+            Assert.IsTrue(center.Q<Label>(className: "eyebrow").ClassListContains("finished"));
+            yield return SceneManager.LoadSceneAsync("Workspace");
+            yield return null;
+            yield return null;
+            center = PanelRoot("Orbit");
+            Assert.That(center.Q<Label>(className: "routine-title").text, Is.EqualTo("Mañana"));
+            Assert.IsTrue(center.Q<Label>(className: "eyebrow").ClassListContains("finished"));
+            yield return Tap("steps");
+            yield return Tap("edit");
+            yield return Tap("delete-list");
+            yield return Tap("cancel");
+            yield return Tap("delete-list");
+            yield return Tap("confirm");
+            Assert.That(center.Q<Button>("routine-3"), Is.Null);
         }
 
         [UnityTest]
         public IEnumerator PresetsSettingsAndTaskSwitches()
         {
-            const string key = "Orbit.Routines.v2";
-            bool existed = PlayerPrefs.HasKey(key);
-            string original = PlayerPrefs.GetString(key);
-            PlayerPrefs.SetString(key, "");
-            try
-            {
-                yield return SceneManager.LoadSceneAsync("Workspace");
-                yield return null;
-                yield return null;
-                yield return Tap("presets", "Timer A");
-                yield return Tap("tag-3", "Timer A");
-                yield return Tap("minutes-5", "Timer A");
-                yield return Tap("settings");
-                CaptureWorkspace("Settings");
-                yield return Tap("sky-1");
-                yield return Tap("sound");
-                yield return Tap("back");
-                yield return Tap("close-presets", "Timer A");
-                yield return Tap("library");
-                yield return Tap("routine-1");
-                yield return Tap("steps");
-                yield return Tap("check-2");
-                Assert.That(PanelRoot("Orbit").Q<Button>("check-2").ClassListContains("checked"));
-                CaptureWorkspace("BagList");
-                yield return Tap("back");
-                CaptureWorkspace("Bag");
-                yield return Tap("library");
-                yield return Tap("routine-2");
-                yield return Tap("step-timer");
-                yield return Tap("toggle", "Timer A");
-                yield return Tap("plus", "Timer A");
-                CaptureWorkspace("Tidy");
-                Assert.That(PanelRoot("Timer A").Q<Label>(className: "digits").text, Does.StartWith("05:").Or.EqualTo("06:00"));
-                yield return Tap("settings");
-                yield return Tap("sky-2");
-                yield return Tap("back");
-                CaptureWorkspace("Twilight");
-                Assert.That(RenderSettings.skybox.shader.name, Is.EqualTo("Orbit/Twilight"));
-            }
-            finally
-            {
-                if (existed) PlayerPrefs.SetString(key, original);
-                else PlayerPrefs.DeleteKey(key);
-                PlayerPrefs.Save();
-            }
+            yield return SceneManager.LoadSceneAsync("Workspace");
+            yield return null;
+            yield return null;
+            yield return Tap("presets", "Timer A");
+            yield return Tap("tag-3", "Timer A");
+            yield return Tap("minutes-5", "Timer A");
+            yield return Tap("settings");
+            CaptureWorkspace("Settings");
+            yield return Tap("sky-1");
+            yield return Tap("sound");
+            yield return Tap("back");
+            yield return Tap("close-presets", "Timer A");
+            yield return Tap("library");
+            yield return Tap("routine-1");
+            yield return Tap("steps");
+            yield return Tap("check-2");
+            Assert.That(PanelRoot("Orbit").Q<Button>("check-2").ClassListContains("checked"));
+            CaptureWorkspace("BagList");
+            yield return Tap("back");
+            CaptureWorkspace("Bag");
+            yield return Tap("library");
+            yield return Tap("routine-2");
+            yield return Tap("step-timer");
+            yield return Tap("toggle", "Timer A");
+            yield return Tap("plus", "Timer A");
+            CaptureWorkspace("Tidy");
+            Assert.That(PanelRoot("Timer A").Q<Label>(className: "digits").text, Does.StartWith("05:").Or.EqualTo("06:00"));
+            yield return Tap("settings");
+            yield return Tap("sky-2");
+            yield return Tap("back");
+            CaptureWorkspace("Twilight");
+            Assert.That(RenderSettings.skybox.shader.name, Is.EqualTo("Orbit/Twilight"));
         }
 
         [UnityTest]
         public IEnumerator ResumeStepAndTimerAfterReload()
         {
-            const string key = "Orbit.Routines.v2";
-            bool existed = PlayerPrefs.HasKey(key);
-            string original = PlayerPrefs.GetString(key);
-            PlayerPrefs.SetString(key, "");
-            VisualElement Panel(string name) => GameObject.Find("Orbit Workspace").transform
-                .Find(name).GetComponent<UIDocument>().rootVisualElement;
+            yield return SceneManager.LoadSceneAsync("Workspace");
+            yield return null;
+            yield return null;
+            var center = PanelRoot("Orbit");
+            Press(center.Q<Button>("advance"));
+            yield return null;
+            Press(center.Q<Button>("step-timer"));
+            yield return null;
+            yield return null;
+            var language = center.Q<Button>(className: "language");
+            string Language() => center.Q<Button>("language").Q<Label>().text == "EN" ? "ES" : "EN";
+            CaptureWorkspace(Language());
+            Press(language);
+            yield return null;
+            yield return null;
+            CaptureWorkspace(Language());
+            Press(center.Q<Button>("language"));
+            yield return null;
+            Assert.That(center.Q<Label>(className: "eyebrow").text, Does.Contain("2 / 5"));
+            Press(center.Q<Button>("library"));
+            yield return null;
+            Press(center.Q<Button>("routine-1"));
+            yield return null;
+            Assert.That(center.Q<Label>(className: "eyebrow").text, Does.Contain("1 / 5"));
+            yield return SceneManager.LoadSceneAsync("Workspace");
+            yield return null;
+            yield return null;
+            center = PanelRoot("Orbit");
+            Press(center.Q<Button>("library"));
+            yield return null;
+            Assert.IsTrue(center.Q<Button>("routine-1").ClassListContains("selected"));
+            Press(center.Q<Button>("routine-0"));
+            yield return null;
+            Assert.That(center.Q<Label>(className: "eyebrow").text, Does.Contain("2 / 5"));
+            Assert.That(PanelRoot("Timer A").Q<Button>("toggle").Q<Label>().text,
+                Is.Not.EqualTo(PanelRoot("Timer B").Q<Button>("toggle").Q<Label>().text));
+            foreach (var name in new[] { "Timer A", "Orbit", "Timer B" })
+            {
+                var frame = PanelRoot(name).Q(className: "frame");
+                foreach (var button in frame.Query<Button>().ToList())
+                {
+                    Assert.IsTrue(frame.contentRect.Contains(button.ChangeCoordinatesTo(frame,
+                        new Vector2(button.layout.width - 1, button.layout.height - 1))), name + " " + button.text);
+                }
+            }
+        }
+
+#if ENABLE_INPUT_SYSTEM
+        [UnityTest]
+        public IEnumerator MouseCanUseMoveAndRestoreWorldPanels()
+        {
+            yield return SceneManager.LoadSceneAsync("Workspace");
+            yield return null;
+            yield return null;
+            // In batch mode there is no focused Game view. Route the virtual mouse
+            // there for this test only and keep the project's input settings intact.
+            var settings = InputSystem.settings;
+            var background = settings.backgroundBehavior;
+            var editorBehavior = settings.editorInputBehaviorInPlayMode;
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            var mouse = InputSystem.AddDevice<Mouse>();
             try
             {
-                yield return SceneManager.LoadSceneAsync("Workspace");
-                yield return null;
-                yield return null;
-                var center = Panel("Orbit");
-                Press(center.Q<Button>("advance"));
-                yield return null;
-                Press(center.Q<Button>("step-timer"));
-                yield return null;
-                yield return null;
-                var language = center.Q<Button>(className: "language");
-                string Language() => center.Q<Button>("language").Q<Label>().text == "EN" ? "ES" : "EN";
-                CaptureWorkspace(Language());
-                Press(language);
-                yield return null;
-                yield return null;
-                CaptureWorkspace(Language());
-                Press(center.Q<Button>("language"));
-                yield return null;
-                Assert.That(center.Q<Label>(className: "eyebrow").text, Does.Contain("2 / 5"));
-                Press(center.Q<Button>("library"));
-                yield return null;
-                Press(center.Q<Button>("routine-1"));
-                yield return null;
-                Assert.That(center.Q<Label>(className: "eyebrow").text, Does.Contain("1 / 5"));
-                yield return SceneManager.LoadSceneAsync("Workspace");
-                yield return null;
-                yield return null;
-                center = Panel("Orbit");
-                Press(center.Q<Button>("library"));
-                yield return null;
-                Assert.IsTrue(center.Q<Button>("routine-1").ClassListContains("selected"));
-                Press(center.Q<Button>("routine-0"));
-                yield return null;
-                Assert.That(center.Q<Label>(className: "eyebrow").text, Does.Contain("2 / 5"));
-                Assert.That(Panel("Timer A").Q<Button>("toggle").Q<Label>().text,
-                    Is.Not.EqualTo(Panel("Timer B").Q<Button>("toggle").Q<Label>().text));
-                foreach (var name in new[] { "Timer A", "Orbit", "Timer B" })
+                var surface = GameObject.Find("Orbit Workspace").transform.Find("Orbit");
+                var center = PanelRoot("Orbit");
+                var frame = center.Q(className: "frame");
+                Vector2 Project(VisualElement element)
                 {
-                    var frame = Panel(name).Q(className: "frame");
-                    foreach (var button in frame.Query<Button>().ToList())
-                    {
-                        Assert.IsTrue(frame.contentRect.Contains(button.ChangeCoordinatesTo(frame,
-                            new Vector2(button.layout.width - 1, button.layout.height - 1))), name + " " + button.text);
-                    }
+                    Vector2 offset = element.ChangeCoordinatesTo(frame, element.contentRect.center) - frame.contentRect.center;
+                    return Camera.main.WorldToScreenPoint(surface.TransformPoint(new Vector3(offset.x, -offset.y, 0) / 100f));
                 }
+                IEnumerator Point(Vector2 position, bool pressed = false, float wheel = 0)
+                {
+                    var value = new MouseState { position = position, scroll = new Vector2(0, wheel),
+                        delta = position - mouse.position.ReadValue() };
+                    InputSystem.QueueStateEvent(mouse, value.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left, pressed));
+                    yield return null;
+                    yield return null;
+
+                }
+                IEnumerator Click(string id, bool dock = false)
+                {
+                    Vector2 pixel;
+                    if (dock)
+                    {
+                        var hud = PanelRoot("Desktop controls");
+                        var point = hud.Q<Button>(id).worldBound.center;
+                        pixel = new Vector2(point.x * Screen.width / hud.layout.width,
+                            (1 - point.y / hud.layout.height) * Screen.height);
+                    }
+                    else pixel = Project(center.Q<Button>(id));
+                    yield return Point(pixel);
+                    yield return Point(pixel, true);
+                    yield return Point(pixel);
+                }
+                yield return Click("advance");
+                Assert.That(center.Q<Label>(className: "eyebrow").text, Does.Contain("2 / 5"), "Click on the central card");
+                var home = surface.localPosition;
+                yield return Click("library");
+                Assert.That(center.Q<Button>("create"), Is.Not.Null, "Header control opens the library");
+                Assert.That(surface.localPosition, Is.EqualTo(home), "A header control cannot start a drag");
+                yield return Click("routine-1");
+                Assert.That(center.Q<Label>(className: "eyebrow").text, Does.Contain("1 / 5"));
+                var grab = Project(center.Q(className: "wordmark"));
+                yield return Point(grab);
+                yield return Point(grab, true);
+                var destination = grab + new Vector2(44, -30);
+                yield return Point(destination, true);
+                yield return Point(destination);
+                Assert.That(surface.localPosition.x, Is.GreaterThan(home.x + .01f), "Dragged right");
+                Assert.That(surface.localPosition.y, Is.LessThan(home.y - .01f), "Dragged down");
+                Assert.That(PlayerPrefs.HasKey("Orbit.Daily.v1.0"));
+                yield return Point(Project(center.Q(className: "wordmark")), false, 120);
+                Assert.That(surface.localPosition.z, Is.Not.EqualTo(home.z), "Wheel changes distance");
+                var moved = surface.localPosition;
+                yield return Click("focus-card", true);
+                Assert.That(PanelRoot("Timer B").Q(className: "frame").visible, Is.False);
+                Assert.That(surface.localPosition.z, Is.LessThan(home.z));
+                yield return Click("focus-card", true);
+                Assert.That(surface.localPosition, Is.EqualTo(moved));
+                yield return Click("reset-layout", true);
+                Assert.That(surface.localPosition, Is.EqualTo(home));
+                Assert.That(PlayerPrefs.HasKey("Orbit.Daily.v1.0"), Is.False);
             }
             finally
             {
-                if (existed) PlayerPrefs.SetString(key, original);
-                else PlayerPrefs.DeleteKey(key);
-                PlayerPrefs.Save();
+                InputSystem.RemoveDevice(mouse);
+                settings.backgroundBehavior = background;
+                settings.editorInputBehaviorInPlayMode = editorBehavior;
             }
         }
+#endif
 
         [UnityTest]
         public IEnumerator RayCanReachEachPrimaryButton()

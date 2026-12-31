@@ -57,6 +57,14 @@ namespace Orbit.Runtime
             gameObject.AddComponent<ByteDance.PICO.XR.PXR_Manager>();
             gameObject.AddComponent<PicoHandInput>().Initialize(view, panels);
 #else
+#if ENABLE_INPUT_SYSTEM
+            // Use one explicit desktop event system for the dock and all 3D surfaces.
+            if (UnityEngine.EventSystems.EventSystem.current == null)
+            {
+                gameObject.AddComponent<UnityEngine.EventSystems.EventSystem>();
+                gameObject.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+            }
+#endif
             CreateDock(theme);
 #endif
         }
