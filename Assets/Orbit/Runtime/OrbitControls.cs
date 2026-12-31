@@ -8,7 +8,8 @@ namespace Orbit.Runtime
     {
         None, Orbit, Library, Sliders, Check, Back, Forward, Down, Up, Play, Pause, Reset, List,
         Clock, Edit, Plus, Minus, Delete, Close, Copy, Volume, Muted, Eye, Center, Keyboard,
-        Sun, Moon, Mountain, Save, Smiley, Arrow, Hand, Pin, Card, More, Note, Tray, Bell, Locate, Layers, Mic, Stop
+        Sun, Moon, Mountain, Save, Smiley, Arrow, Hand, Pin, Card, More, Note, Tray, Bell, Locate, Layers, Mic, Stop,
+        Widgets, Time, Calendar, Habit
     }
 
     // All icons use the same 24-unit coordinates. They follow the control's foreground color.
@@ -63,6 +64,18 @@ namespace Orbit.Runtime
             }
             switch (symbol)
             {
+                case Mark.Widgets:
+                    Line(3,3,10,3,10,11,3,11,3,3); Line(3,15,10,15,10,21,3,21,3,15);
+                    Circle(17,6,3); Line(14,13,21,13,21,21,14,21,14,13);
+                    break;
+                case Mark.Time: Circle(12,12,9); Line(12,6,12,12,16,14); break;
+                case Mark.Calendar:
+                    Line(3,5,21,5,21,21,3,21,3,5); Line(3,10,21,10); Line(7,3,7,7); Line(17,3,17,7);
+                    Circle(8,15,1.3f,true); Circle(13,15,1.3f,true);
+                    break;
+                case Mark.Habit:
+                    Arc(12,12,9,20,325); Line(8,11,12,15,21,6);
+                    break;
                 case Mark.Mic:
                     Arc(12,6,3,180,360); Line(9,6,9,12); Line(15,6,15,12); Arc(12,12,3,0,180);
                     Arc(12,12,6.6f,0,180); Line(12,19,12,22); Line(9,22,15,22);

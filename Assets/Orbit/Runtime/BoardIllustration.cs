@@ -88,6 +88,37 @@ namespace Orbit.Runtime
                         Path(Ink(0x43867a), 5, 77,y, i == 2 ? 98 : 111,y);
                     }
                     break;
+                case CardKind.Calendar:
+                    Sheet(22, 32, 118, 112, 23, shade);
+                    Sheet(21, 26, 118, 110, 22, Ink(0xc67655));
+                    Sheet(21, 20, 118, 109, 22, Ink(0xff906a));
+                    Sheet(21, 48, 118, 81, 18, Ink(0xfff0de));
+                    Path(Ink(0xfff0de), 0, 21,47,139,47,139,72,21,72);
+                    for (int j = 0; j < 2; j++) Path(Ink(0xffdfbf), 9, 50+j*60,14,50+j*60,32);
+                    for (int j = 0; j < 12; j++)
+                        Disk(44+j%4*24, 65+j/4*23, j == 6 ? 10 : 4.8f, Ink(j == 6 ? 0xf4795a : 0xbc8567));
+                    break;
+                case CardKind.Habit:
+                    Disk(80, 87, 60, shade);
+                    Disk(80, 82, 61, Ink(0x399b80));
+                    Disk(80, 77, 61, Ink(0x8befbe));
+                    Disk(80, 77, 47, Ink(0xdcffdf));
+                    Path(Ink(0x23795c), 11, 55,76,73,94,105,58);
+                    Disk(129, 35, 18, Ink(0xffdf82));
+                    Path(Ink(0xfffae7), 5, 129,27,129,43);
+                    Path(Ink(0xfffae7), 5, 121,35,137,35);
+                    break;
+                case CardKind.Time:
+                    Disk(80, 86, 62, shade);
+                    Disk(80, 80, 62, Ink(0x5684c0));
+                    Disk(80, 75, 62, Ink(0x93caff));
+                    Disk(80, 75, 52, Ink(0xe9f8ff));
+                    for (int j = 0; j < 12; ++j)
+                        Disk(80+43*Mathf.Sin(j*Mathf.PI/6),75+43*Mathf.Cos(j*Mathf.PI/6),3,Ink(0x618bbc));
+                    Path(Ink(0x274771), 7, 57,63,80,75,107,55);
+                    Path(Ink(0xe17859), 4, 80,75,80,107);
+                    Disk(80,75,6,Ink(0x334a6a));
+                    break;
                 case CardKind.Voice:
                     Sheet(22, 31, 119, 111, 32, shade);
                     Sheet(20, 25, 120, 110, 32, Ink(0xb45366));

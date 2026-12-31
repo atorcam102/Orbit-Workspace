@@ -506,6 +506,39 @@ internal static class CoreTests
         }
     }
 
+    private static void DailyWidgets()
+    {
+        var day = new DateTime(2028, 2, 29, 23, 59, 57);
+        var next = day.AddSeconds(3);
+        var habit = new QuickCard {kind = CardKind.Habit};
+        DayBook.CheckIn(habit, day.AddDays(-1));
+        DayBook.CheckIn(habit, day);
+        Check(DayBook.Streak(habit, next) == 2 && DayBook.Streak(habit, next.AddDays(1)) == 0,
+            "Keep the streak through today and reset after a missed day");
+        DayBook.CheckIn(habit, next);
+        Check(habit.Valid && DayBook.Streak(habit, next) == 3 && DayBook.Streak(habit, day) == 2,
+            "Count local dates across leap day and ignore future entries");
+        DayBook.CheckIn(habit, next.AddHours(19));
+        Check(habit.dates.Count == 2 && DayBook.At(habit, next) == null, "Undo the current daily check-in");
+        var calendar = new QuickCard {kind = CardKind.Calendar};
+        Check(DayBook.SetPlan(calendar, next, "  Meet  ") && DayBook.SetPlan(calendar, day, "Coffee") &&
+            DayBook.At(calendar, next).note == "Meet" && calendar.Valid, "Insert and trim plans in date order");
+        Check(DayBook.SetPlan(calendar, day.Date, "Lunch") && calendar.dates.Count == 2 &&
+            DayBook.SetPlan(calendar, day, "") && DayBook.At(calendar, day) == null,
+            "Edit and clear one planned date without changing another");
+        calendar.dates.Add(calendar.dates[0]);
+        Check(!calendar.Valid && !DayBook.SetPlan(habit, day, "Calendar"), "Reject duplicate or unrelated dated content");
+        var clock = new QuickCard {kind = CardKind.Time, alarm = 1};
+        Check(!DayBook.Ring(clock, next), "Stored clocks cannot ring");
+        clock.slot = 0;
+        Check(!DayBook.Ring(clock, day) && DayBook.Ring(clock, next) &&
+            !DayBook.Ring(clock, next.AddSeconds(57)) && DayBook.Ring(clock, next.AddDays(1)) && clock.Valid,
+            "Ring once at local midnight and rearm on the next day");
+        clock.alarm = 1441;
+        Check(!clock.Valid && !new QuickCard {kind = CardKind.Timer, palette = -1}.Valid,
+            "Reject invalid alarm and dial settings");
+    }
+
     public static int Main()
     {
         string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString())).FullName;
@@ -522,6 +555,7 @@ internal static class CoreTests
             Guidance();
             Spaces();
             VoiceNotes(directory);
+            DailyWidgets();
             ExactTimes();
             Transport().GetAwaiter().GetResult();
             Console.WriteLine($"{passed} checks passed");

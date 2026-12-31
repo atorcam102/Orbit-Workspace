@@ -19,6 +19,8 @@ namespace Orbit.Runtime
             panel.Unfold();
             panel.InvalidateButtons();
             clocks[i] = null;
+            daily[i] = null;
+            if (card?.kind != CardKind.Calendar) monthOffset[i] = 0;
             head.Clear();
             body.Clear();
             body.RemoveFromClassList("elapsed");
@@ -41,6 +43,9 @@ namespace Orbit.Runtime
                 case CardKind.List: Checklist(body, card); break;
                 case CardKind.Timer: Timer(body, card); break;
                 case CardKind.Voice: VoicePanel(body, card); break;
+                case CardKind.Time: WallClock(body, card); break;
+                case CardKind.Calendar: CalendarPanel(body, card); break;
+                case CardKind.Habit: Habit(body, card); break;
             }
         }
 
@@ -110,7 +115,9 @@ namespace Orbit.Runtime
         {
             int slot = card.slot;
             var timer = card.clock;
-            var dial = new Dial(1);
+            var dial = new Dial(card.palette == 1 ? 0 : card.palette == 2 ? 2 : 1);
+            body.EnableInClassList("dial-mint", card.palette == 1);
+            body.EnableInClassList("dial-coral", card.palette == 2);
             body.Add(dial);
             var digits = Ui.Label(dial, "", "digits");
             var status = Ui.Label(dial, "", "clock-status");

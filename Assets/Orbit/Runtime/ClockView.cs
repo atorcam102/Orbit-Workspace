@@ -13,7 +13,8 @@ namespace Orbit.Runtime
 
         public Dial(int index)
         {
-            tint = index == 0 ? new Color32(123, 236, 208, 255) : new Color32(198, 180, 255, 255);
+            tint = index == 0 ? new Color32(123, 236, 208, 255) :
+                index == 2 ? new Color32(255, 159, 151, 255) : new Color32(198, 180, 255, 255);
             pickingMode = PickingMode.Ignore;
             generateVisualContent += Draw;
             AddToClassList("dial");

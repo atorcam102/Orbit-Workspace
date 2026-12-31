@@ -84,5 +84,102 @@ namespace Orbit.Tests
             }
             finally { if (File.Exists(path)) File.Delete(path); }
         }
+
+        [UnityTest]
+        public IEnumerator LocalClockCalendarAndHabitSurviveReload()
+        {
+            yield return OpenBoard();
+            yield return Tap("widgets", "Launcher");
+            CheckHandRay(3, "widget-time", "widget-habit", "widget-calendar", "widget-timer");
+            CaptureWorkspace("Widgets");
+            yield return Tap("widget-habit", "Launcher");
+            bool spanish = Application.systemLanguage == SystemLanguage.Spanish;
+            yield return Write(spanish ? "Leer 10 min" : "Read 10 min");
+            yield return Tap("habit-toggle", "Panel 1");
+            var habit = PanelRoot("Panel 1");
+            Assert.AreEqual("1", habit.Q<Label>(className: "habit-count").text);
+            Assert.AreEqual(1, habit.Query(className: "done").ToList().Count);
+            yield return Tap("create", "Panel 1");
+            yield return Tap("widgets", "Launcher");
+            yield return Tap("widget-calendar", "Launcher");
+            int day = System.DateTime.Today.Day;
+            string button = "day-" + day;
+            CheckHandRay(0, "day-1", "day-28", "earlier", "later", "today", button);
+            yield return Tap("later", "Panel 0");
+            yield return Tap("day-2", "Panel 0");
+            yield return Write("Walk");
+            yield return Tap("earlier", "Panel 0");
+            yield return Tap(button, "Panel 0");
+            string plan = spanish ? "Café con Sam" : "Coffee with Sam";
+            yield return Write(plan);
+            yield return Tap("create", "Panel 1");
+            yield return Tap("widgets", "Launcher");
+            yield return Tap("widget-time", "Launcher");
+            CheckHandRay(2, "set-alarm", "time-format");
+            yield return Tap("time-format", "Panel 2");
+            yield return Tap("set-alarm", "Panel 2");
+            yield return Tap("num-2", "Launcher");
+            yield return Tap("num-4", "Launcher");
+            yield return Tap("num-1", "Launcher");
+            yield return Tap("num-5", "Launcher");
+            Assert.IsFalse(PanelRoot("Launcher").Q<Button>("duration-save").enabledSelf);
+            yield return Tap("clear-time", "Launcher");
+            yield return Tap("num-7", "Launcher");
+            yield return Tap("num-3", "Launcher");
+            yield return Tap("num-0", "Launcher");
+            CaptureWorkspace("DailyAlarm");
+            yield return Tap("duration-save", "Launcher");
+            yield return OpenBoard();
+            var month = PanelRoot("Panel 0");
+            Assert.IsNotNull(month.Q<Button>(button).Q(className: "entry-dot"));
+            StringAssert.Contains(plan, month.Q<Button>("today").Q<Label>().text);
+            Assert.AreEqual("1", PanelRoot("Panel 1").Q<Label>(className: "habit-count").text);
+            var clock = PanelRoot("Panel 2");
+            Assert.AreEqual("07:30", clock.Q<Button>("set-alarm").Q<Label>().text);
+            Assert.AreEqual("24 h", clock.Q<Button>("time-format").Q<Label>().text);
+            CaptureWorkspace("Day");
+            yield return Tap("set-alarm", "Panel 2");
+            yield return Tap("duration-play", "Launcher");
+            Assert.AreNotEqual("07:30", clock.Q<Button>("set-alarm").Q<Label>().text);
+            yield return Tap("habit-toggle", "Panel 1");
+            Assert.AreEqual("0", PanelRoot("Panel 1").Q<Label>(className: "habit-count").text);
+            yield return Tap("later", "Panel 0");
+            yield return Tap("day-2", "Panel 0");
+            Assert.AreEqual("Walk", PanelRoot("Launcher").Q<TextField>("board-input").value);
+            yield return Tap("delete-item", "Launcher");
+            Assert.IsNull(month.Q<Button>("day-2").Q(className: "entry-dot"));
+        }
+
+        [UnityTest]
+        public IEnumerator TimerStylePersistsAndAFullBoardKeepsEveryPanel()
+        {
+            yield return OpenBoard();
+            yield return Tap("spaces", "Launcher");
+            yield return Tap("open-space-1", "Launcher");
+            yield return Tap("actions", "Panel 0");
+            yield return Tap("timer-style", "Launcher");
+            CheckHandRay(3, "style-0", "style-1", "style-2", "small", "large", "save-style");
+            yield return Tap("style-2", "Launcher");
+            yield return Tap("small", "Launcher");
+            yield return new WaitForSecondsRealtime(.32f);
+            Assert.IsTrue(PanelRoot("Launcher").Q<Button>("style-2").ClassListContains("picked"));
+            CaptureWorkspace("TimerStyle");
+            yield return Tap("save-style", "Launcher");
+            yield return OpenBoard();
+            Assert.IsTrue(PlayerPrefs.GetString("Orbit.Board.v1.space1").Contains("\"palette\":2"));
+            Assert.IsNotNull(PanelRoot("Panel 0").Q(className: "dial-coral"));
+            yield return Tap("create", "Panel 1");
+            yield return Tap("widgets", "Launcher");
+            yield return Tap("widget-time", "Launcher");
+            yield return Tap("swap-2", "Launcher");
+            CheckHandRay(2, "time-format");
+            yield return Tap("create", "Panel 1");
+            CheckHandRay(3, "widgets", "voice", "stored", "open-routines");
+            CaptureWorkspace("FullWidgets");
+            yield return Tap("stored", "Launcher");
+            yield return Tap("restore-0", "Launcher");
+            yield return Tap("swap-2", "Launcher");
+            CheckHandRay(2, "edit-note");
+        }
     }
 }

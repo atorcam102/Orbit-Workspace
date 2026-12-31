@@ -14,30 +14,35 @@ namespace Orbit.Runtime
 
         private void EditDuration(QuickCard card)
         {
-            if (!card.clock.Ready) return;
-            var body = Page("duration-page", T("Set time", "Ajustar tiempo"), ShowCards);
+            bool alarm = card.kind == CardKind.Time;
+            if (!alarm && !card.clock.Ready) return;
+            var body = Page("duration-page", alarm ? T("Daily alarm", "Alarma diaria") : T("Set time", "Ajustar tiempo"), ShowCards);
             var preview = Ui.Box(body, "duration-preview");
-            Ui.Label(preview, T("MINUTES  /  SECONDS", "MINUTOS  /  SEGUNDOS"), "overline");
+            Ui.Label(preview, alarm ? T("HOURS  /  MINUTES", "HORAS  /  MINUTOS") :
+                T("MINUTES  /  SECONDS", "MINUTOS  /  SEGUNDOS"), "overline");
             var value = Ui.Label(preview, "", "duration-value");
             var hint = Ui.Label(preview, "", "duration-hint");
             int typed = 0;
             bool edited = false;
-            int seconds = card.clock.DurationSeconds;
+            int seconds = alarm ? (card.alarm > 0 ? card.alarm - 1 : 7 * 60) : card.clock.DurationSeconds;
             var apply = new Control(preview, "duration-save", Mark.Check, T("Set", "Guardar"), () => Apply(false));
-            var play = new Control(preview, "duration-play", Mark.Play, T("Start", "Iniciar"), () => Apply(true), "accent");
+            var play = new Control(preview, "duration-play", alarm ? Mark.Muted : Mark.Play,
+                alarm ? T("Turn off", "Desactivar") : T("Start", "Iniciar"), () => Apply(true), "accent");
             var pad = Ui.Box(body, "number-pad");
 
             void Refresh()
             {
-                bool badSeconds = edited && typed % 100 >= 60;
+                bool invalid = edited && (typed % 100 >= 60 || (alarm && typed / 100 >= 24));
                 int display = edited ? typed : seconds / 60 * 100 + seconds % 60;
                 value.text = $"{display / 100:00}:{display % 100:00}";
-                hint.text = badSeconds ? T("Seconds must be under 60.", "Los segundos van de 00 a 59.") :
+                hint.text = alarm ? invalid ? T("Use 00:00 to 23:59.", "De 00:00 a 23:59.") :
+                    T("While Orbit is open.", "Con Orbit abierto.") :
+                    invalid ? T("Seconds must be under 60.", "Los segundos van de 00 a 59.") :
                     T("Type 230 for 2 min 30 sec.", "Marca 230 para 2 min y 30 s.");
-                hint.EnableInClassList("invalid-time", badSeconds);
+                hint.EnableInClassList("invalid-time", invalid);
                 if (edited) seconds = typed / 100 * 60 + typed % 100;
-                play.SetEnabled(!badSeconds && seconds > 0);
-                apply.SetEnabled(!badSeconds && seconds > 0);
+                play.SetEnabled(alarm ? card.alarm != 0 : !invalid && seconds > 0);
+                apply.SetEnabled(!invalid && (alarm || seconds > 0));
             }
 
             void Input(int key)
@@ -51,8 +56,17 @@ namespace Orbit.Runtime
 
             void Apply(bool start)
             {
-                if (seconds <= 0 || typed % 100 >= 60 || !card.clock.Ready || !modal ||
-                    launcher.Body.name != "duration-page") return;
+                if (!modal || launcher.Body.name != "duration-page") return;
+                if (alarm)
+                {
+                    if (!start && (typed % 100 >= 60 || seconds >= 1440)) return;
+                    int value = start ? 0 : seconds + 1;
+                    if (value != card.alarm) card.rangOn = 0;
+                    card.alarm = value;
+                    Commit(card);
+                    return;
+                }
+                if (seconds <= 0 || typed % 100 >= 60 || !card.clock.Ready) return;
                 card.clock.ResetSeconds(seconds);
                 if (start) card.clock.ToggleAt(Now);
                 Commit(card);

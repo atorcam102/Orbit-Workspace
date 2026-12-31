@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Orbit.Core
 {
-    public enum CardKind { Note, List, Timer, Voice }
+    public enum CardKind { Note, List, Timer, Voice, Time, Calendar, Habit }
 
     [Serializable]
     public sealed class CheckItem
@@ -21,6 +21,9 @@ namespace Orbit.Core
         public int slot = -1;
         public string text = "";
         public string media = "";
+        public List<DayMark> dates;
+        public int alarm, rangOn, palette;
+        public bool twelveHour;
         public List<CheckItem> items = new List<CheckItem>();
         public Countdown clock = new Countdown(5);
 
@@ -62,10 +65,11 @@ namespace Orbit.Core
         {
             get
             {
-                if (kind < CardKind.Note || kind > CardKind.Voice || text == null ||
+                if (kind < CardKind.Note || kind > CardKind.Habit || text == null ||
                     items == null || items.Count > ItemLimit || clock == null || !clock.Valid) return false;
                 if (kind == CardKind.Note ? string.IsNullOrWhiteSpace(text) || text.Length > NoteLength
                                           : text.Length > TitleLength) return false;
+                if (!DayBook.Valid(this)) return false;
                 if (kind == CardKind.Voice ? !LocalMedia.ValidId(media) : !string.IsNullOrEmpty(media)) return false;
                 if (kind != CardKind.List && items.Count != 0) return false;
                 if (kind != CardKind.Timer && !clock.Ready) return false;

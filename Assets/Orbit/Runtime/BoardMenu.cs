@@ -100,13 +100,14 @@ namespace Orbit.Runtime
             int count = state.cards.FindAll(c => c.slot < 0).Count;
             if (count > 0)
                 new Control(bar, "stored", Mark.Tray, T("Saved", "Guardados") + "  ·  " + count, () => Stored());
+            new Control(bar, "widgets", Mark.Widgets, "Widgets", Widgets).SetEnabled(!limit);
             new Control(bar, "voice", Mark.Mic, T("Voice", "Voz"), () => VoiceStudio()).SetEnabled(!limit);
             new Control(bar, "open-routines", Mark.Library, T("Routines", "Rutinas"), openRoutines, "secondary");
         }
 
         private string Summary(QuickCard card)
         {
-            if (!string.IsNullOrEmpty(card.text)) return card.text;
+            if (!string.IsNullOrEmpty(card.text)) return card.text.Split('\n')[0];
             if (card.kind == CardKind.List && card.items.Count > 0) return card.items[0].text;
             if (card.kind != CardKind.Timer) return Name(card.kind);
             return Name(card.kind) + " · " + (card.clock.secondsPart == 0 ? card.clock.minutes + " min" :
@@ -202,9 +203,12 @@ namespace Orbit.Runtime
             preview.Add(new OrbitIcon(Icon(card.kind)));
             Ui.Label(preview, Summary(card), "summary-title");
             bool restart = card.kind == CardKind.List && card.Completed > 0;
-            var editRow = restart ? Ui.Box(body, "pair") : body;
+            bool palette = card.kind == CardKind.Timer;
+            var editRow = restart || palette ? Ui.Box(body, "pair") : body;
             new Control(editRow, "change-text", Mark.Edit, card.kind == CardKind.Note ?
-                T("Edit note", "Editar nota") : T("Rename", "Cambiar nombre"), () => EditText(card), restart ? null : "wide");
+                T("Edit note", "Editar nota") : T("Rename", "Cambiar nombre"), () => EditText(card), restart || palette ? null : "wide");
+            if (palette)
+                new Control(editRow, "timer-style", Mark.Clock, T("Appearance", "Aspecto"), () => TimerStyle(card));
             if (restart)
                 new Control(editRow, "reuse-list", Mark.Reset, T("Uncheck all", "Desmarcar todo"),
                     () => RestartList(card));

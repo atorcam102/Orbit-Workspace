@@ -29,11 +29,27 @@ namespace Orbit.Runtime
         private string T(string en, string es) => session.T(en, es);
         private static long Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         private bool Any => state.cards.Exists(c => c.slot >= 0);
-        private string Name(CardKind kind) => kind == CardKind.Note ? T("Note", "Nota") :
-            kind == CardKind.List ? T("List", "Lista") : kind == CardKind.Voice ? T("Voice note", "Nota de voz") :
-            T("Timer", "Temporizador");
-        private static Mark Icon(CardKind kind) => kind == CardKind.Note ? Mark.Note :
-            kind == CardKind.List ? Mark.List : kind == CardKind.Voice ? Mark.Mic : Mark.Clock;
+        private string Name(CardKind kind) => kind switch
+        {
+            CardKind.Note => T("Note", "Nota"),
+            CardKind.List => T("List", "Lista"),
+            CardKind.Voice => T("Voice note", "Nota de voz"),
+            CardKind.Time => T("Clock", "Reloj"),
+            CardKind.Calendar => T("Calendar", "Calendario"),
+            CardKind.Habit => T("Habit", "Hábito"),
+            _ => T("Timer", "Temporizador")
+        };
+
+        private static Mark Icon(CardKind kind) => kind switch
+        {
+            CardKind.Note => Mark.Note,
+            CardKind.List => Mark.List,
+            CardKind.Voice => Mark.Mic,
+            CardKind.Time => Mark.Time,
+            CardKind.Calendar => Mark.Calendar,
+            CardKind.Habit => Mark.Habit,
+            _ => Mark.Clock
+        };
 
         public QuickBoard(Transform parent, PanelSettings settings, StyleSheet style, WorkspaceSession session,
             Action openRoutines)
@@ -160,6 +176,7 @@ namespace Orbit.Runtime
             int i = visible.slot;
             if (i < 0 || Panels[i].IsPinned || placements[i].Busy || !state.Exchange(visible, saved)) return;
             // The chosen free-standing surface keeps its location and size.
+            monthOffset[i] = 0;
             pages[i] = 0;
             counting[i] = false;
             focused = -1;
@@ -304,6 +321,7 @@ namespace Orbit.Runtime
             long now = Now;
             if (now >= nextTick || now < lastTick) UpdateClocks(now);
             TickOtherTimers(now);
+            TickDates(now);
             lastTick = now;
             if (!active) return;
             session.Room?.Tick(Array.Exists(placements, p => p != null && p.UsesCard));

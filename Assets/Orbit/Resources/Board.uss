@@ -325,3 +325,106 @@
 .quick.Voice .voice-box { flex-grow: 1; margin: 0 0 20px; }
 .quick.Voice .voice-strip { height: 138px; }
 .quick.Voice .action.primary .glyph { color: #3a1720; }
+
+/* Widget gallery and timer appearance */
+.launcher .board-footer .action { margin: 0 5px; padding: 0 16px; }
+.launcher .board-footer .action#widgets { color: #b6ffe8; background-color: rgba(99,239,193,.115); }
+.launcher .board-footer .action#widgets .glyph { color: #9af4d6; }
+.launcher #widgets-page .choices { margin-top: 12px; }
+.launcher #widgets-page .choice { height: 190px; border-radius: 30px; }
+.launcher #widgets-page .choice-art { width: 120px; height: 120px; margin-bottom: 5px; }
+.launcher #widgets-page .board-tip { margin-top: auto; }
+.launcher .choice.Time { background-color: rgba(114,175,255,.15); border-color: rgba(164,205,255,.34); }
+.launcher .choice.Time:hover { background-color: rgba(114,175,255,.26); }
+.launcher .choice.Calendar { background-color: rgba(255,156,98,.135); border-color: rgba(255,178,150,.32); }
+.launcher .choice.Calendar:hover { background-color: rgba(255,156,98,.25); }
+.launcher .choice.Habit { background-color: rgba(86,230,158,.13); border-color: rgba(153,255,190,.32); }
+.launcher .choice.Habit:hover { background-color: rgba(86,230,158,.24); }
+.launcher .choice.picked { border-width: 3px; border-color: #9af4d6; background-color: rgba(125,238,215,.12); }
+.launcher #timer-style .dial { width: 154px; height: 154px; flex-grow: 0; margin-bottom: 8px; }
+.launcher #timer-style .pair { margin-top: 26px; }
+.launcher #timer-style .pair .action { height: 71px; font-size: 24px; }
+.launcher #timer-style .primary { margin-top: auto; height: 76px; }
+.quick.Timer .dial-mint .action.primary { background-color: #9af4d6; }
+.quick.Timer .dial-coral .action.primary { background-color: #ffaca8; }
+.quick.Timer .elapsed.dial-mint .action.primary, .quick.Timer .elapsed.dial-coral .action.primary { background-color: #ffcb89; }
+
+/* Local clock, calendar and habit panels */
+.quick.Time .header > .glyph { color: #a7d6ff; }
+.quick.Calendar .header > .glyph { color: #ffb79b; }
+.quick.Habit .header > .glyph { color: #9af4c9; }
+.time-box, .habit-box {
+    flex-grow: 1;
+    justify-content: center;
+    align-items: center;
+    background-color: rgba(112,164,241,.15);
+    border-radius: 35px;
+    margin-bottom: 18px;
+}
+.quick .time-box .day-name { font-size: 29px; color: #b8ddff; }
+.quick .time-box .time-now {
+    font-size: 126px;
+    letter-spacing: -7px;
+    -unity-font-definition: url("Inter-SemiBold.ttf");
+    margin: -4px 0;
+}
+.quick .time-box .period { color: #bbddff; font-size: 25px; letter-spacing: 2px; margin-top: 15px; }
+.second-track { width: 70%; height: 7px; background-color: rgba(159,205,252,.18); border-radius: 6px; margin-top: 14px; }
+.second-progress { height: 7px; background-color: #b2d8ff; border-radius: 6px; }
+.quick.Time .pair { margin-bottom: 0; }
+.quick.Time .pair .action { height: 76px; font-size: 27px; }
+.quick.Time #set-alarm { flex-grow: 1.7; }
+.quick .month, .quick .week, .quick .streak { flex-direction: row; align-items: center; flex-shrink: 0; }
+.quick .month { height: 62px; margin-bottom: 2px; }
+.quick .month .action.round { width: 58px; height: 58px; }
+.quick .month .action.month-title {
+    flex-grow: 1;
+    height: 58px;
+    padding: 0;
+    margin: 0 7px;
+    color: #ffccb4;
+    font-size: 26px;
+    border-color: transparent;
+    background-color: transparent;
+}
+.quick .week .weekday {
+    flex-basis: 0;
+    flex-grow: 1;
+    height: 33px;
+    font-size: 19px;
+    color: #c9d6ec;
+    -unity-text-align: middle-center;
+}
+.quick .week .action.date, .quick .week .blank-day {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    padding: 0;
+    margin: 1px 2px;
+    height: 47px;
+    border-radius: 17px;
+    font-size: 23px;
+    border-width: 2px;
+    border-color: transparent;
+    background-color: rgba(218,228,255,.052);
+}
+.quick .week .action.today { background-color: #ffbd9e; color: #361e13; }
+.quick .week .action.date:hover, .quick .week .action.date.targeted, .quick .month .action.month-title.targeted { border-color: #afffe7; }
+.quick .week .blank-day { background-color: transparent; }
+.entry-dot { position: absolute; width: 9px; height: 9px; border-radius: 6px; background-color: #ffb491; right: 4px; top: 4px; }
+.today .entry-dot { background-color: #8c361a; }
+.quick .action.today-link { margin-top: auto; padding: 0 15px; height: 59px; font-size: 23px; }
+.quick .action.today-link .caption { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.quick .habit-box { background-color: rgba(76,197,143,.12); }
+.quick .habit-title { font-size: 21px; letter-spacing: 2px; color: #9defcb; }
+.quick .habit-count { font-size: 100px; -unity-font-definition: url("Inter-SemiBold.ttf"); letter-spacing: -3px; }
+.quick .habit-unit { margin: 40px 0 0 13px; font-size: 31px; color: #bcf9db; }
+.quick .habit-box .week { width: 94%; margin-top: 27px; }
+.quick .habit-day { flex-basis: 0; flex-grow: 1; align-items: center; }
+.quick .habit-day .weekday { flex-basis: auto; margin-top: 6px; }
+.check-dot { width: 40px; height: 40px; border-radius: 30px; align-items: center; justify-content: center; background-color: rgba(182,241,219,.1); }
+.check-dot.done { background-color: #9af4c9; }
+.check-dot.done .glyph { color: #173c2c; }
+.check-dot.current { border-width: 3px; border-color: #d3ffe4; }
+.quick .action#habit-toggle { height: 77px; }
+.quick .action.primary#habit-toggle { background-color: #9af4c9; }

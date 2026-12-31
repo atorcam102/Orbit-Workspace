@@ -95,12 +95,14 @@ namespace Orbit.Runtime
                 List(T("Today", "Hoy"), T("Choose one task", "Elige una tarea"),
                     T("Silence notifications", "Silencia las notificaciones"), T("Take a break", "Haz una pausa"));
                 Timer(T("Focus", "Concentración"), 25);
+                board.Show(new QuickCard {kind = CardKind.Calendar});
             }
             else if (id == 3)
             {
                 List(T("Before bed", "Antes de dormir"), T("Set the alarm", "Pon la alarma"),
                     T("Prepare clothes", "Prepara la ropa"), T("Charge the phone", "Carga el móvil"));
                 Timer(T("Read", "Lectura"), 10);
+                board.Show(new QuickCard {kind = CardKind.Time});
             }
             if (id != 0) LocalSnapshot.Write(Key + Scope(id), board);
             return board;
@@ -127,6 +129,7 @@ namespace Orbit.Runtime
                 placements[i] = null;
                 Panels[i].SelectLayout(Scope(id), Device ? session.Camera.transform : null);
                 keepOpen[i] = 0;
+                monthOffset[i] = 0;
                 pages[i] = 0;
                 counting[i] = false;
                 if (state.At(i) != null) InstallPlacement(i);
