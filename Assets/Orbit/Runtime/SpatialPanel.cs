@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 namespace Orbit.Runtime
 {
-    // Both desktop drags and tracked hand grabs share movement bounds and storage.
+    // Desktop drags use the screen bounds. Hand grabs use the viewer's current position.
     public sealed class SpatialPanel
     {
         public const float Density = 600f;
@@ -13,7 +13,7 @@ namespace Orbit.Runtime
         private readonly Vector3 home;
         private readonly Quaternion rotation;
         private Quaternion looseRotation;
-        private readonly float baseHalfHeight;
+        private readonly Vector2 halfSize;
         private readonly string layoutKey;
         private Vector3 position;
         private Pose placement;
@@ -25,7 +25,8 @@ namespace Orbit.Runtime
         public bool CanMove => !IsFocused && !IsPinned && options == null;
         internal bool HasOptions => options != null;
         internal Pose RestingPose => IsPinned ? placement : new Pose(position, looseRotation);
-        internal float HalfHeight => baseHalfHeight * (Compact ? .62f : 1f);
+        internal Vector2 HalfSize => halfSize * (Compact ? .62f : 1f);
+        internal float HalfHeight => HalfSize.y;
         internal bool Compact { get; private set; }
         private readonly PanelDrag drag = new PanelDrag();
         private int pointer = -1;
@@ -59,7 +60,7 @@ namespace Orbit.Runtime
             document.worldSpaceSize = daily
                 ? (side == 0 ? new Vector2(752, 692) : new Vector2(420, 562))
                 : (side == 0 ? new Vector2(684, 608) : new Vector2(456, 528));
-            baseHalfHeight = document.worldSpaceSize.y / (2 * Density);
+            halfSize = document.worldSpaceSize / (2 * Density);
             document.pivotReferenceSize = PivotReferenceSize.Layout;
             document.pivot = Pivot.Center;
             go.SetActive(true);

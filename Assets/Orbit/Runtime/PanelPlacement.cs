@@ -101,8 +101,9 @@ namespace Orbit.Runtime
             located = !Device;
             if (value.card && !Device)
             {
-                preview = new PreviewCard(panel, Code, t, SavePreview);
+                preview = new PreviewCard(panel, eye.GetComponent<Camera>(), Code, t, SavePreview);
                 preview.MoveWithPanel(at);
+                record.preview = panel.RestingPose.position;
             }
             retryAt = 0;
             RefreshPin();
@@ -294,8 +295,7 @@ namespace Orbit.Runtime
             if (preview != null)
             {
                 var pose = panel.RestingPose;
-                pose.position = SpatialPanel.Constrain(pose.position + Vector3.up * (panel.HalfHeight - previous));
-                panel.SetPlacement(pose);
+                pose.position += Vector3.up * (panel.HalfHeight - previous);
                 preview.MoveWithPanel(pose);
                 SavePreview();
             }

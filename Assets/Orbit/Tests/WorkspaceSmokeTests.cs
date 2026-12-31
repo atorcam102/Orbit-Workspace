@@ -347,6 +347,44 @@ namespace Orbit.Tests
         }
 
         [UnityTest]
+        public IEnumerator MovingCardStaysAboveDockAtMinimumDepthAndAfterResize()
+        {
+            PlayerPrefs.SetString("Orbit.Daily.v1.0", JsonUtility.ToJson(new Vector3(1.65f, .9f, 1.38f)));
+            yield return SceneManager.LoadSceneAsync("Workspace");
+            yield return null;
+            yield return null;
+            var camera = Camera.main;
+            var center = GameObject.Find("Orbit Workspace").transform.Find("Orbit");
+            camera.aspect = 4f / 3;
+            yield return null;
+            yield return Tap("placement");
+            yield return Tap("link-card");
+            var tag = GameObject.Find("Preview card O").transform;
+            try
+            {
+                foreach (float aspect in new[] { 4f / 3, 16f / 9, 21f / 9 })
+                {
+                    camera.aspect = aspect;
+                    yield return null;
+                    yield return null;
+                    foreach (var target in new[] { center, tag })
+                    {
+                        Vector2 half = target.GetComponent<UIDocument>().worldSpaceSize / 200f;
+                        foreach (var sign in new[] { -1f, 1f })
+                        {
+                            var low = camera.WorldToViewportPoint(target.TransformPoint(sign * half.x, -half.y, 0));
+                            var high = camera.WorldToViewportPoint(target.TransformPoint(sign * half.x, half.y, 0));
+                            Assert.Greater(low.y, .12f, target.name + " should clear the desktop dock");
+                            Assert.Less(high.y, .99f, target.name + " should be within reach");
+                            Assert.That(low.x, Is.InRange(.01f, .99f), target.name);
+                        }
+                    }
+                }
+            }
+            finally { camera.ResetAspect(); }
+        }
+
+        [UnityTest]
         public IEnumerator UpgradeOldListsAndDismissAnExpiredClock()
         {
             const string oldKey = "Orbit.Routines.v1";

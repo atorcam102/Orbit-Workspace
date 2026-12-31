@@ -38,9 +38,8 @@ namespace Orbit.Runtime
 
             style = Resources.Load<StyleSheet>("Orbit");
             var theme = Resources.Load<ThemeStyleSheet>("OrbitTheme");
-            world = ScriptableObject.CreateInstance<PanelSettings>();
-            world.themeStyleSheet = theme;
-            world.renderMode = PanelRenderMode.WorldSpace;
+            // The serialized settings keep the world-space UI shaders and text data in players.
+            world = Instantiate(Resources.Load<PanelSettings>("OrbitSpatial"));
 
             if (developerMode) CreateDeveloperTools();
             else
@@ -149,8 +148,8 @@ namespace Orbit.Runtime
 
         private void Update()
         {
-            routines?.Tick();
             if (!view.stereoEnabled && !Mathf.Approximately(view.aspect, aspect)) FitView();
+            routines?.Tick();
         }
 
         private void FitView()
