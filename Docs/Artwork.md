@@ -1,0 +1,7 @@
+# Artwork and credits
+
+The four routine illustrations and the glass surface are drawn in [Tools/Artwork](../Tools/Artwork). The PNG files in `Assets/Orbit/Resources/Artwork` are ready to use in Unity. To change one, edit its SVG, make `@resvg/resvg-js` version 2.6.2 available to Node and run `node Tools/Artwork/render.cjs` at the repository root. Building the app requires neither Node nor a network connection for the artwork.
+
+The scene uses the 2K HDR panoramas [Lakeside Night](https://polyhaven.com/a/lakeside_night) and [Lakeside Dawn](https://polyhaven.com/a/lakeside_dawn) from Poly Haven, photographed by Greg Zaal and processed by Jarod Guest. Both are published under [CC0](https://polyhaven.com/license). The Lake shader handles projection, exposure and colour.
+
+The interface uses the static Medium and SemiBold faces of [Inter 4.1](https://github.com/rsms/inter/releases/tag/v4.1). The [SIL Open Font License](Inter-OFL.txt) is included in this repository. The developer view uses JetBrains Mono under its own Open Font License.

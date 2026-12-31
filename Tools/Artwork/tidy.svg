@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="340" height="248" viewBox="0 0 340 248">
+ <defs>
+  <radialGradient id="shadow"><stop stop-color="#000212" stop-opacity=".85"/><stop offset="1" stop-color="#00031a" stop-opacity="0"/></radialGradient>
+  <radialGradient id="bloom"><stop stop-color="#91edc6" stop-opacity=".26"/><stop offset="1" stop-color="#80e2bd" stop-opacity="0"/></radialGradient>
+  <path id="star" d="M0-11Q1-1 10 0Q1 1 0 11Q-1 1-10 0Q-1-1 0-11" fill="#ffffec"/>
+  <linearGradient id="green" x2=".82" y2="1"><stop stop-color="#b9ffad"/><stop offset=".5" stop-color="#6cdbae"/><stop offset="1" stop-color="#108270"/></linearGradient>
+  <linearGradient id="jar"><stop stop-color="#4c7a9a"/><stop offset=".2" stop-color="#c5e9f4"/><stop offset=".6" stop-color="#f8f6e5"/><stop offset="1" stop-color="#8f9ecd"/></linearGradient>
+  <linearGradient id="book" x2=".1" y2="1"><stop stop-color="#ffe3a7"/><stop offset="1" stop-color="#f39c4f"/></linearGradient>
+  <g id="leaf"><path d="M0 0Q-43-52 3-89Q37-56 0 0" fill="url(#green)"/><path d="M0 0Q-9-56 3-89Q-1-51 8-20Z" fill="#177966" opacity=".47"/><path d="M0 0Q-5-40 1-72" stroke="#d3ffc4" stroke-width="2" fill="none"/></g>
+  <g id="books"><rect x="-72" y="-13" width="147" height="28" rx="9" fill="#24336a"/><rect x="-72" y="-15" width="149" height="27" rx="8" fill="url(#book)"/><rect x="-68" y="-10" width="146" height="17" rx="4" fill="url(#jar)"/><path d="M-59 0H63" stroke="#6b5b95" opacity=".45"/></g>
+ </defs>
+ <ellipse cx="176" cy="127" rx="157" ry="118" fill="url(#bloom)"/>
+ <ellipse cx="174" cy="218" rx="120" ry="18" fill="url(#shadow)"/>
+ <use xlink:href="#star" transform="translate(74 106) scale(.87)"/>
+ <use xlink:href="#star" transform="translate(269 107) scale(1.08)"/>
+ <use xlink:href="#star" transform="translate(285 84) scale(.52)"/>
+ <circle cx="82" cy="124" r="2" fill="#fff7c0"/><circle cx="253" cy="142" r="3" fill="#ffda91"/>
+ <g transform="translate(165 204)"><use xlink:href="#books"/><use xlink:href="#books" transform="translate(15 -26) scale(.91 .93)"/><path d="M45-22H58V12L51 7L45 13Z" fill="#f57b6f"/></g>
+ <use xlink:href="#leaf" transform="translate(169 119) rotate(-63) scale(1.02 .95)"/>
+ <use xlink:href="#leaf" transform="translate(166 122) rotate(65) scale(1.05)"/>
+ <use xlink:href="#leaf" transform="translate(163 124) rotate(-23) scale(1.22)"/>
+ <use xlink:href="#leaf" transform="translate(163 123) rotate(22) scale(1.18)"/>
+ <ellipse cx="166" cy="111" rx="53" ry="12" fill="#614852" stroke="#d9eef9" stroke-width="3"/>
+ <path d="M115 113Q121 151 132 159Q165 173 201 159Q212 149 217 113Q166 127 115 113Z" fill="url(#jar)"/>
+ <path d="M113 111Q166 126 219 111L218 123Q164 139 114 123Z" fill="url(#book)"/>
+ <path d="M126 136Q165 149 209 136" fill="none" stroke="#f59d58" stroke-width="3"/>
+ <path d="M245 207Q269 198 269 164Q245 167 239 206Z" fill="url(#green)"/>
+ <circle cx="238" cy="67" r="13" fill="#dafffb" opacity=".19" stroke="#dafffb" stroke-width="2"/>
+ <circle cx="235" cy="62" r="3" fill="#dafffb"/>
+ <use xlink:href="#star" transform="translate(97 43) scale(1.2)"/>
+ <use xlink:href="#star" transform="translate(221 27) scale(.6)"/>
+</svg>
