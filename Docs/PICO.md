@@ -5,16 +5,34 @@ Orbit uses **PICO XR mode** from the official [PICO Unity SDK for OS 6](https://
 ## Configuration in source
 
 - [Packages/manifest.json](../Packages/manifest.json) pins [PICO XR 6.3.2](https://github.com/Pico-Developer/PICO-Unity-SDK/blob/a4010e79840d27b66e1dc564784217f7a1ea6654/XR/package.json) from the official Git repository, XR Management 4.5.4 and [OpenXR 1.19.0](https://docs.unity.com/en-us/engine/6000.6/manual/packages-list/packages-all/pack-safe/com-unity-xr-openxr). The PICO manifest requires Unity 2022.3.15f1 or newer. The [competition setup guide](https://picospaceprogram.com/setup/unity.md) calls for Unity 6.6. The project targets 6000.6.12f1.
-- [XR settings](../Assets/XR) select the Android PXR loader, Unity rendering and multiview. [Player settings](../ProjectSettings/ProjectSettings.asset) select ARM64, IL2CPP, minimum API 29 and the Android `ENABLE_PICO_XR_SDK` define. [PXR project settings](../Assets/Resources/PXR_ProjectSetting.asset) enable hand tracking.
-- [Workspace](../Assets/Orbit/Runtime/Workspace.cs) attaches the PICO manager and [hand input](../Assets/Orbit/Runtime/PicoHandInput.cs) only to the Android PICO player. The first valid head position establishes the workspace origin. The right-hand ray uses [PXR_HandTracking.GetAimState](https://github.com/Pico-Developer/PICO-Unity-SDK/blob/a4010e79840d27b66e1dc564784217f7a1ea6654/XR/Runtime/Scripts/Features/PXR_HandTracking.cs). The SDK's coordinate conversions put the ray and head in the same frame.
-- An open hand arms the [pinch gesture](../Assets/Orbit/Core/PinchGesture.cs). Pinch and release over the same highlighted button to activate it. A pinch on the panel background captures the hit distance and offset. Holding moves the panel along the ray at that distance. Releasing, pausing or losing tracking ends the grab. The app stores the panel's position locally. No hand samples are saved.
+- [XR settings](../Assets/XR) select the Android PXR loader, Unity rendering and multiview. [Player settings](../ProjectSettings/ProjectSettings.asset) select ARM64, IL2CPP, minimum API 29 and the Android `ENABLE_PICO_XR_SDK` define. [PXR project settings](../Assets/Resources/PXR_ProjectSetting.asset) enable hand tracking, spatial anchors, image tracking and AR Foundation. The project pins Unity AR Foundation 6.6.2.
+- [Workspace](../Assets/Orbit/Runtime/Workspace.cs) attaches the PICO manager and [hand input](../Assets/Orbit/Runtime/PicoHandInput.cs) only to the Android PICO player. The first valid head pose sets the origin. [RoomSpace](../Assets/Orbit/Runtime/RoomSpace.cs) applies the same transform to the eyes, [PICO hand aim ray](https://github.com/Pico-Developer/PICO-Unity-SDK/blob/a4010e79840d27b66e1dc564784217f7a1ea6654/XR/Runtime/Scripts/Features/PXR_HandTracking.cs), image poses and anchor poses.
 
-## Check with the PICO Emulator
+## Place a panel
 
-1. Install matching Unity Android Build Support, SDK, NDK and OpenJDK. Import with Git available and let Unity resolve packages. Check that the PICO package resolves to the pinned revision.
-2. Switch Build Profiles to Android. In **PICO → Portal**, verify XR mode, the PICO provider and [hand tracking](https://developer.picoxr.com/document/pico-unity-pico-xr-guide/hand-tracking/). Run Project Validation. Do not select a second Android loader. Confirm emulator ABI, graphics API and Android SDK requirements before building.
-3. Build and install the APK. Check stereo rendering and head movement. Aim with an open right hand, look for a mint border, pinch, move and release. Repeat for all three panels. Interrupt tracking during a grab and verify the panel stays put until a new pinch.
-4. Restart and confirm positions persist. Check that a button pinch advances exactly one step. Test Room / Sky separately on compatible hardware. Room uses PXR_Manager.EnableVideoSeeThrough and a transparent camera background. The desktop dock is hidden in the PICO player.
+Aim with an open right hand. Pinch and release on a highlighted control to activate it. Pinch the header or a blank area to move the panel. Push or pull your hand to adjust depth. Let go to leave it upright. Tracking loss cancels a grab. The free position is relative to the workspace. Use the pin to remember a particular place in the room.
+
+**Settings → View my room** toggles `PXR_Manager.EnableVideoSeeThrough` with a transparent camera background on compatible hardware. Pinch twice in empty space to bring the panels in front of you. This recalibrates the view and leaves existing links intact. Choose **Return to place** on an individual panel to resume its link. A mint pin indicates a located reference. Amber indicates a pending, missing or temporarily gathered reference.
+
+### A fixed place
+
+**Pin here** converts the panel pose back to tracking space. [PicoRoomTracking](../Assets/Orbit/Runtime/PicoRoomTracking.cs) uses PICO's [local spatial anchor API](https://github.com/Pico-Developer/PICO-Unity-SDK/blob/a4010e79840d27b66e1dc564784217f7a1ea6654/XR/Runtime/Scripts/Features/PXR_MixedReality.cs) and the [provider started by the loader](https://github.com/Pico-Developer/PICO-Unity-SDK/blob/a4010e79840d27b66e1dc564784217f7a1ea6654/XR/Runtime/Subsystem/PXR_AnchorSubsystem.cs). The app only saves the UUID after creation and persistence succeed. On relaunch it queries that UUID and checks the returned identity before locating the panel. When the original room cannot be located, the panel remains accessible and the pin stays amber.
+
+**Release panel** tries to remove the persisted anchor from the device. If this fails, retry in the original room. **Forget link only** frees the panel in Orbit and leaves the PICO anchor on the device. Orbit does not upload anchors to a cloud service.
+
+### A moving object
+
+Print the [English](Orbit-Cards.pdf) or [Spanish](Orbit-Tarjetas.pdf) A4 sheet at 100%. Measure the illustrated square, which must be **80 × 80 mm**. Attach A to an object for timer A, O for the routine, or B for timer B. Select **Follow card** on that panel. Keep the printed side visible. The panel appears above the tracked image, oriented toward the viewer. If tracking is lost, the panel holds its last pose until the image is reacquired.
+
+Orbit requests spatial data access when you choose card tracking. If access is denied or tracking fails, you can retry or release the panel. The [PICO image tracker](https://github.com/Pico-Developer/PICO-Unity-SDK/blob/a4010e79840d27b66e1dc564784217f7a1ea6654/XR/Runtime/Scripts/Features/PXR_SpatialImageTracking.cs) is configured for moving images. Its [AR Foundation subsystem](https://github.com/Pico-Developer/PICO-Unity-SDK/blob/a4010e79840d27b66e1dc564784217f7a1ea6654/XR/Runtime/Subsystem/PXR_ImageTrackingSubsystem.cs) receives the three distinct, readable 600 × 600 textures in the [reference library](../Assets/Orbit/Resources/OrbitCards.asset). Orbit matches image IDs and uses only poses with active tracking. It stores the association with the printed card. It does not record camera frames, hand samples or photos of objects. The Windows preview uses draggable stand-ins and separate saved links.
+
+## Device checks still needed
+
+1. Install matching Unity Android Build Support, SDK, NDK and OpenJDK. Import with Git available and let Unity resolve packages. Verify the pinned PICO revision and Android ARM64 support.
+2. Switch Build Profiles to Android. In **PICO → Portal**, check XR mode, the PICO provider, [hand tracking](https://developer.picoxr.com/document/pico-unity-pico-xr-guide/hand-tracking/), spatial anchors and moving image tracking. Run Project Validation. Use one Android loader.
+3. Build and install the APK. In the [PICO emulator](https://developer.picoxr.com/document/pico-unity-quickstart/pico-emulator/), verify stereo rendering, head movement, simulated pinch, the in-app keyboard and the ability to gather the panels. The desktop dock is hidden.
+4. On hardware, pin a timer near a fixed surface. Restart from another position and heading, check for drift, then gather, return and release it. Repeat after temporarily losing tracking.
+5. Test each printed image in varied lighting. Move the object, cover the marker, then show it again. Check permission denial, retry, pause/resume and the last-card release. Test passthrough separately. Desktop and emulator results cannot establish physical tracking quality.
 
 ## Rebuild the APK
 

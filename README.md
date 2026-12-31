@@ -1,41 +1,49 @@
 # Orbit Workspace
 
-Follow a short routine, put a timer beside each task and pick up where you left off. This Unity prototype for PICO Space Program Track B runs the daily workspace locally without an account, AI model or API keys.
+[Guía rápida en español](Docs/Inicio-rapido.md) · [PICO XR setup](Docs/PICO.md) · [Test results](Docs/Testing.md)
 
-![Unity Play Mode showing the iced tea routine and two floating countdowns](Docs/Orbit-Desktop.png)
+Follow a routine with your hands free. Keep the next step near you, leave one timer by the mug and take the other to a different task. Orbit is a Unity prototype for PICO Space Program, Track B. The daily workspace works offline in English and Spanish, with no account, model or API keys.
 
-## Try it in a minute
+![The iced tea guide between two timers in Unity Play Mode](Docs/Orbit-Desktop.png)
 
-1. Open **Iced tea**. Put the first floating timer beside your mug. Advance to step two and start A for three minutes. The second timer can run independently.
-2. Switch to **Pack a bag** or **Tidy up**. Mark a step done. Return to the tea and check your place. **Back** undoes a step, including the last one. **Start again** resets only a completed routine.
-3. Close and reopen Orbit. Each routine keeps its own progress. A running timer uses a UTC deadline and catches up on reopening. **ES / EN** changes the language of the routine and timer controls.
-4. Adjust a stopped timer in one-minute steps (1–99 minutes). Pause, resume or reset it independently. The examples suggest the default three and ten minutes. Adjusted durations stay in effect until changed.
+## Try it without a headset
 
-## Run without a headset
+Open the project in Unity **6000.6.12f1** with Git on the PATH. Let Package Manager resolve the dependencies. Open [Workspace.unity](Assets/Orbit/Scenes/Workspace.unity) and press **Play** with a 1600 × 900 Game view. On Windows, **Orbit → Build Windows preview** writes `Builds/Windows/OrbitWorkspace.exe`. Keep the player files beside it.
 
-Install Unity **6000.6.12f1** with Git on PATH. Clone [Orbit Workspace](https://github.com/atorcam102/Orbit-Workspace), open the project and allow Unity Package Manager to resolve dependencies. Open [Workspace.unity](Assets/Orbit/Scenes/Workspace.unity) and press Play. Start with a 1600 × 900 Game view.
+1. Choose **Iced tea** and press **Done** once. Start the suggested three-minute timer. You can run the second timer independently.
+2. Open **Routines** and select **Pack a bag** or **Tidy up**. Open **Steps** to check items in any order. Press the step number on the first timer to return to the step that started it.
+3. Choose **Routines → New** or **Steps → Copy** on a built-in routine. Give your list a name, add steps and optionally set a timer for each. Orbit draws a cover from the title. **Cover** also offers six reusable illustrations. You can reorder steps, edit a saved list or delete your own copy.
+4. Choose **Settings** for night, dawn or twilight and sound. **ES / EN** changes the controls and built-in instructions. Your own text stays as written.
 
-On Windows, select **Orbit → Build Windows preview**. Run `Builds/Windows/OrbitWorkspace.exe` with the generated player files beside it. The desktop preview includes the same routines and a dock for layout controls.
+## Give each panel a place
 
-| Desktop control | Action |
-| --- | --- |
-| Click a button | Change step, routine, language or timer |
-| Drag a title bar | Move that panel |
-| Wheel over a title bar | Change depth |
-| Click a dock shortcut twice | Focus a panel, then return it |
-| Reset layout | Restore all three default positions |
+| Goal | Windows and Unity Editor | PICO XR player |
+| --- | --- | --- |
+| Move a free panel | Drag the top bar. Scroll over it to adjust depth. | Pinch the bar with your right hand. Move your hand, then release. |
+| Change its size | Open the pin icon and choose **Shrink** or **Enlarge**. | Use the same controls with a pinch. |
+| Keep it in one place | **Pin here** locks a position in the desktop layout. | **Pin here** asks PICO to persist a local room anchor. |
+| Follow something that moves | Choose **Simulate card** and drag the small card below the panel. | Choose **Follow card** and show the matching printed image to the headset. |
+| Bring everything back | **Reset layout** in the dock. A shortcut focuses one panel. Click it again or press Esc to return. | Pinch twice in empty space to gather the panels in front of you. |
 
-## PICO XR
+Gathering the panels keeps existing pins. Open a gathered panel's pin and choose **Return to place** to send it back. **Release panel** detaches it for normal dragging. Free panels keep their desktop layout between sessions.
 
-The [Android build](Assets/Orbit/Editor/OrbitBuild.cs) targets the official PICO Unity SDK in XR mode. Aim the right hand, pinch a highlighted control and release to activate it. Pinch a panel away from its controls to move it. **Room** requests passthrough on compatible devices. **Sky** returns to the virtual background. See the [build and emulator guide](Docs/PICO.md) and [validation record](Docs/Testing.md) for what has been tested.
+![A compact pinned timer on the left and a draggable desktop reference card below timer B](Docs/Orbit-Card.png)
 
-## Scope and limitations
+For a moving object, attach one of the three [printable cards](Docs/Orbit-Cards.pdf) ([Spanish sheet](Docs/Orbit-Tarjetas.pdf)). A belongs to the left timer, O to the guide and B to the right timer. Print at actual size. The square should measure **80 mm**. The app follows the image while tracked. A hidden image cannot supply a new position. Orbit does not identify arbitrary objects or infer when you finish a task.
 
-- The three five-step routines are built in. Users choose each step manually. The app does not detect objects or infer task completion.
-- Positions are local to the workspace origin. They are not physical room anchors. A timer expires visually in the app. It has no background notification or sound. Changing the system clock can affect running timers. Do not rely on this prototype for critical timing.
-- The [original developer scene](Assets/Orbit/Scenes/Developer.unity) remains available separately in the Editor. It contains a single-file C# scratchpad, simulated terminal, demo chat and optional local Ollama integration. It is excluded from the Orbit APK build. Never put secrets in the scratchpad.
-- [Core](Assets/Orbit/Core) contains the routine state, timers and pinch state machine. [Runtime](Assets/Orbit/Runtime) creates the 3D surfaces and controls. [Resources](Assets/Orbit/Resources) includes a twilight sky and JetBrains Mono under the [SIL Open Font License](Docs/JetBrainsMono-OFL.txt).
+## What has been tested
 
-## Roadmap
+The desktop preview uses a simulated card and a saved local layout. The [Android integration](Docs/PICO.md) uses the official PICO Unity SDK, local anchors, AR Foundation image tracking, hand input and optional passthrough. APK, emulator interaction and physical tracking still require validation. See [test results and reproducible checks](Docs/Testing.md).
 
-Test legibility and hand targeting on hardware, add user-defined routines and evaluate persistent room anchors. Check timer visibility from different angles before expanding the feature set.
+- Three five-step examples and up to 12 personal routines of 1–8 steps. A title can use 24 characters and a step can use 72.
+- Two 1–99 minute timers use UTC deadlines. They catch up on reopening. Alerts sound only while Orbit is running. Changing the system clock can affect timing.
+- Progress, preferences and placement links are local to the app installation. The Editor, Windows player and headset have separate storage.
+- The [earlier developer scene](Assets/Orbit/Scenes/Developer.unity) is available separately in the Editor. Its single-file scratchpad, simulated terminal, demo chat and optional Ollama client are excluded from the daily scene. Keep secrets out of the scratchpad.
+
+## Project map
+
+[Core](Assets/Orbit/Core) handles lists, countdowns and gestures. [Runtime](Assets/Orbit/Runtime) builds the world-space UI and handles placement. [Resources](Assets/Orbit/Resources) contains the themes, shaders, illustrations, fonts and reference images. [Artwork and licenses](Docs/Artwork.md) explains how to rebuild the assets.
+
+## Next steps
+
+Validate the APK on the PICO emulator. On a headset, check that anchors return to the same physical spot after relaunch, measure card reacquisition in different lighting and test hand targeting at both panel sizes.
