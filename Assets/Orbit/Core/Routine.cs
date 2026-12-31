@@ -24,6 +24,8 @@ namespace Orbit.Core
         public string Text(bool spanish) => spanish && !string.IsNullOrEmpty(translation) ? translation : text;
         public bool Valid => Routine.ValidText(text, Routine.TextLimit) &&
             (string.IsNullOrEmpty(translation) || Routine.ValidText(translation, Routine.TextLimit)) &&
+            (string.IsNullOrEmpty(timerName) || Routine.ValidText(timerName, Routine.TitleLimit)) &&
+            (string.IsNullOrEmpty(timerNameEs) || Routine.ValidText(timerNameEs, Routine.TitleLimit)) &&
             minutes >= 0 && minutes <= Countdown.Limit;
     }
 

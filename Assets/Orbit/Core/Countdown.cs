@@ -15,6 +15,8 @@ namespace Orbit.Core
         public string source;
         public string caption;
         public string captionEs;
+        // A step can borrow this clock without replacing the user's manual duration.
+        public int manualMinutes;
 
         public Countdown(int minutes) => Reset(minutes);
         public bool Running => due > 0;
@@ -27,7 +29,7 @@ namespace Orbit.Core
             if (Running)
             {
                 remaining = Seconds(now);
-                if (remaining == 0) { Reset(minutes); return; }
+                if (remaining == 0) { Dismiss(); return; }
                 due = 0;
                 paused = true;
             }
@@ -45,7 +47,10 @@ namespace Orbit.Core
             due = 0;
             paused = false;
             source = caption = captionEs = "";
+            manualMinutes = 0;
         }
+
+        public void Dismiss() => Reset(manualMinutes > 0 ? manualMinutes : minutes);
 
         public void AddMinute(long now)
         {
@@ -60,6 +65,6 @@ namespace Orbit.Core
             (source == null || source.Length <= 40) &&
             (caption == null || caption.Length <= Routine.TitleLimit) &&
             (captionEs == null || captionEs.Length <= Routine.TitleLimit) &&
-            preset >= 0 && preset < 6;
+            manualMinutes >= 0 && manualMinutes <= Limit && preset >= 0 && preset < 6;
     }
 }

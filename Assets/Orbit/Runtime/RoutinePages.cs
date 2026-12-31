@@ -42,7 +42,9 @@ namespace Orbit.Runtime
             Pages(page, state.Count, Library);
         }
 
-        private void Checklist(int page)
+        private void Checklist(int page) => Checklist(page, -1, -1);
+
+        private void Checklist(int page, int linkedStep, int clock)
         {
             Page("checklist", ShowGuide);
             Heading(state.Active.Title(state.spanish));
@@ -50,7 +52,9 @@ namespace Orbit.Runtime
             var edit = new Control(header, "edit", mine ? Mark.Edit : Mark.Copy, mine ? T("Edit", "Editar") : T("Copy", "Copiar"),
                 () => Edit(true, mine));
             edit.SetEnabled(mine || state.CanAdd);
-            Ui.Label(body, T("Check steps in any order.", "Marca los pasos en el orden que prefieras."), "subtitle");
+            string hint = linkedStep < 0 ? T("Check steps in any order.", "Marca los pasos en el orden que prefieras.")
+                : T("Timer ", "Reloj ") + (clock == 0 ? "A" : "B") + T("  ·  Step ", "  ·  Paso ") + (linkedStep + 1);
+            Ui.Label(body, hint, "subtitle");
             for (int i = page * 4; i < Mathf.Min(state.StepCount, (page + 1) * 4); i++)
             {
                 int index = i;
@@ -64,7 +68,7 @@ namespace Orbit.Runtime
                 tick.pickingMode = PickingMode.Ignore;
                 if (state.Done(i)) tick.Add(new OrbitIcon(Mark.Check));
                 tile.EnableInClassList("checked", state.Done(i));
-                tile.EnableInClassList("selected", i == state.Current);
+                tile.EnableInClassList("selected", i == (linkedStep < 0 ? state.Current : linkedStep));
                 Ui.Label(tile, step.Text(state.spanish), "step-line");
                 if (step.minutes > 0) Ui.Label(tile, step.minutes + " min", "counter");
             }

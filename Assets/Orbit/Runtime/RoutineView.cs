@@ -32,7 +32,8 @@ namespace Orbit.Runtime
             state = Restore();
             environment = new OrbitEnvironment(camera, sky);
             environment.SetSky(state.environment);
-            clocks = new[] { new ClockView(state, panels[0], 0, Change), new ClockView(state, panels[2], 1, Change) };
+            clocks = new[] { new ClockView(state, panels[0], 0, Change, OpenLinkedStep),
+                new ClockView(state, panels[2], 1, Change, OpenLinkedStep) };
             ShowGuide();
             Refresh(Now, true);
         }
@@ -98,8 +99,7 @@ namespace Orbit.Runtime
             bool notify = false;
             foreach (var clock in clocks)
             {
-                if (changed) clock.Changed(now);
-                else notify |= clock.Refresh(now);
+                notify |= changed ? clock.Changed(now) : clock.Refresh(now, false);
             }
             if (notify && !state.muted) environment.Notify();
             UpdateStepClock(now);
@@ -108,6 +108,7 @@ namespace Orbit.Runtime
 
         private void Page(string name, Action back = null)
         {
+            foreach (var clock in clocks) clock.AllowNavigation(draft == null);
             backAction = back;
             stepClock = null;
             header.Clear();
@@ -117,6 +118,16 @@ namespace Orbit.Runtime
             body.name = name;
             if (back != null)
                 new Control(header, "back", Mark.Back, "", back, "round").tooltip = T("Back", "Volver");
+        }
+
+        private void OpenLinkedStep(int index)
+        {
+            if (draft != null || !state.FindStep(state.timers[index], out int list, out int step)) return;
+            int focused = Array.FindIndex(panels, p => p.IsFocused);
+            if (focused >= 0) focus?.Invoke(focused);
+            if (state.selected != list) Change(() => state.selected = list);
+            if (state.Current == step) ShowGuide();
+            else Checklist(step / 4, step, index);
         }
 
         private void Heading(string title)

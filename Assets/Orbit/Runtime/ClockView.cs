@@ -78,19 +78,22 @@ namespace Orbit.Runtime
         private readonly Label title;
         private readonly Control edit;
         private readonly int index;
+        private readonly Action<int> openStep;
         private Dial dial;
         private Label status, digits;
-        private Control minus, plus, toggle, reset;
+        private Control minus, plus, toggle, reset, linkedStep;
         private bool choosing;
         private bool counting;
+        private bool canNavigate = true;
         private string T(string en, string es) => state.spanish ? es : en;
 
-        public ClockView(RoutineState state, SpatialPanel panel, int index, Action<Action> change)
+        public ClockView(RoutineState state, SpatialPanel panel, int index, Action<Action> change, Action<int> openStep)
         {
             this.state = state;
             this.index = index;
             this.panel = panel;
             this.change = change;
+            this.openStep = openStep;
             timer = state.timers[index];
             Ui.Label(panel.Header, index == 0 ? "A" : "B", "clock-id");
             title = Ui.Label(panel.Header, "", "clock-title");
@@ -159,42 +162,63 @@ namespace Orbit.Runtime
             digits = Ui.Label(dial, "", "digits");
             status = Ui.Label(dial, "", "clock-status");
             var adjust = Ui.Box(body, "adjust");
+            linkedStep = new Control(adjust, "view-step", Mark.List, "", () => openStep(index));
+            linkedStep.SetEnabled(canNavigate);
             minus = new Control(adjust, "minus", Mark.Minus, "1 min",
                 () => change(() => timer.Reset(timer.minutes - 1)));
             plus = new Control(adjust, "plus", Mark.Plus, "1 min",
                 () => change(() => timer.AddMinute(Now)));
             var actions = Ui.Box(body, "row");
-            reset = new Control(actions, "reset", Mark.Reset, "", () => change(() => timer.Reset(timer.minutes)), "round");
+            reset = new Control(actions, "reset", Mark.Reset, "", () => change(timer.Dismiss), "round");
             toggle = new Control(actions, "toggle", Mark.Play, "", () => change(() => timer.Toggle(Now)), "primary");
         }
 
-        public void Changed(long now)
+        public void AllowNavigation(bool allowed)
+        {
+            canNavigate = allowed;
+            linkedStep?.SetEnabled(allowed);
+        }
+
+        public bool Changed(long now)
         {
             if (choosing && !timer.Ready) choosing = false;
             if (choosing || dial == null || dial.parent == null) Draw();
-            Refresh(now);
+            return Refresh(now, true);
         }
 
-        public bool Refresh(long now)
+        public bool Refresh(long now, bool changed = true)
         {
+            if (!changed && !counting) return false;
             int seconds = timer.Seconds(now);
             bool expired = seconds == 0;
             bool notify = counting && expired;
             counting = timer.Running && !expired;
+            if (!choosing)
+            {
+                dial.UpdateTime(seconds, timer.minutes);
+                digits.text = $"{seconds / 60:00}:{seconds % 60:00}";
+            }
+            if (!changed && !expired) return false;
             title.text = !string.IsNullOrEmpty(timer.source)
                 ? T(timer.caption, timer.captionEs) : Name(timer.preset);
             edit.SetEnabled(timer.Ready);
             edit.tooltip = !timer.Ready ? T("Reset to edit", "Reinicia para editar")
                 : choosing ? T("Close", "Cerrar") : T("Name and time", "Nombre y duración");
             if (choosing) return false;
-            dial.UpdateTime(seconds, timer.minutes);
-            digits.text = $"{seconds / 60:00}:{seconds % 60:00}";
             status.text = expired ? T("TIME'S UP", "TIEMPO") : counting ?
                 T("RUNNING", "EN MARCHA") : timer.Ready ? T("READY", "LISTO") : T("PAUSED", "EN PAUSA");
             panel.Body.EnableInClassList("elapsed", expired);
             if (expired) toggle.Set(Mark.Check, T("Dismiss", "Aceptar"));
             else if (counting) toggle.Set(Mark.Pause, T("Pause", "Pausa"));
             else toggle.Set(Mark.Play, timer.Ready ? T("Start", "Iniciar") : T("Resume", "Seguir"));
+            bool linked = state.FindStep(timer, out _, out int step);
+            linkedStep.style.display = linked ? DisplayStyle.Flex : DisplayStyle.None;
+            minus.style.display = linked ? DisplayStyle.None : DisplayStyle.Flex;
+            if (linked)
+            {
+                linkedStep.Set(Mark.List, T("Step ", "Paso ") + (step + 1));
+                linkedStep.tooltip = T("Return to the linked step", "Volver al paso de este reloj");
+            }
             minus.SetEnabled(timer.Ready && timer.minutes > 1);
             plus.SetEnabled(timer.minutes < Countdown.Limit);
             reset.tooltip = T("Reset", "Reiniciar");

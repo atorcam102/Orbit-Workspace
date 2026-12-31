@@ -73,6 +73,18 @@ namespace Orbit.Core
                             checkedBits &= ~(1 << j);
                             break;
                         }
+                foreach (var timer in timers)
+                {
+                    if (!FindStep(timer, out int list, out int step) || list != selected) continue;
+                    string original = Active.steps[step].text;
+                    int match = Array.FindIndex(draft.steps, s => s.text == original);
+                    // A duplicate or changed instruction is ambiguous. Keep the countdown
+                    // running independently rather than open the wrong item.
+                    if (match < 0 || match != Array.FindLastIndex(draft.steps, s => s.text == original)) continue;
+                    timer.source = draft.id + "/" + match;
+                    timer.caption = draft.Title(false);
+                    timer.captionEs = draft.Title(true);
+                }
                 personal[selected - RoutineLibrary.Originals.Length] = draft;
                 progress[selected] = updated;
             }
@@ -99,6 +111,26 @@ namespace Orbit.Core
 
         private string Source => Active.id + "/" + Current;
 
+        // Look up a link by stable ID. A deleted or rewritten list must never redirect
+        // a running clock to another routine that happens to occupy its old position.
+        public bool FindStep(Countdown timer, out int routine, out int step)
+        {
+            routine = step = -1;
+            if (timer.Ready || string.IsNullOrEmpty(timer.source)) return false;
+            int slash = timer.source.LastIndexOf('/');
+            if (slash < 1 || !int.TryParse(timer.source.Substring(slash + 1), out int index) || index < 0)
+                return false;
+            string id = timer.source.Substring(0, slash);
+            for (int i = 0; i < Count; ++i)
+            {
+                if (At(i).id != id || index >= At(i).steps.Length) continue;
+                routine = i;
+                step = index;
+                return true;
+            }
+            return false;
+        }
+
         // A paused or expired clock still belongs to the user until explicitly reset.
         public int ClockForStep()
         {
@@ -119,7 +151,9 @@ namespace Orbit.Core
             if (timer.Ready)
             {
                 var step = Active.steps[Current];
+                int previous = timer.minutes;
                 timer.Reset(step.minutes);
+                timer.manualMinutes = previous;
                 timer.source = Source;
                 timer.caption = string.IsNullOrEmpty(step.timerName) ? Active.Title(false) : step.timerName;
                 timer.captionEs = string.IsNullOrEmpty(step.timerNameEs) ? Active.Title(true) : step.timerNameEs;

@@ -200,6 +200,45 @@ internal static class CoreTests
         Check(!new RoutineState { progress = new[] { 8, 1, 0 } }.UpgradeFromV1(), "Reject invalid old progress");
     }
 
+    private static void ClockLinks()
+    {
+        var s = new RoutineState();
+        var a = s.timers[0];
+        a.preset = 2;
+        a.Reset(25);
+        s.Advance();
+        s.ToggleStepClock(100);
+        s.selected = 1;
+        Check(s.FindStep(a, out int routine, out int step) && routine == 0 && step == 1
+            && s.selected == 1, "Locate a running timer without changing the open list");
+        a.AddMinute(110);
+        a.Toggle(400);
+        Check(a.Ready && a.minutes == 25 && a.preset == 2 && !s.FindStep(a, out _, out _),
+            "Acknowledging a step restores the manual label and duration");
+        var task = new Routine("morning", "Morning", "", new RoutineStep("Tea", minutes: 3), new RoutineStep("Fruit"));
+        s.Save(task, false);
+        s.ToggleStepClock(500);
+        var edit = task.Draft(false);
+        Array.Reverse(edit.steps);
+        edit.title = "Breakfast";
+        Check(s.Save(edit, true) && s.FindStep(a, out routine, out step) && routine == 3 && step == 1
+            && a.caption == "Breakfast" && a.Seconds(530) == 150, "A linked clock follows a renamed and reordered routine");
+        s.RemoveActive();
+        s.Save(s.Active.Draft(false), false);
+        Check(!s.FindStep(a, out _, out _) && a.Seconds(560) == 120,
+            "Removing a routine keeps its clock without opening a different list");
+        a.Dismiss();
+        Check(a.minutes == 25 && a.Ready && s.Valid, "Reset releases the manual preset");
+        s.Save(new Routine("tea-2", "Tea", "", new RoutineStep("Rest", minutes: 5)), false);
+        s.ToggleStepClock(600);
+        s.Save(new Routine("tea-3", "Tea", "", new RoutineStep("Rest"), new RoutineStep("Rest")), true);
+        Check(!s.FindStep(a, out _, out _) && a.Running, "An ambiguous edit keeps time without a misleading jump");
+        a.source = "tea/8";
+        Check(!s.FindStep(a, out _, out _), "Reject a missing step in a stored link");
+        a.manualMinutes = -1;
+        Check(!s.Valid, "Reject damaged timer settings");
+    }
+
     public static int Main()
     {
         string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString())).FullName;
@@ -210,6 +249,7 @@ internal static class CoreTests
             HandInteraction();
             Routines();
             EverydayTasks();
+            ClockLinks();
             Transport().GetAwaiter().GetResult();
             Console.WriteLine($"{passed} checks passed");
             return 0;

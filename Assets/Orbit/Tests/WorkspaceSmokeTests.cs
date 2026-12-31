@@ -239,6 +239,48 @@ namespace Orbit.Tests
             }
         }
 
+        [UnityTest]
+        public IEnumerator ReturnFromTimerWithoutLosingEditsOrProgress()
+        {
+            yield return SceneManager.LoadSceneAsync("Workspace");
+            yield return null;
+            yield return null;
+            var center = PanelRoot("Orbit");
+            var left = PanelRoot("Timer A");
+            yield return Tap("presets", "Timer A");
+            yield return Tap("minutes-25", "Timer A");
+            yield return Tap("close-presets", "Timer A");
+            yield return Tap("advance");
+            yield return Tap("step-timer");
+            yield return Tap("library");
+            yield return Tap("routine-1");
+            yield return Tap("advance");
+            CaptureWorkspace("Linked");
+            yield return Tap("focus-a", "Desktop controls");
+            yield return Tap("view-step", "Timer A");
+            Assert.IsTrue(center.Q(className: "frame").visible);
+            Assert.IsNotNull(center.Q<Button>("step-timer"));
+            yield return Tap("advance");
+            yield return Tap("view-step", "Timer A");
+            Assert.IsTrue(center.Q<Button>("check-1").ClassListContains("selected"));
+            Assert.IsTrue(center.Q<Button>("check-1").ClassListContains("checked"));
+            yield return Tap("back");
+            yield return Tap("library");
+            yield return Tap("create");
+            center.Q<TextField>("name").value = "My draft";
+            Assert.IsFalse(left.Q<Button>("view-step").enabledInHierarchy);
+            yield return Tap("back");
+            yield return Tap("cancel");
+            Assert.That(center.Q<TextField>("name").value, Is.EqualTo("My draft"));
+            yield return Tap("back");
+            yield return Tap("confirm");
+            Assert.IsTrue(left.Q<Button>("view-step").enabledInHierarchy);
+            yield return Tap("routine-1");
+            Assert.That(center.Q<Label>(className: "eyebrow").text, Does.Contain("2 / 5"));
+            yield return Tap("reset", "Timer A");
+            Assert.That(left.Q<Label>(className: "digits").text, Is.EqualTo("25:00"));
+        }
+
 #if ENABLE_INPUT_SYSTEM
         [UnityTest]
         public IEnumerator MouseCanUseMoveAndRestoreWorldPanels()
