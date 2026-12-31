@@ -26,7 +26,6 @@ namespace Orbit.Runtime
         {
             view = camera;
             panels = targets;
-            foreach (var panel in panels) panel.CacheButtons();
         }
 
         private void Update()
@@ -70,7 +69,11 @@ namespace Orbit.Runtime
             if (phase == PinchGesture.Phase.Release)
             {
                 if (pressed != null && pressed == aimed)
-                    using (var submit = NavigationSubmitEvent.GetPooled()) pressed.SendEvent(submit);
+                    using (var submit = NavigationSubmitEvent.GetPooled())
+                    {
+                        submit.target = pressed;
+                        pressed.SendEvent(submit);
+                    }
                 pressed = null;
             }
 

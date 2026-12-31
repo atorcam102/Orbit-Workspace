@@ -100,6 +100,7 @@ namespace Orbit.Runtime
         {
             var local = pose.InverseTransformPoint(hit);
             var pixel = frame.contentRect.center + new Vector2(local.x, -local.y) * 100f;
+            buttons ??= frame.Query<Button>(className: "action").ToList();
             foreach (var target in buttons)
                 if (target.enabledInHierarchy && target.ContainsPoint(frame.ChangeCoordinatesTo(target, pixel)))
                     return target;
@@ -107,7 +108,6 @@ namespace Orbit.Runtime
         }
 
         private System.Collections.Generic.List<Button> buttons;
-        public void CacheButtons() => buttons = frame.Query<Button>(className: "action").ToList();
 
         public void SetHandFeedback(bool hover, bool grabbed)
         {

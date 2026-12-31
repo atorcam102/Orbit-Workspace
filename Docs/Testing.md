@@ -1,10 +1,18 @@
 # Validation
 
+## Unity 6000.6.12f1 on Windows
+
+The Win64 import, four Play Mode tests and standalone Windows build passed on 2026-12-31. The [preview](Orbit-Desktop.png) is a render from the Unity Play Mode camera. It excludes the screen-space desktop dock. It is not a headset or emulator capture.
+
+The tests load both scenes, send targeted button events, switch routines, restore a running timer after reloading the scene and check that rays hit all three primary controls. The developer scene test checks that both legacy tools receive unsaved edits. These tests do not exercise physical hand tracking.
+
+Set `ORBIT_CAPTURE=1` for the Play Mode run to save the English and Spanish renders under `Logs/`.
+
 ## Checks performed outside the Unity Editor
 
 | Check | Result |
 | --- | --- |
-| Windows core runner | 42 checks passed, covering routine progress, timer deadlines and pause/resume, including nine checks of pinch transitions, loss of tracking and recovery. Storage, demo tools and HTTP handling are tested independently of the Unity scene. |
+| Windows core runner | 42 checks passed, covering routine progress, timer deadlines, pause and resume, pinch gestures, storage, demo tools and HTTP handling. |
 | Roslyn C# 9 | Runtime sources and Play Mode test source compiled with warnings as errors using .NET Standard 2.1 references, UnityEngine.Modules 6000.6.12 from the BepInEx NuGet feed, and Unity's test framework and NUnit sources/references for the test. |
 | Android conditional code | Roslyn compiled the adapter against the pinned SDK's hand API source and hand data types, with test substitutes for native calls, settings and the manager. This is a signature check only. |
 | Direct3D shader check | Windows SDK FXC compiled the vertex and pixel entry points for mono and stereo instancing against Unity 6000.6.12f1's built-in shader includes. This checks HLSL only, outside ShaderLab. |

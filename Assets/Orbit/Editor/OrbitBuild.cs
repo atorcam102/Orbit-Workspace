@@ -13,6 +13,22 @@ namespace Orbit.Editor
         private const string Scene = "Assets/Orbit/Scenes/Workspace.unity";
         private const string Apk = "Builds/Android/OrbitWorkspace.apk";
 
+        [MenuItem("Orbit/Build Windows preview")]
+        public static void Windows()
+        {
+            const string output = "Builds/Windows/OrbitWorkspace.exe";
+            Directory.CreateDirectory(Path.GetDirectoryName(output));
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { Scene },
+                locationPathName = output,
+                target = BuildTarget.StandaloneWindows64,
+                options = BuildOptions.None
+            });
+            if (report.summary.result != BuildResult.Succeeded || !File.Exists(output))
+                throw new BuildFailedException($"Windows build failed with {report.summary.totalErrors} errors.");
+        }
+
         [MenuItem("Orbit/Build PICO APK")]
         public static void Android()
         {

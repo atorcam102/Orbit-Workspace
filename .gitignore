@@ -38,3 +38,8 @@ crashlytics-build.properties
 /Assets/AssetStoreTools*
 /Assets/StreamingAssets/aa*
 /Assets/AddressableAssetsData/*/*.bin*
+# Created on import by the PICO SDK. Keep local platform IDs and debug assets out of source.
+/Assets/Resources/PXR_PlatformSetting.asset*
+/Assets/Resources/PXR_DebuggerPanel.prefab*
+/Assets/Resources/PXR_PICODebugger*
+/Assets/Resources/PXR_PicoDebuggerSO.asset*

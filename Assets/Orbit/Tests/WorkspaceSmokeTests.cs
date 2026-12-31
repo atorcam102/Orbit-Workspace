@@ -12,7 +12,37 @@ namespace Orbit.Tests
     {
         private static void Press(Button button)
         {
-            using (var submit = NavigationSubmitEvent.GetPooled()) button.SendEvent(submit);
+            using (var submit = NavigationSubmitEvent.GetPooled())
+            {
+                submit.target = button;
+                button.SendEvent(submit);
+            }
+        }
+
+        private static void CaptureWorkspace(string language)
+        {
+            if (System.Environment.GetEnvironmentVariable("ORBIT_CAPTURE") != "1") return;
+            var camera = Camera.main;
+            var previous = camera.targetTexture;
+            var active = RenderTexture.active;
+            var target = RenderTexture.GetTemporary(1920, 1080, 24);
+            var image = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
+            try
+            {
+                camera.targetTexture = target;
+                camera.Render();
+                RenderTexture.active = target;
+                image.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+                System.IO.Directory.CreateDirectory("Logs");
+                System.IO.File.WriteAllBytes($"Logs/Orbit-Desktop-{language}.png", image.EncodeToPNG());
+            }
+            finally
+            {
+                camera.targetTexture = previous;
+                RenderTexture.active = active;
+                RenderTexture.ReleaseTemporary(target);
+                Object.Destroy(image);
+            }
         }
 
         [UnityTest]
@@ -32,6 +62,15 @@ namespace Orbit.Tests
                 var center = Panel("Orbit");
                 Press(center.Q<Button>("advance"));
                 Press(Panel("Timer A").Q<Button>("toggle"));
+                yield return null;
+                yield return null;
+                var language = center.Q<Button>(className: "language");
+                CaptureWorkspace(language.text == "EN" ? "ES" : "EN");
+                Press(language);
+                yield return null;
+                yield return null;
+                CaptureWorkspace(language.text == "EN" ? "ES" : "EN");
+                Press(language);
                 yield return null;
                 Assert.That(center.Q<Label>(className: "eyebrow").text, Does.Contain("2 / 5"));
                 Press(center.Q<Button>("routine-1"));
@@ -66,6 +105,32 @@ namespace Orbit.Tests
         }
 
         [UnityTest]
+        public IEnumerator RayCanReachEachPrimaryButton()
+        {
+            yield return SceneManager.LoadSceneAsync("Workspace");
+            yield return null;
+            yield return null;
+            var workspace = GameObject.Find("Orbit Workspace");
+            var component = workspace.GetComponent("Workspace");
+            var panels = (System.Array)component.GetType().GetField("panels",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(component);
+            foreach (object panel in panels)
+            {
+                var type = panel.GetType();
+                var surface = (Transform)type.GetProperty("Surface").GetValue(panel);
+                var document = surface.GetComponent<UIDocument>();
+                var frame = document.rootVisualElement.Q(className: "frame");
+                var primary = frame.Q<Button>(className: "primary");
+                Vector2 pixel = primary.ChangeCoordinatesTo(frame, primary.contentRect.center) - frame.contentRect.center;
+                var world = surface.TransformPoint(new Vector3(pixel.x, -pixel.y, 0) / 100f);
+                var ray = new Ray(world - surface.forward, surface.forward);
+                Assert.That(surface.GetComponent<Collider>().Raycast(ray, out var hit, 2f), Is.True, document.name);
+                var result = type.GetMethod("ButtonAt").Invoke(panel, new object[] { hit.point });
+                Assert.That(result, Is.SameAs(primary), document.name);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator UnsavedEditorTextReachesBothTools()
         {
             yield return SceneManager.LoadSceneAsync("Developer");
@@ -86,8 +151,7 @@ namespace Orbit.Tests
                 var panel = Panel(tool);
                 var field = panel.Q<TextField>(className: "entry");
                 field.value = tool == "Terminal" ? "todo" : "review";
-                using (var submit = NavigationSubmitEvent.GetPooled())
-                    panel.Q<Button>(className: "primary").SendEvent(submit);
+                Press(panel.Q<Button>(className: "primary"));
                 yield return null;
                 Assert.That(field.value, Is.Empty, tool);
                 Assert.That(panel.Query<Label>().ToList().Any(l => l.text != null && l.text.Contains(marker)),

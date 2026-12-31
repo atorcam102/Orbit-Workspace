@@ -2,6 +2,8 @@
 
 Follow a short routine, put a timer beside each task and pick up where you left off. This Unity prototype for PICO Space Program Track B runs the daily workspace locally without an account, AI model or API keys.
 
+![Unity Play Mode showing the iced tea routine and two floating countdowns](Docs/Orbit-Desktop.png)
+
 ## Try it in a minute
 
 1. Open **Iced tea**. Put the first floating timer beside your mug. Advance to step two and start A for three minutes. The second timer can run independently.
@@ -12,6 +14,8 @@ Follow a short routine, put a timer beside each task and pick up where you left 
 ## Run without a headset
 
 Install Unity **6000.6.12f1** with Git on PATH. Clone [Orbit Workspace](https://github.com/atorcam102/Orbit-Workspace), open the project and allow Unity Package Manager to resolve dependencies. Open [Workspace.unity](Assets/Orbit/Scenes/Workspace.unity) and press Play. Start with a 1600 × 900 Game view.
+
+On Windows, select **Orbit → Build Windows preview**. Run `Builds/Windows/OrbitWorkspace.exe` with the generated player files beside it. The desktop preview includes the same routines and a dock for layout controls.
 
 | Desktop control | Action |
 | --- | --- |
