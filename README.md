@@ -6,7 +6,11 @@ Leave a reminder by the door, tick off a shopping list and keep an oven timer in
 
 ![A reminder, groceries and an oven timer in the Unity desktop preview](Docs/Orbit-Board.png)
 
-Orbit is a **Unity prototype for PICO Space Program, Track B**. Windows supports mouse and keyboard. The Android player includes PICO hand input, room anchors and optional image tracking. The APK, live gestures and physical tracking still need device validation.
+Orbit is a **Unity prototype for PICO Space Program, Track B**. Windows supports mouse and keyboard. The Android player includes PICO hand input, room anchors and optional image tracking. The APK runs on PICO Emulator 6.3.1 with a simulated right hand. Physical headset testing is pending.
+
+![The PICO emulator after restarting Orbit. The list still has three checked items.](Docs/Orbit-PICO.png)
+
+*PICO Emulator, after an app restart.* The shopping list and timer have green pins. The note was brought back from **Saved**. See [the emulator walkthrough and its limits](Docs/Testing.md#pico-emulator-walkthrough).
 
 ## Try it without a headset
 
@@ -19,11 +23,11 @@ Open the project with **Unity 6000.6.12f1** and Git on your PATH. Let Package Ma
 3. Choose **+ → Timer**. Select 5, 10 or 25 minutes, or tap the dial to enter minutes and seconds. Use **230** for 2 minutes and 30 seconds. Start, pause, resume or reset the timer. Use **… → Rename** to label a timer or list.
 4. Choose a panel in the lower bar to focus it. Select it again or press Esc to see all panels. At three visible panels, the Orbit icon opens **Home**. Use **… → Put away for later** to free a spot, then **Saved** to bring it back. When full, select **Saved**, choose a panel, then tap the one to put away. The incoming panel keeps that spot and size. Pinned panels and active timers are protected. Release a pin or pause the timer before exchanging it.
 
-The first panel starts in the center, the second on the left and the third on the right. You can have three of the same kind. The collection holds up to **48 panels** in total. Notes hold 140 characters. Lists hold 32 items of up to 36 characters each. Custom names hold 24 characters.
+On an empty board the default positions are center, left and right. You can have three of the same kind. The collection holds up to **48 panels** in total. Notes hold 140 characters. Lists hold 32 items of up to 36 characters each. Custom names hold 24 characters.
 
 ## Give each panel a place
 
-New and retrieved panels try the clearest available position in front of you. Existing panels keep their places. If the view is too full, move a panel or use **Gather**.
+New and retrieved panels try the clearest available position in front of you. If a normal panel would cover another one, Orbit can open the incoming panel at compact size. Existing panels keep their places. Use the pin menu to enlarge it again or **Gather** to bring panels back into view.
 
 | Goal | Windows and Unity Editor | PICO XR player |
 | --- | --- | --- |
@@ -32,6 +36,8 @@ New and retrieved panels try the clearest available position in front of you. Ex
 | Change size | Choose **Shrink** or **Enlarge** from the pin menu. | Use the same controls with a pinch. |
 | Follow a printed image | **Simulate card** shows a draggable stand-in below the panel. The PC camera stays off. | Release an existing anchor, choose **Follow card** and show the matching image. |
 | Find your panels | **Gather** resets free panels and temporarily brings pinned ones back. | Pinch twice in empty space with the same hand. Open the pin menu to return a gathered panel to its saved place. |
+
+An amber pin can mean PICO is still looking for a saved place. Open its menu to check. Until the room is located, an automatically placed panel can use an approximate position relative to you. Moving that copy keeps the original physical reference intact. A green pin indicates that the reference was located.
 
 The optional [printable cards](Docs/Orbit-Cards.pdf) ([Spanish sheet](Docs/Orbit-Tarjetas.pdf)) use the initial slots **A** on the left, **O** in the center and **B** on the right. Use the letter shown by the pin menu. Print at actual size. The square should measure **80 mm**. The app can follow a visible reference image. It cannot recognize an arbitrary object by appearance.
 
@@ -49,4 +55,4 @@ The optional [printable cards](Docs/Orbit-Cards.pdf) ([Spanish sheet](Docs/Orbit
 
 ## Next steps
 
-Validate the APK on the PICO emulator. On a headset, check that anchors return to the same physical spot after relaunch, measure card reacquisition in different lighting and test hand targeting at both panel sizes.
+On a physical headset, check that anchors return to the same physical spot after relaunch, measure card reacquisition in different lighting and test hand targeting at both panel sizes.

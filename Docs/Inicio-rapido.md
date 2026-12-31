@@ -4,11 +4,11 @@ Si tienes el ZIP, extrae la carpeta completa y abre **OrbitWorkspace.exe**. En U
 
 ![Pantalla de creación de Orbit en español](Orbit-Inicio.png)
 
-Orbit guarda una segunda copia local del tablero y de las rutinas. Si se daña una de las dos, usa la otra al abrirse. Si cierras Orbit mientras escribes, al volver encontrarás el borrador sin terminar. **Listo** guarda los cambios y la flecha para volver los descarta. Ambas se actualizan cuando borras algo. Si desinstalas la aplicación o borras sus datos puedes perder las dos copias.
+Orbit guarda una segunda copia local del tablero y de las rutinas. Si se daña una de las dos, usa la otra al abrirse. Si cierras Orbit mientras escribes, al volver encontrarás el borrador sin terminar. **Listo** guarda los cambios y la flecha para volver los descarta. Las dos copias se actualizan cuando borras algo. Si desinstalas la aplicación o borras sus datos puedes perder las dos copias.
 
 ## Prueba los tres paneles
 
-Al crear o recuperar un panel, Orbit busca un hueco libre. Los demás se quedan donde los colocaste. Si has acercado mucho dos paneles y no cabe un tercero, puedes separarlos o pulsar **Reunir**.
+Al crear o recuperar un panel, Orbit busca un hueco libre. Los demás se quedan donde los colocaste. Si queda poco sitio, el nuevo puede aparecer en tamaño reducido. Pulsa su chincheta para ampliarlo. También puedes separar los paneles o pulsar **Reunir**.
 
 1. **Lista.** Escribe «Pan», pulsa **Otro**, escribe «Tomates» y pulsa **Listo**. Toca una fila para marcarla y el lápiz para corregirla o quitarla. En **… → Cambiar nombre** puedes llamar a la lista «La compra». Si prefieres empezar sin escribir, pulsa **Lista → Plantillas**. Puedes elegir «La compra», «Antes de salir» o «Para el viaje». Al terminar, **Repetir lista** desmarca las casillas y mantiene tus cambios y la ubicación.
 2. **Nota.** Pulsa **+ → Nota** y escribe «Acuérdate de llevar las llaves». Pulsa Intro o **Listo**. Puedes volver a escribirla con **Editar nota**. El icono del teclado abre las teclas en pantalla.
@@ -16,7 +16,7 @@ Al crear o recuperar un panel, Orbit busca un hueco libre. Los demás se quedan 
 
 ![Una nota, una lista y un reloj en la cámara de la versión de Windows](Orbit-Paneles.png)
 
-Puedes elegir tres del mismo tipo. El primer panel aparece en el centro, el segundo a la izquierda y el tercero a la derecha.
+Puedes elegir tres del mismo tipo. Con el espacio libre, el primero aparece en el centro, el segundo a la izquierda y el tercero a la derecha.
 
 ## Mueve un panel y comprueba que Orbit lo recuerda
 
@@ -35,8 +35,16 @@ Desde la guía, pulsa **Rutinas → Nueva** para crear una rutina con hasta ocho
 
 **Objetos que se mueven.** En la chincheta, elige **Simular tarjeta**. Arrastra la pequeña tarjeta que aparece debajo y verás cómo la sigue el panel. El PC simula la referencia sin usar la cámara. En la versión para gafas la referencia es una [tarjeta impresa](Orbit-Tarjetas.pdf) de 8 cm. Comprueba en el menú la letra que corresponde a cada panel.
 
-## Qué queda por probar en PICO
+## En el emulador PICO
 
 El código para las gafas admite la pinza con cualquiera de las dos manos. Un círculo señala dónde apuntas. La mano que empezó el gesto controla el panel hasta soltarlo. Si pierde el seguimiento, el panel vuelve al sitio anterior. Al mover un panel libre y soltarlo intenta guardar un anclaje en la habitación. Si se guarda, otro movimiento de pinza actualiza la posición. Las tarjetas impresas son opcionales y solo hacen falta para seguir un objeto marcado. Orbit no reconoce cualquier objeto por su apariencia.
 
-Falta compilar y ejecutar el APK, probar el gesto en el emulador y comprobar el seguimiento y los anclajes en unas gafas físicas.
+1. Abre Orbit en el emulador. Si aparece el aviso de seguimiento de manos, léelo y elige si quieres dar permiso. Orbit necesita este permiso para recibir la pinza simulada.
+2. En la esquina inferior derecha, despliega la flecha que está junto al mando y elige **Eye Gesture Mode**. Si al volver a abrir el emulador aparece **Right Controller Mode**, cambia otra vez de modo. Puedes hacer la prueba con el ratón y la cámara apagada.
+3. Lleva el círculo a una casilla y espera a que se ilumine. Haz clic izquierdo para marcarla y repite para desmarcarla.
+4. Para mover el panel, apunta a una zona libre de la barra superior. Mantén pulsado el botón izquierdo medio segundo, arrastra despacio y suelta. Un gesto demasiado rápido puede contar como un clic. En este modo el ratón mueve el panel a una distancia fija mientras mantienes la misma vista.
+5. Dos pinzas en el aire reúnen los paneles delante de ti. La opción **Volver al sitio** devuelve un panel a su anclaje cuando PICO lo encuentra.
+
+Una chincheta verde indica que se ha encontrado la referencia. Si aparece en amarillo, pulsa la chincheta para ver el motivo. Si PICO aún está buscando la habitación, Orbit puede mostrar una posición aproximada. Cuando la fijación fue automática, puedes mover esa copia con la pinza. El vínculo original se conserva y el panel vuelve al lugar guardado al recuperar la referencia.
+
+En el emulador oficial hemos probado la mano derecha simulada, el teclado en pantalla, el temporizador y la recuperación de una lista tras cerrar la aplicación. Quedan por comprobar los gestos en unas gafas físicas, la permanencia en una habitación real, la vista del entorno y las tarjetas impresas.
