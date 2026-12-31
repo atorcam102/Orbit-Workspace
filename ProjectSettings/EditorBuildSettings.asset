@@ -13,5 +13,6 @@ EditorBuildSettings:
     guid: d1a31433a9ec47bf86bdc148a94da4bc
   m_configObjects:
     ByteDance.PICO.XR.Settings: {fileID: 11400000, guid: 9ea71aa2ea8e40678cb75b06bfa74148, type: 2}
+    com.unity.xr.arfoundation.simulation_settings: {fileID: 11400000, guid: 518eec43f9e70bd4994374e4d0627ccf, type: 2}
     com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 4958c39079ee4ec9bb0cbd6454a55853, type: 2}
     com.unity.xr.openxr.settings4: {fileID: 11400000, guid: 48a53a29ad248364396be594551652fe, type: 2}

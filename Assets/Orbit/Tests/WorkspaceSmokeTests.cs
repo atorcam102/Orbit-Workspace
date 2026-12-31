@@ -266,6 +266,23 @@ namespace Orbit.Tests
             }
         }
 
+#if UNITY_EDITOR
+        [Test]
+        public void XrSettingsResolveToTheProjectAssets()
+        {
+            void Check(string key, string path)
+            {
+                Assert.IsTrue(UnityEditor.EditorBuildSettings.TryGetConfigObject(key, out Object asset), key);
+                Assert.AreEqual("Assets/XR/" + path, UnityEditor.AssetDatabase.GetAssetPath(asset), key);
+            }
+
+            Check("com.unity.xr.arfoundation.simulation_settings", "Resources/XRSimulationRuntimeSettings.asset");
+            Check("com.unity.xr.management.loader_settings", "XRGeneralSettingsPerBuildTarget.asset");
+            Check("ByteDance.PICO.XR.Settings", "PICO Settings.asset");
+            Check("com.unity.xr.openxr.settings4", "Settings/OpenXR Package Settings.asset");
+        }
+#endif
+
         [Test]
         public void PrintedTargetsHaveDistinctReferencesAndKnownDimensions()
         {
