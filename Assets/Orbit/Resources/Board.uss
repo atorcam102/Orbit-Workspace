@@ -191,5 +191,51 @@
 .quick.Timer .elapsed .action.primary { background-color: #ffcb89; }
 .quick.Timer .adjust .action { width: 106px; height: 56px; margin: 0 5px; }
 .quick.Timer .timer-presets .action { width: 65px; padding: 0; margin: 0 4px; }
+.quick.Timer .dial .action.dial-edit {
+    position: absolute;
+    top: 81px;
+    left: 42px;
+    width: 204px;
+    height: 126px;
+    border-radius: 52px;
+    background-color: transparent;
+    border-color: transparent;
+}
+.quick.Timer .dial .dial-edit:hover, .quick.Timer .dial .dial-edit.targeted {
+    border-color: rgba(215,195,255,.62);
+    background-color: rgba(207,189,255,.07);
+}
+.launcher #duration-page { flex-direction: row; align-items: center; }
+.launcher .duration-preview { flex-grow: 1; align-items: center; margin-right: 38px; }
+.launcher .duration-preview .overline { color: #d3bfff; font-size: 19px; }
+.launcher .duration-value { font-size: 96px; letter-spacing: -3px; -unity-font-definition: url("Inter-SemiBold.ttf"); }
+.launcher .duration-hint { color: #b6c8e2; font-size: 21px; margin: 8px 0 40px; }
+.launcher .invalid-time { color: #ffc98a; }
+.launcher .duration-preview .action { height: 70px; width: 326px; margin-top: 12px; }
+.launcher #duration-play { background-color: #d0bdff; color: #241e35; }
+.num-row { flex-direction: row; }
+.launcher .num-row .action { width: 115px; height: 95px; margin: 6px; border-radius: 26px; font-size: 36px; }
+.launcher .num-row .action .glyph { margin: 0; width: 32px; height: 32px; }
 .shelf .board-shortcut { max-width: 207px; }
+.timer-notice {
+    height: 74px;
+    background-color: #ffe3b1;
+    border-radius: 37px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    padding: 0 32px;
+    max-width: 616px;
+}
+.timer-notice .glyph { width: 35px; height: 35px; margin-right: 14px; color: #493416; }
+.timer-notice .notice-message {
+    color: #3d2c19;
+    font-size: 27px;
+    -unity-font-definition: url("Inter-SemiBold.ttf");
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
 .shelf .board-shortcut .unity-label.caption { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }

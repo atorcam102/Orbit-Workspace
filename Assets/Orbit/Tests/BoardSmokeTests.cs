@@ -264,6 +264,88 @@ namespace Orbit.Tests
             Assert.AreEqual(pin, PlayerPrefs.GetString("Orbit.BoardPlace.v1.desktop.1"));
         }
 
+        [UnityTest]
+        public IEnumerator ExactTimerRejectsInvalidSecondsAndKeepsTimeOnReload()
+        {
+            yield return OpenBoard();
+            yield return Tap("new-timer", "Launcher");
+            CheckHandRay(1, "set-duration");
+            yield return Tap("set-duration", "Panel 1");
+            var menu = PanelRoot("Launcher");
+            yield return Tap("clear-time", "Launcher");
+            Assert.IsFalse(menu.Q<Button>("duration-play").enabledInHierarchy);
+            yield return Tap("num-6", "Launcher");
+            yield return Tap("num-0", "Launcher");
+            Assert.IsFalse(menu.Q<Button>("duration-save").enabledInHierarchy);
+            yield return Tap("clear-time", "Launcher");
+            yield return Tap("num-2", "Launcher");
+            yield return Tap("num-3", "Launcher");
+            yield return Tap("num-1", "Launcher");
+            yield return Tap("erase-time", "Launcher");
+            yield return Tap("num-0", "Launcher");
+            Assert.AreEqual("02:30", menu.Q<Label>(className: "duration-value").text);
+            CheckHandRay(3, "duration-play", "num-1", "num-9", "num-0", "erase-time", "clear-time");
+            CaptureWorkspace("Duration");
+            yield return Tap("duration-save", "Launcher");
+            yield return Tap("minus", "Panel 1");
+            yield return Tap("minus", "Panel 1");
+            yield return OpenBoard();
+            var center = PanelRoot("Panel 1");
+            Assert.AreEqual("00:30", center.Q<Label>(className: "digits").text);
+            Assert.IsFalse(center.Q<Button>("minus").enabledInHierarchy);
+            yield return Tap("set-duration", "Panel 1");
+            yield return Tap("duration-play", "Launcher");
+            yield return Tap("toggle", "Panel 1");
+            yield return OpenBoard();
+            center = PanelRoot("Panel 1");
+            Assert.AreEqual(DisplayStyle.None, center.Q<Button>("set-duration").resolvedStyle.display);
+            yield return Tap("reset", "Panel 1");
+            Assert.AreEqual("00:30", center.Q<Label>(className: "digits").text);
+            yield return Tap("plus", "Panel 1");
+            Assert.AreEqual("01:30", center.Q<Label>(className: "digits").text);
+        }
+
+        [UnityTest]
+        public IEnumerator AQuietTimerAlertsWithoutTakingOverAnOpenDraft()
+        {
+            yield return OpenBoard();
+            yield return Tap("board-settings", "Launcher");
+            yield return Tap("sound", "Launcher");
+            yield return Tap("go-back", "Launcher");
+            yield return Tap("new-timer", "Launcher");
+            yield return Tap("actions", "Panel 1");
+            yield return Tap("change-text", "Launcher");
+            yield return Write("Té");
+            yield return Tap("set-duration", "Panel 1");
+            yield return Tap("num-2", "Launcher");
+            yield return Tap("duration-play", "Launcher");
+            yield return Tap("create", "Panel 1");
+            yield return Tap("new-note", "Launcher");
+            var field = PanelRoot("Launcher").Q<TextField>("board-input");
+            field.value = "Acabar la lista";
+            yield return new WaitForSecondsRealtime(2.15f);
+            yield return null;
+            var message = PanelRoot("Timer notice").Q<Label>("timer-message");
+            StringAssert.Contains("Té", message.text);
+            Assert.AreEqual(DisplayStyle.Flex, message.parent.resolvedStyle.display);
+            Assert.Greater(message.parent.resolvedStyle.width, 90);
+            var position = Camera.main.transform.InverseTransformPoint(
+                GameObject.Find("Orbit Workspace").transform.Find("Timer notice").position);
+            Assert.That(position.z, Is.GreaterThan(0));
+            Assert.That(position.y / position.z, Is.InRange(.31f, .40f),
+                "Keep a quiet alert between the composer and the top of the narrowest field of view.");
+            Assert.AreEqual(LayerMask.NameToLayer("Ignore Raycast"),
+                GameObject.Find("Orbit Workspace").transform.Find("Timer notice").gameObject.layer);
+            Assert.AreEqual("Acabar la lista", field.value);
+            CheckHandRay(3, "save-text");
+            CaptureWorkspace("QuietAlert");
+            yield return Tap("save-text", "Launcher");
+            Assert.AreEqual("Acabar la lista", PanelRoot("Panel 0").Q<Label>("note-text").text);
+            Assert.AreEqual("00:00", PanelRoot("Panel 1").Q<Label>(className: "digits").text);
+            yield return Tap("toggle", "Panel 1");
+            Assert.AreEqual("00:02", PanelRoot("Panel 1").Q<Label>(className: "digits").text);
+        }
+
         private static object TargetPanel(int index)
         {
             var component = GameObject.Find("Orbit Workspace").GetComponent("Workspace");

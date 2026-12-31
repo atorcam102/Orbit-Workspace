@@ -112,19 +112,23 @@ namespace Orbit.Runtime
             body.Add(dial);
             var digits = Ui.Label(dial, "", "digits");
             var status = Ui.Label(dial, "", "clock-status");
+            var durationButton = Ui.Add(dial, new Button(() => EditDuration(card))
+                {name = "set-duration", tooltip = T("Set minutes and seconds", "Ajustar minutos y segundos")}, "action");
+            durationButton.AddToClassList("dial-edit");
             var adjust = Ui.Box(body, "adjust");
-            var minus = new Control(adjust, "minus", Mark.Minus, "1 min", () => Change(() => timer.Reset(timer.minutes - 1)));
+            var minus = new Control(adjust, "minus", Mark.Minus, "1 min",
+                () => Change(() => timer.ResetSeconds(timer.DurationSeconds - 60)));
             var choices = Ui.Box(adjust, "timer-presets");
             foreach (int duration in new[] { 5, 10, 25 })
             {
                 new Control(choices, "duration-" + duration, Mark.None, duration.ToString(),
                     () => Change(() => timer.Reset(duration))).tooltip = duration + " min";
             }
-            var plus = new Control(adjust, "plus", Mark.Plus, "1 min", () => Change(() => timer.AddMinute(Now)));
+            var plus = new Control(adjust, "plus", Mark.Plus, "1 min", () => Change(() => timer.AddMinuteAt(Now)));
             var row = Ui.Box(body, "row");
             var reset = new Control(row, "reset", Mark.Reset, "", () => Change(timer.Dismiss), "round")
                 { tooltip = T("Reset", "Reiniciar") };
-            var toggle = new Control(row, "toggle", Mark.Play, "", () => Change(() => timer.Toggle(Now)), "primary");
+            var toggle = new Control(row, "toggle", Mark.Play, "", () => Change(() => timer.ToggleAt(Now)), "primary");
 
             void Change(Action change)
             {
@@ -135,18 +139,19 @@ namespace Orbit.Runtime
 
             void Render(long now)
             {
-                int seconds = timer.Seconds(now);
+                int seconds = timer.SecondsAt(now);
                 bool ended = seconds == 0;
-                dial.UpdateTime(seconds, timer.minutes);
+                dial.UpdateTime(seconds, timer.DurationSeconds);
                 digits.text = FormatTime(seconds);
                 status.text = ended ? T("TIME'S UP", "TERMINADO") : timer.Running ? T("RUNNING", "EN MARCHA") :
-                    timer.paused ? T("PAUSED", "EN PAUSA") : T("READY", "LISTO");
+                    timer.paused ? T("PAUSED", "EN PAUSA") : T("SET TIME", "AJUSTAR");
                 body.EnableInClassList("elapsed", ended);
                 if (ended) toggle.Set(Mark.Check, T("Dismiss", "Aceptar"));
                 else if (timer.Running) toggle.Set(Mark.Pause, T("Pause", "Pausa"));
                 else toggle.Set(Mark.Play, timer.paused ? T("Resume", "Seguir") : T("Start", "Iniciar"));
-                minus.SetEnabled(timer.minutes > 1);
-                minus.style.display = choices.style.display = timer.Ready ? DisplayStyle.Flex : DisplayStyle.None;
+                minus.SetEnabled(timer.DurationSeconds > 60);
+                durationButton.style.display = minus.style.display = choices.style.display =
+                    timer.Ready ? DisplayStyle.Flex : DisplayStyle.None;
                 plus.SetEnabled(timer.minutes < Countdown.Limit);
                 reset.SetEnabled(!timer.Ready);
             }

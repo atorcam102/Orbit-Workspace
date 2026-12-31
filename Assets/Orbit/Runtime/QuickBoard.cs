@@ -21,13 +21,13 @@ namespace Orbit.Runtime
         private VisualElement desktop;
         private Action back;
         private int focused = -1;
-        private long second = -1;
+        private long nextTick, lastTick;
         private bool modal;
         public SpatialPanel[] Panels { get; } = new SpatialPanel[BoardState.Slots + 1];
 
         private bool Device => session.Room != null;
         private string T(string en, string es) => session.T(en, es);
-        private static long Now => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        private static long Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         private bool Any => state.cards.Exists(c => c.slot >= 0);
         private string Name(CardKind kind) => kind == CardKind.Note ? T("Note", "Nota") :
             kind == CardKind.List ? T("List", "Lista") : T("Timer", "Temporizador");
@@ -159,6 +159,7 @@ namespace Orbit.Runtime
         private void ShowCards()
         {
             modal = false;
+            durationInput = null;
             back = null;
             launcher.SetVisible(false);
             launcher.Header.Clear();
@@ -229,7 +230,7 @@ namespace Orbit.Runtime
             var button = shortcuts[i];
             if (button == null || card.kind != CardKind.Timer) return;
             var clock = card.clock;
-            int seconds = clock.Seconds(now);
+            int seconds = clock.SecondsAt(now);
             button.EnableInClassList("alarm", seconds == 0);
             if (seconds == 0) button.Set(Mark.Check, T("Done", "Listo"));
             else if (!clock.Ready) button.Set(clock.paused ? Mark.Pause : Mark.Clock, FormatTime(seconds));
@@ -238,27 +239,29 @@ namespace Orbit.Runtime
 
         private void UpdateClocks(long now)
         {
-            second = now;
-            bool notify = false;
+            nextTick = long.MaxValue;
             for (int i = 0; i < BoardState.Slots; i++)
             {
                 var card = state.At(i);
                 if (card == null || card.kind != CardKind.Timer) continue;
-                notify |= counting[i] && card.clock.Seconds(now) == 0;
-                counting[i] = card.clock.Running && card.clock.Seconds(now) > 0;
+                int left = card.clock.SecondsAt(now);
+                if (counting[i] && left == 0) session.Notify(Summary(card));
+                counting[i] = card.clock.Running && left > 0;
+                nextTick = Math.Min(nextTick, card.clock.NextChange(now));
                 clocks[i]?.Invoke(now);
                 UpdateShortcut(i, card, now);
             }
-            if (notify) session.Notify();
         }
 
         public void Tick(bool active)
         {
             long now = Now;
-            if (now != second) UpdateClocks(now);
+            if (now >= nextTick || now < lastTick) UpdateClocks(now);
+            lastTick = now;
             if (!active) return;
             session.Room?.Tick(Array.Exists(placements, p => p != null && p.UsesCard));
             foreach (var place in placements) place?.Tick();
+            if (modal) durationInput?.Invoke();
 #if ENABLE_INPUT_SYSTEM && !UNITY_ANDROID
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)

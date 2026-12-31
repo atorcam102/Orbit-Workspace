@@ -201,6 +201,11 @@ namespace Orbit.PlayerChecks
             Check(Root(Left).Q<Label>("note-text")?.text == "Acuérdate de llevar las llaves.", "Note entry failed.");
             yield return Click("create", Left);
             yield return Click("new-timer", Menu);
+            yield return Click("set-duration", Right);
+            yield return Click("num-3", Menu);
+            yield return Click("num-0", Menu);
+            yield return Click("duration-save", Menu);
+            Check(Root(Right).Q<Label>(className: "digits").text == "00:30", "Custom timer did not apply.");
             yield return Click("duration-10", Right);
             yield return Click("actions", Right);
             yield return Click("change-text", Menu);

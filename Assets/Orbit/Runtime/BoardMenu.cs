@@ -11,6 +11,7 @@ namespace Orbit.Runtime
         {
             if (!modal && Device) launcher.FaceViewer(session.Camera.transform);
             modal = true;
+            durationInput = null;
             back = goBack;
             for (int i = 0; i < BoardState.Slots; i++)
             {
@@ -96,7 +97,9 @@ namespace Orbit.Runtime
         {
             if (!string.IsNullOrEmpty(card.text)) return card.text;
             if (card.kind == CardKind.List && card.items.Count > 0) return card.items[0].text;
-            return Name(card.kind) + (card.kind == CardKind.Timer ? " · " + card.clock.minutes + " min" : "");
+            if (card.kind != CardKind.Timer) return Name(card.kind);
+            return Name(card.kind) + " · " + (card.clock.secondsPart == 0 ? card.clock.minutes + " min" :
+                FormatTime(card.clock.DurationSeconds));
         }
 
         private void Settings()

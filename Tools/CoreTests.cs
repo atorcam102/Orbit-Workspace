@@ -270,6 +270,49 @@ internal static class CoreTests
         Check(!s.Valid, "Reject damaged timer settings");
     }
 
+    private static void ExactTimes()
+    {
+        var clock = new Countdown(3);
+        clock.ResetSeconds(0);
+        Check(clock.DurationSeconds == 1 && clock.Valid, "Sub-minute duration has a one-second minimum");
+        clock.ToggleAt(12875);
+        Check(clock.SecondsAt(13000) == 1 && clock.NextChange(13000) == 13875 &&
+            clock.SecondsAt(13874) == 1 && clock.SecondsAt(13875) == 0, "One second lasts a full second across UTC boundaries");
+        clock.Dismiss();
+        clock.ResetSeconds(150);
+        clock.ToggleAt(10801);
+        clock.ToggleAt(11902);
+        Check(clock.Valid && clock.paused && clock.SecondsAt(40000) == 149 && clock.NextChange(40000) == long.MaxValue,
+            "Pause keeps a fraction of the current second");
+        clock.ToggleAt(40308);
+        Check(clock.NextChange(40308) == 41207 && clock.SecondsAt(189206) == 1 &&
+            clock.SecondsAt(189207) == 0, "Resuming never adds a partial second");
+        clock.AddMinuteAt(190345);
+        Check(clock.SecondsAt(250344) == 1 && clock.SecondsAt(250345) == 0 && clock.Valid,
+            "Extend an expired timer from the moment of the tap");
+        clock.Dismiss();
+        Check(clock.Ready && clock.DurationSeconds == 210 && clock.SecondsAt(900001) == 210,
+            "Reset retains the selected seconds");
+        clock.ResetSeconds(Countdown.MaxSeconds + 55);
+        clock.AddMinuteAt(500);
+        Check(clock.minutes == 99 && clock.secondsPart == 59 && clock.Valid, "Maximum custom time is 99:59");
+        clock.roundingMs = 1000;
+        Check(!clock.Valid, "Reject damaged timer fractions");
+        clock.Reset(5);
+        clock.secondsPart = 60;
+        Check(!clock.Valid, "Reject invalid saved seconds");
+        clock.Reset(5);
+        clock.due = long.MaxValue;
+        Check(!clock.Valid, "Reject deadlines outside the date range");
+        var ready = new Countdown(1);
+        ready.ResetSeconds(5);
+        Check(ready.secondsPart == 5 && new QuickCard {kind = CardKind.Timer, clock = ready}.Valid,
+            "Short timers belong to the board");
+        var daily = new RoutineState();
+        daily.timers[0] = ready;
+        Check(!daily.Valid, "Routine step timers retain whole-minute rules");
+    }
+
     private static void EverydayBoard()
     {
         var board = new BoardState();
@@ -351,6 +394,7 @@ internal static class CoreTests
             EverydayTasks();
             ClockLinks();
             EverydayBoard();
+            ExactTimes();
             Transport().GetAwaiter().GetResult();
             Console.WriteLine($"{passed} checks passed");
             return 0;

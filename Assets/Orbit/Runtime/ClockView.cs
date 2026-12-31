@@ -19,9 +19,9 @@ namespace Orbit.Runtime
             AddToClassList("dial");
         }
 
-        public void UpdateTime(int seconds, int minutes)
+        public void UpdateTime(int seconds, int durationSeconds)
         {
-            float value = Mathf.Clamp01(seconds / (60f * minutes));
+            float value = Mathf.Clamp01((float)seconds / durationSeconds);
             if (Mathf.Approximately(value, fraction) && elapsed == (seconds == 0)) return;
             fraction = value;
             elapsed = seconds == 0;
@@ -76,6 +76,7 @@ namespace Orbit.Runtime
         private readonly SpatialPanel panel;
         private readonly Action<Action> change;
         private readonly Label title;
+        internal string AlertTitle => title.text;
         private readonly Control edit;
         private readonly int index;
         private readonly Action<int> openStep;
@@ -195,7 +196,7 @@ namespace Orbit.Runtime
             counting = timer.Running && !expired;
             if (!choosing)
             {
-                dial.UpdateTime(seconds, timer.minutes);
+                dial.UpdateTime(seconds, timer.DurationSeconds);
                 digits.text = $"{seconds / 60:00}:{seconds % 60:00}";
             }
             if (!changed && !expired) return false;

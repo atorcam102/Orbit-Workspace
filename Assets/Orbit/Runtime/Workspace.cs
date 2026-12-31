@@ -55,7 +55,7 @@ namespace Orbit.Runtime
                     new SpatialPanel(transform, world, style, "Orbit", "O", "DAILY", 0, "Daily"),
                     new SpatialPanel(transform, world, style, "Timer B", "B", "ORBIT", 1, "Daily")
                 };
-                session = new WorkspaceSession(view, sky);
+                session = new WorkspaceSession(view, sky, world);
                 routines = new RoutineView(routinePanels, session, ResetLayout, () => SwitchView(false));
                 board = new QuickBoard(transform, world, style, session, () => SwitchView(true));
                 SwitchView(false);

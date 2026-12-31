@@ -167,7 +167,8 @@ namespace Orbit.Core
             {
                 if (personal == null || personal.Length > PersonalLimit || selected < 0 || selected >= Count ||
                     progress == null || progress.Length != Count || environment < 0 || environment > 2 ||
-                    timers == null || timers.Length != 2 || !Array.TrueForAll(timers, t => t != null && t.Valid))
+                    timers == null || timers.Length != 2 ||
+                    !Array.TrueForAll(timers, t => t != null && t.Valid && t.secondsPart == 0))
                     return false;
                 var ids = new HashSet<string>();
                 for (int i = 0; i < Count; i++)

@@ -93,12 +93,11 @@ namespace Orbit.Runtime
         private void Refresh(long now, bool changed)
         {
             lastSecond = now;
-            bool notify = false;
             foreach (var clock in clocks)
             {
-                notify |= changed ? clock.Changed(now) : clock.Refresh(now, false);
+                if (changed ? clock.Changed(now) : clock.Refresh(now, false))
+                    session.Notify(clock.AlertTitle);
             }
-            if (notify) session.Notify();
             UpdateStepClock(now);
             UpdateDock();
         }

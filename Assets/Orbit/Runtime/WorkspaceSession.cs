@@ -11,15 +11,18 @@ namespace Orbit.Runtime
     {
         private const string Key = "Orbit.Routines.v2";
         private const string OldKey = "Orbit.Routines.v1";
+        private readonly PanelSettings spatial;
+        private TimerNotice notice;
         public RoutineState State { get; }
         public OrbitEnvironment Environment { get; }
         public IRoomTracking Room { get; }
         public Camera Camera { get; }
         public string T(string en, string es) => State.spanish ? es : en;
 
-        public WorkspaceSession(Camera camera, Material sky)
+        public WorkspaceSession(Camera camera, Material sky, PanelSettings spatial)
         {
             Camera = camera;
+            this.spatial = spatial;
             State = Restore();
             Environment = new OrbitEnvironment(camera, sky);
             Environment.SetSky(State.environment);
@@ -94,9 +97,10 @@ namespace Orbit.Runtime
                 }, "wide");
         }
 
-        public void Notify()
+        public void Notify(string title)
         {
-            if (!State.muted) Environment.Notify();
+            notice ??= new TimerNotice(Camera, spatial);
+            if (notice.Show(title, State.spanish) && !State.muted) Environment.Notify();
         }
 
         public void Dispose()
