@@ -29,6 +29,8 @@ namespace Orbit.Runtime
             public Vector3 preview;
             public bool automatic;
             public Pose offset = Pose.identity;
+            // Relative to the user's upright view, never passed to the PICO anchor API.
+            public Pose nearby;
         }
 
         private readonly SpatialPanel panel;
@@ -42,13 +44,14 @@ namespace Orbit.Runtime
         private Control pin;
         private PreviewCard preview;
         private Guid anchor;
-        private bool located, busy, disposed;
+        private bool located, resolvedThisSession, busy, disposed;
         private bool linking, failedRemoval;
         private CardTracking lastStatus;
         private string error;
         private float retryAt;
         private bool Device => room != null;
         internal bool Busy => busy;
+        private bool WaitingForRoom => Device && record != null && !UsesCard && !resolvedThisSession;
         internal bool UsesCard => record != null && record.card;
         internal string Code => index == 0 ? "A" : index == 1 ? "O" : "B";
 
@@ -65,7 +68,7 @@ namespace Orbit.Runtime
             if (quick && Device)
             {
                 panel.HandCanMove = () => !busy && (record == null ||
-                    (record.automatic && !UsesCard && located && !panel.IsGathered));
+                    (record.automatic && !UsesCard && (located || WaitingForRoom) && !panel.IsGathered));
                 panel.HandDrop = RememberDrop;
             }
             // A new card must never inherit an orphaned room pin. This can
@@ -85,7 +88,7 @@ namespace Orbit.Runtime
                 if (Device && !value.card && (!Guid.TryParse(value.id, out anchor) || anchor == Guid.Empty)) return;
                 if (!Device && SpatialPanel.Constrain(value.preview) != value.preview) return;
                 if (value.automatic && !RoomSpace.Valid(value.offset)) value.offset = Pose.identity;
-                Attach(value);
+                Attach(value, true);
             }
             catch (ArgumentException) { Debug.LogWarning("Invalid panel placement. Using the movable layout."); }
         }
@@ -112,16 +115,28 @@ namespace Orbit.Runtime
             pin.EnableInClassList("waiting", busy || (record != null && (!located || panel.IsGathered)));
             pin.tooltip = record == null ? t("Place this panel", "Colocar panel")
                 : panel.IsGathered ? t("Return to saved place", "Volver al sitio guardado")
+                : WaitingForRoom ? t("Approximate position", "Posición aproximada")
                 : !located ? t("Looking for reference", "Buscando referencia")
                 : t("Change placement", "Cambiar ubicación");
             preview?.Translate(t);
         }
 
-        private void Attach(Record value)
+        // Older saves have no preview. Reject positions behind the viewer or out of reach.
+        private static bool UsablePreview(Pose at)
+        {
+            var p = at.position;
+            return RoomSpace.Valid(at) && p.z > .5f && p.sqrMagnitude >= .56f && p.sqrMagnitude <= 20.26f &&
+                Mathf.Abs(p.x) <= p.z * 1.2f && Mathf.Abs(p.y) <= p.z;
+        }
+
+        private void Attach(Record value, bool restoring = false)
         {
             record = value;
+            resolvedThisSession = false;
             var at = panel.RestingPose;
             if (!Device) at.position = value.preview;
+            else if (restoring && !value.card && UsablePreview(value.nearby))
+                at = value.nearby.GetTransformedBy(PanelSpacing.View(eye));
             panel.SetPlacement(at);
             located = !Device;
             if (value.card && !Device)
@@ -181,7 +196,11 @@ namespace Orbit.Runtime
                 if (found && record.automatic) at = record.offset.GetTransformedBy(at);
                 retryAt = Time.unscaledTime + (found ? .12f : .45f);
             }
-            if (found) panel.SetPlacement(at);
+            if (found)
+            {
+                resolvedThisSession = true;
+                panel.SetPlacement(at);
+            }
             if (located == found && !statusChanged) return;
             located = found;
             RefreshPin();
@@ -201,6 +220,16 @@ namespace Orbit.Runtime
             // Reuse the local anchor on a second grab. A matching pose in its coordinate
             // system is enough to remember the new spot, with no extra device records.
             var target = new Pose(panel.Surface.localPosition, panel.Surface.localRotation);
+            var nearby = RoomSpace.ToTracking(target, PanelSpacing.View(eye));
+            if (WaitingForRoom)
+            {
+                // A provisional move must not overwrite the UUID or the physical offset.
+                if (!UsablePreview(nearby)) return;
+                record.nearby = nearby;
+                panel.SetPlacement(target);
+                Persist();
+                return;
+            }
             if (!room.TryLocate(anchor, out var reference) || !RoomSpace.Valid(reference))
             {
                 located = false;
@@ -213,6 +242,7 @@ namespace Orbit.Runtime
             var offset = RoomSpace.ToTracking(target, reference);
             if (!RoomSpace.Valid(offset)) return;
             record.offset = offset;
+            record.nearby = nearby;
             panel.SetPlacement(target);
             Persist();
         }
@@ -224,6 +254,7 @@ namespace Orbit.Runtime
             error = null;
             Menu();
             var pose = panel.RestingPose;
+            var nearby = Device ? RoomSpace.ToTracking(pose, PanelSpacing.View(eye)) : default;
             try
             {
                 if (Device)
@@ -235,13 +266,14 @@ namespace Orbit.Runtime
                 {
                     automatic = automatic,
                     id = Device ? anchor.ToString("N") : "",
+                    nearby = nearby,
                     preview = Device ? Vector3.zero : pose.position
                 };
                 if (disposed) record = location;
                 else Attach(location);
                 Persist();
                 if (disposed) return;
-                located = true;
+                located = resolvedThisSession = true;
                 panel.CloseOptions();
             }
             catch (Exception)
@@ -324,6 +356,12 @@ namespace Orbit.Runtime
                         "Arrastra la barra y fija el panel. También puedes probar una tarjeta móvil en este PC.");
             if (panel.IsGathered) return t("Your saved place is intact. Return there or release this panel.",
                 "Tu sitio sigue guardado. Vuelve a él o suelta el panel.");
+            if (WaitingForRoom)
+                return record.automatic
+                    ? t("Approximate position. Move it with a pinch. Your saved place returns when PICO finds it.",
+                        "Posición aproximada. Muévelo con la pinza. Volverá a su sitio cuando PICO lo encuentre.")
+                    : t("Approximate position. This panel will return to its saved place when PICO finds it.",
+                        "Posición aproximada. El panel volverá a su sitio cuando PICO lo encuentre.");
             if (record.automatic && located)
                 return t("Saved here. Pinch and move again to change its place.",
                     "Guardado aquí. Vuelve a moverlo con la pinza para cambiarlo de sitio.");

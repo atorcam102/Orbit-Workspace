@@ -49,11 +49,9 @@ namespace Orbit.Runtime
         {
             pointer?.Reset();
             view = camera;
-            pointer = new SpatialPointer(transform, view.transform, targets, () =>
-            {
-                calibrated = false;
-                gather();
-            });
+            // Gather already places panels relative to the current eyes. Recalibrating
+            // on the next frame would rotate them a second time and shift the room.
+            pointer = new SpatialPointer(transform, view.transform, targets, gather);
         }
 
         private void Update()

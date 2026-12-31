@@ -114,6 +114,77 @@ namespace Orbit.PlayerChecks
             Debug.Log("Orbit simulated board drop PASS");
         }
 
+        private static void CheckUnresolvedPlace(PanelSettings settings, GameObject root, Room room)
+        {
+            const string key = "Orbit.BoardPlace.v1.pico.1";
+            PlayerPrefs.DeleteKey(key);
+            var eye = new GameObject("Moving viewer").transform;
+            eye.SetParent(root.transform, false);
+            var sheet = Resources.Load<StyleSheet>("Orbit");
+            SpatialPanel Create() => new SpatialPanel(root.transform, settings, sheet, "Note", "", "", 0, "Quick");
+            PanelPlacement Bind(SpatialPanel p) => new PanelPlacement(p, 1, room, eye, (en, es) => en, () => { }, true);
+            void Require(bool ok, string detail)
+            {
+                if (!ok) throw new InvalidOperationException("Provisional placement failed at " + detail);
+            }
+
+            var first = new Vector3(.44f, -.18f, 1.94f);
+            eye.SetLocalPositionAndRotation(new Vector3(3, 1.7f, -2), Quaternion.Euler(0, 130, 0));
+            room.saved = Guid.NewGuid();
+            room.rotation = Quaternion.identity;
+            room.point = eye.TransformPoint(first);
+            var original = Create();
+            using (var placement = Bind(original))
+            {
+                var start = original.Surface.localPosition;
+                original.MoveByHand(room.point, eye.localPosition);
+                original.FinishHandMove(start, true);
+                Require(original.IsPinned, "initial anchor");
+                room.visible = true;
+                var before = original.Surface.localPosition;
+                original.MoveByHand(eye.TransformPoint(first + Vector3.right * .12f), eye.localPosition);
+                original.FinishHandMove(before, true);
+            }
+            var expected = original.Surface.localPosition;
+            var anchorCount = room.saves;
+            var stored = PlayerPrefs.GetString(key);
+            // Change the head origin before reloading with no tracking service.
+            room.visible = false;
+            eye.SetLocalPositionAndRotation(new Vector3(-2, 1.52f, 3), Quaternion.Euler(0, -50, 0));
+            var copy = Create();
+            var provisional = eye.TransformPoint(new Vector3(-.72f, .14f, 2));
+            using (var placement = Bind(copy))
+            {
+                placement.InstallPin();
+                placement.Tick();
+                var start = copy.Surface.localPosition;
+                Require(Vector3.Distance(start, eye.TransformPoint(first + Vector3.right * .12f)) < .001f,
+                    "view-relative position after changing origin");
+                Require(copy.IsPinned && copy.CanMove && copy.Header.Q<Button>("placement").ClassListContains("waiting"),
+                    "unresolved indicator");
+                copy.MoveByHand(provisional, eye.localPosition);
+                copy.FinishHandMove(start, false);
+                Require(copy.Surface.localPosition == start && PlayerPrefs.GetString(key) == stored, "cancel preview");
+                copy.MoveByHand(provisional, eye.localPosition);
+                copy.FinishHandMove(start, true);
+                Require(Vector3.Distance(copy.Surface.localPosition, provisional) < .001f, "move preview");
+                Require(room.saves == anchorCount && PlayerPrefs.GetString(key).Contains(room.saved.ToString("N")),
+                    "preserve UUID");
+            }
+            var reopened = Create();
+            using (var placement = Bind(reopened))
+            {
+                placement.InstallPin();
+                Require(Vector3.Distance(reopened.Surface.localPosition, provisional) < .001f, "reload preview");
+                room.visible = true;
+                placement.Tick();
+                Require(Vector3.Distance(reopened.Surface.localPosition, expected) < .001f, "original anchor and offset");
+                Require(reopened.Header.Q<Button>("placement").ClassListContains("placed"), "resolved indicator");
+            }
+            PlayerPrefs.DeleteKey(key);
+            Debug.Log("Orbit provisional placement PASS");
+        }
+
         public static void Check(PanelSettings settings)
         {
             const string key = "Orbit.Place.v1.pico.1";
@@ -197,6 +268,7 @@ namespace Orbit.PlayerChecks
                 Press("forget-link");
                 Expect(panel.CanMove && !PlayerPrefs.HasKey(key), "forget local link");
                 CheckBoardDrop(settings, root, room);
+                CheckUnresolvedPlace(settings, root, room);
                 Debug.Log("Orbit simulated device recovery PASS");
             }
             finally
