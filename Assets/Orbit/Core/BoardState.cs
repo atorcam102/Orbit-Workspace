@@ -113,6 +113,19 @@ namespace Orbit.Core
             return true;
         }
 
+        // Validate both ends before changing the board. No fourth slot is needed,
+        // even at capacity, and an active countdown can never disappear in storage.
+        public bool Exchange(QuickCard visible, QuickCard saved)
+        {
+            if (visible == null || !visible.Storable || At(visible.slot) != visible ||
+                saved == null || saved.slot != -1 || !cards.Contains(saved) ||
+                !saved.Valid || saved.clock.Running) return false;
+            int slot = visible.slot;
+            if (!Store(visible)) return false;
+            saved.slot = slot;
+            return true;
+        }
+
         public bool Valid
         {
             get

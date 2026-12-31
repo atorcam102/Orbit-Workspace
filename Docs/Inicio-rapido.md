@@ -6,7 +6,7 @@ Si tienes el ZIP, extrae la carpeta completa y abre **OrbitWorkspace.exe**. En U
 
 ## Prueba los tres paneles
 
-1. **Lista.** Escribe «Pan», pulsa **Otro**, escribe «Tomates» y pulsa **Listo**. Toca una fila para marcarla y el lápiz para corregirla o quitarla. En **… → Cambiar nombre** puedes llamar a la lista «La compra».
+1. **Lista.** Escribe «Pan», pulsa **Otro**, escribe «Tomates» y pulsa **Listo**. Toca una fila para marcarla y el lápiz para corregirla o quitarla. En **… → Cambiar nombre** puedes llamar a la lista «La compra». Si prefieres empezar sin escribir, pulsa **Lista → Plantillas**. Puedes elegir «La compra», «Antes de salir» o «Para el viaje». Al terminar, **Repetir lista** desmarca las casillas y mantiene tus cambios y la ubicación.
 2. **Nota.** Pulsa **+ → Nota** y escribe «Acuérdate de llevar las llaves». Pulsa Intro o **Listo**. Puedes volver a escribirla con **Editar nota**. El icono del teclado abre las teclas en pantalla.
 3. **Temporizador.** Pulsa **+ → Temporizador**, elige 5, 10 o 25 minutos y pulsa **Iniciar**. Puedes ajustar el tiempo de minuto en minuto, ponerlo en pausa y añadir un minuto en marcha. El aviso sonoro solo funciona con Orbit abierto. Al volver a entrar, Orbit calcula cuánto tiempo queda.
 
@@ -21,7 +21,7 @@ Arrástralo por la barra superior. Gira la rueda encima de esa barra para acerca
 - **Ver de cerca.** Pulsa el nombre del panel en la barra inferior. Pulsa de nuevo o usa Esc para volver.
 - **Fijar aquí.** Abre la chincheta para bloquear un panel en el escritorio. Elige **Soltar panel** para moverlo otra vez. También puedes reducirlo o ampliarlo.
 - **Reunir.** Devuelve los paneles libres a su posición inicial. Los fijados conservan su vínculo. Elige **Volver al sitio** desde su chincheta para devolverlos al lugar guardado.
-- **Hacer sitio.** Abre **… → Guardar para después**. Si está fijado, suéltalo primero. Si es un temporizador, páusalo o acepta el aviso. Pulsa **Crear → Guardados** y elige el elemento para recuperarlo. Cuando ya hay tres paneles, el icono de Orbit abre **Inicio**. La colección admite 48 paneles en total.
+- **Hacer sitio.** Abre **… → Guardar para después**. Si está fijado, suéltalo primero. Si es un temporizador, páusalo o acepta el aviso. Pulsa **Crear → Guardados** y elige el elemento para recuperarlo. Con tres paneles, abre el icono de Orbit y pulsa **Guardados**. Elige el que quieres recuperar y luego el que vas a guardar. El nuevo ocupará su sitio y mantendrá el tamaño. Orbit protege los que estén fijados o tengan un aviso pendiente. La colección admite 48 paneles en total.
 
 ## Opciones para más adelante
 

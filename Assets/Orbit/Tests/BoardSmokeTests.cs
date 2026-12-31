@@ -188,6 +188,82 @@ namespace Orbit.Tests
             Assert.AreEqual(140, PanelRoot("Panel 0").Q<Label>("note-text").text.Length);
         }
 
+        [UnityTest]
+        public IEnumerator ExchangeSavedPanelsWithoutInterruptingClocksOrMovingPins()
+        {
+            yield return OpenBoard();
+            yield return Tap("new-list", "Launcher");
+            yield return Write("Leche", "another-item");
+            yield return Write("Café");
+            yield return Tap("item-1", "Panel 1");
+            yield return Tap("actions", "Panel 1");
+            yield return Tap("put-away", "Launcher");
+            yield return Tap("new-note", "Launcher");
+            yield return Write("Pasar por la farmacia");
+            yield return Tap("placement", "Panel 1");
+            yield return Tap("pin-here", "Panel 1");
+            string originalPin = PlayerPrefs.GetString("Orbit.BoardPlace.v1.desktop.1");
+            yield return Tap("create", "Panel 1");
+            yield return Tap("new-timer", "Launcher");
+            yield return Tap("toggle", "Panel 0");
+            yield return Tap("create", "Panel 0");
+            yield return Tap("new-note", "Launcher");
+            yield return Write("Sacar la ropa");
+            yield return Tap("create", "Panel 2");
+            yield return Tap("stored", "Launcher");
+            yield return Tap("restore-0", "Launcher");
+            var menu = PanelRoot("Launcher");
+            Assert.IsFalse(menu.Q<Button>("swap-0").enabledInHierarchy);
+            Assert.IsFalse(menu.Q<Button>("swap-1").enabledInHierarchy);
+            CheckHandRay(3, "swap-2", "go-back");
+            CaptureWorkspace("Swap");
+            yield return Tap("go-back", "Launcher");
+            yield return Tap("restore-0", "Launcher");
+            yield return Tap("swap-2", "Launcher");
+            yield return OpenBoard();
+            Assert.AreEqual(originalPin, PlayerPrefs.GetString("Orbit.BoardPlace.v1.desktop.1"));
+            Assert.IsTrue(PanelRoot("Panel 0").Q<Button>("reset").enabledInHierarchy);
+            Assert.IsTrue(PanelRoot("Panel 2").Q<Button>("item-1").ClassListContains("checked"));
+            yield return Tap("create", "Panel 2");
+            yield return Tap("stored", "Launcher");
+            Assert.AreEqual("Sacar la ropa", PanelRoot("Launcher").Q<Button>("restore-0").Q<Label>().text);
+        }
+
+        [UnityTest]
+        public IEnumerator ListsStartWithoutTypingAndRepeatWithTheirEditsAndPinIntact()
+        {
+            yield return OpenBoard();
+            yield return Tap("new-list", "Launcher");
+            CheckHandRay(3, "list-templates");
+            yield return Tap("board-keys", "Launcher");
+            CheckHandRay(3, "list-templates", "key-a");
+            yield return Tap("list-templates", "Launcher");
+            CheckHandRay(3, "template-groceries", "template-leaving", "template-trip");
+            CaptureWorkspace("Templates");
+            yield return Tap("go-back", "Launcher");
+            yield return Tap("list-templates", "Launcher");
+            yield return Tap("template-leaving", "Launcher");
+            yield return Tap("edit-item-2", "Panel 1");
+            yield return Write("Billete de tren");
+            yield return Tap("placement", "Panel 1");
+            yield return Tap("pin-here", "Panel 1");
+            var pin = PlayerPrefs.GetString("Orbit.BoardPlace.v1.desktop.1");
+            for (int i = 0; i < 4; i++) yield return Tap("item-" + i, "Panel 1");
+            CheckHandRay(1, "reuse-list", "add-item");
+            CaptureWorkspace("ListDone");
+            yield return Tap("reuse-list", "Panel 1");
+            yield return Tap("cancel", "Launcher");
+            Assert.IsTrue(PanelRoot("Panel 1").Q<Button>("item-2").ClassListContains("checked"));
+            yield return Tap("actions", "Panel 1");
+            yield return Tap("reuse-list", "Launcher");
+            yield return Tap("confirm-reuse", "Launcher");
+            yield return OpenBoard();
+            for (int i = 0; i < 4; i++)
+                Assert.IsFalse(PanelRoot("Panel 1").Q<Button>("item-" + i).ClassListContains("checked"));
+            Assert.AreEqual("Billete de tren", PanelRoot("Panel 1").Q<Button>("item-2").Q<Label>().text);
+            Assert.AreEqual(pin, PlayerPrefs.GetString("Orbit.BoardPlace.v1.desktop.1"));
+        }
+
         private static object TargetPanel(int index)
         {
             var component = GameObject.Find("Orbit Workspace").GetComponent("Workspace");

@@ -87,9 +87,20 @@ namespace Orbit.Runtime
                     T("Edit item", "Editar elemento");
             }
             var bottom = Ui.Box(body, "list-bottom");
-            var add = new Control(bottom, "add-item", Mark.Plus, last > 0 ? T("Add", "Añadir") :
-                T("Add item", "Añadir elemento"), () => Item(card, count), "primary");
-            add.SetEnabled(count < QuickCard.ItemLimit);
+            if (count > 0 && done == count)
+            {
+                new Control(bottom, "reuse-list", Mark.Reset, last > 0 ? T("Reuse", "Repetir") :
+                    T("Use again", "Repetir lista"), () => RestartList(card), "primary");
+                if (count < QuickCard.ItemLimit)
+                    new Control(bottom, "add-item", Mark.Plus, "", () => Item(card, count), "round").tooltip =
+                        T("Add item", "Añadir elemento");
+            }
+            else
+            {
+                var add = new Control(bottom, "add-item", Mark.Plus, last > 0 ? T("Add", "Añadir") :
+                    T("Add item", "Añadir elemento"), () => Item(card, count), "primary");
+                add.SetEnabled(count < QuickCard.ItemLimit);
+            }
             if (last > 0) Pager(bottom, page, last, target => { pages[slot] = target; Draw(slot); });
         }
 

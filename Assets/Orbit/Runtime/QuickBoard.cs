@@ -114,6 +114,19 @@ namespace Orbit.Runtime
             ShowCards();
         }
 
+        private void Exchange(QuickCard visible, QuickCard saved)
+        {
+            int i = visible.slot;
+            if (i < 0 || Panels[i].IsPinned || placements[i].Busy || !state.Exchange(visible, saved)) return;
+            // The chosen free-standing surface keeps its location and size.
+            pages[i] = 0;
+            counting[i] = false;
+            focused = -1;
+            Save();
+            Draw(i);
+            ShowCards();
+        }
+
         private void Remove(QuickCard card, bool delete)
         {
             int i = card.slot;

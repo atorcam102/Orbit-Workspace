@@ -60,7 +60,7 @@ namespace Orbit.Runtime
                 first ? T("First item…", "Primer elemento…") : T("Item…", "Elemento…"),
                 QuickCard.ItemLength, false, first ? Home : (Action)ShowCards, Accept,
                 append && index + 1 < QuickCard.ItemLimit ? Another : (Action<string>)null,
-                append ? null : (Action)Delete);
+                append ? null : (Action)Delete, first);
         }
 
         private void Commit(QuickCard card)
@@ -71,7 +71,8 @@ namespace Orbit.Runtime
         }
 
         private void Compose(string title, string initial, string hint, int limit, bool allowEmpty,
-            Action cancel, Action<string> accept, Action<string> another = null, Action remove = null)
+            Action cancel, Action<string> accept, Action<string> another = null, Action remove = null,
+            bool offerLists = false)
         {
             string value = initial;
             bool keyboard = Device;
@@ -81,6 +82,10 @@ namespace Orbit.Runtime
             {
                 var body = Page("write", title, cancel);
                 var head = launcher.Header;
+                Control templates = null;
+                if (offerLists)
+                    templates = new Control(head, "list-templates", Mark.None, T("Templates", "Plantillas"),
+                        () => ListTemplates(Render));
                 if (remove != null)
                     new Control(head, "delete-item", Mark.Delete, "", remove, "round").tooltip = T("Delete item", "Eliminar elemento");
                 if (!Device)
@@ -96,6 +101,7 @@ namespace Orbit.Runtime
                 void Changed(string text)
                 {
                     value = text;
+                    if (templates != null) templates.style.display = text.Length == 0 ? DisplayStyle.Flex : DisplayStyle.None;
                     count.text = value.Length + " / " + limit;
                     bool allowed = allowEmpty || !string.IsNullOrWhiteSpace(value);
                     ok.SetEnabled(allowed);

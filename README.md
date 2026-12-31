@@ -15,9 +15,9 @@ Open the project with **Unity 6000.6.12f1** and Git on your PATH. Let Package Ma
 ![Three choices on the first launch](Docs/Orbit-Create.png)
 
 1. Choose **Note**, type a reminder and press Enter or **Done**. Drag its top bar and scroll over the bar to adjust distance. Close Orbit and reopen it to check the saved position.
-2. Select **+ → List**. Enter the first item, choose **Another** for each extra item, then **Done**. Click a row to check it off. Its pencil lets you change or remove it.
+2. Select **+ → List**. Enter the first item, choose **Another** for each extra item, then **Done**. You can also start from **Templates** to get groceries, a leaving-home checklist or a packing list without typing. Click a row to check it off. Its pencil lets you change or remove it. Select **Use again** on a completed list to clear its check marks while keeping edits and placement.
 3. Choose **+ → Timer**. Select 5, 10 or 25 minutes, or adjust the time one minute at a time. Start, pause, resume or reset the timer. Use **… → Rename** to label a timer or list.
-4. Choose a panel in the lower bar to focus it. Select it again or press Esc to see all panels. At three visible panels, the Orbit icon opens **Home**. Use **… → Put away for later** to free a spot, then **Saved** to bring it back. Release a pin or pause an active timer first.
+4. Choose a panel in the lower bar to focus it. Select it again or press Esc to see all panels. At three visible panels, the Orbit icon opens **Home**. Use **… → Put away for later** to free a spot, then **Saved** to bring it back. When full, select **Saved**, choose a panel, then tap the one to put away. The incoming panel keeps that spot and size. Pinned panels and active timers are protected. Release a pin or pause the timer before exchanging it.
 
 The first panel starts in the center, the second on the left and the third on the right. You can have three of the same kind. The collection holds up to **48 panels** in total. Notes hold 140 characters. Lists hold 32 items of up to 36 characters each. Custom names hold 24 characters.
 

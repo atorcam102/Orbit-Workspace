@@ -305,6 +305,16 @@ internal static class CoreTests
         Check(board.Store(note) && board.Show(timer) && timer.slot == 1 && timer.clock.paused &&
             timer.clock.Seconds(9000) == 240 && board.cards.Count == 4, "Retrieve a paused clock in another spot");
         timer.clock.Toggle(9000);
+        Check(!board.Exchange(timer, note) && timer.slot == 1 && note.slot == -1 && board.Valid,
+            "An exchange cannot hide an active countdown");
+        Check(!board.Exchange(list, extra) && !board.Exchange(note, list) &&
+            !board.Exchange(extra, new QuickCard { text = "Other" }) && !board.Exchange(extra, null) && board.Valid,
+            "An exchange needs one visible panel and one saved panel from this board");
+        Check(board.Exchange(list, note) && board.At(0) == note && board.cards[0] == list &&
+            list.slot == -1 && list.Completed == 1 && board.cards.Count == 4 && board.Valid,
+            "Swap a visible checklist for an existing note without losing progress");
+        Check(board.Exchange(note, list) && board.At(0) == list && list.items[1].done && board.Valid,
+            "Return a checklist to the same slot");
         Check(timer.clock.Seconds(9240) == 0 && !board.Store(timer), "Keep a finished alert visible until dismissed");
         timer.clock.Toggle(9240);
         Check(board.Store(timer) && board.Valid && board.cards[0] == timer, "Most recently put away comes first");
@@ -324,6 +334,9 @@ internal static class CoreTests
         Check(!singles.Show(new QuickCard { text = "Extra" }) && singles.Show(singles.cards[0]) &&
             singles.Show(singles.cards[1]) && singles.Show(singles.cards[2]) && singles.Valid,
             "A full collection still allows three notes of the same kind");
+        var stored = singles.cards[25];
+        Check(singles.Exchange(singles.At(2), stored) && singles.At(2) == stored &&
+            singles.cards.Count == BoardState.Capacity && singles.Valid, "Swap at full capacity");
     }
 
     public static int Main()

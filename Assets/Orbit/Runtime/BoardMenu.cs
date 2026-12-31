@@ -121,17 +121,50 @@ namespace Orbit.Runtime
             int last = (saved.Count - 1) / 4;
             page = Mathf.Clamp(page, 0, last);
             bool full = state.FreeSlot < 0;
-            if (full) Ui.Label(body, T("Put away a visible panel to make room.", "Guarda un panel visible para hacer sitio."), "board-tip");
+            if (full) Ui.Label(body, T("Choose a saved panel, then pick its place.", "Elige un panel y luego dónde colocarlo."), "board-tip");
             for (int i = page * 4; i < Mathf.Min(saved.Count, page * 4 + 4); ++i)
             {
                 var card = saved[i];
                 var row = Ui.Box(body, "saved-row");
-                var show = new Control(row, "restore-" + i, Icon(card.kind), Summary(card), () => Show(card), "saved-card");
+                var show = new Control(row, "restore-" + i, Icon(card.kind), Summary(card), () =>
+                {
+                    if (state.FreeSlot < 0) ChooseSlot(card, page);
+                    else Show(card);
+                }, "saved-card");
                 show.AddToClassList(card.kind.ToString());
-                show.SetEnabled(!full);
+                show.tooltip = Summary(card);
                 new Control(row, "delete-" + i, Mark.Delete, "", () => Confirm(card, () => Stored(page)), "round");
             }
             if (last > 0) Pager(body, page, last, Stored);
+        }
+
+        private void ChooseSlot(QuickCard saved, int savedPage)
+        {
+            var body = Page("board-swap", T("Which panel should we put away?", "¿Qué panel guardamos?"),
+                () => Stored(savedPage));
+            var incoming = Ui.Box(body, "summary");
+            incoming.AddToClassList(saved.kind.ToString());
+            incoming.Add(new OrbitIcon(Icon(saved.kind)));
+            Ui.Label(incoming, Summary(saved), "summary-title");
+            bool available = false;
+            for (int i = 0; i < BoardState.Slots; i++)
+            {
+                var outgoing = state.At(i);
+                if (outgoing == null) continue;
+                bool pinned = Panels[i].IsPinned || placements[i].Busy;
+                var row = Ui.Box(body, "saved-row");
+                var button = new Control(row, "swap-" + i, Icon(outgoing.kind), Summary(outgoing),
+                    () => Exchange(outgoing, saved), "saved-card");
+                button.SetEnabled(!pinned && outgoing.Storable);
+                available |= button.enabledSelf;
+                button.AddToClassList(outgoing.kind.ToString());
+                string hint = pinned ? T("Pinned", "Fijado") :
+                    !outgoing.Storable ? T("Timer active", "Reloj activo") : T("Swap", "Cambiar");
+                Ui.Label(button, hint, "swap-status");
+            }
+            Ui.Label(body, available ? T("The other panel stays in Saved.", "El otro panel quedará en Guardados.") :
+                T("Release a pin, pause a timer or dismiss its alert first.",
+                    "Suelta un panel, pausa un reloj o acepta su aviso primero."), "board-tip");
         }
 
         private void Pager(VisualElement parent, int page, int last, Action<int> jump)
@@ -151,8 +184,13 @@ namespace Orbit.Runtime
             preview.AddToClassList(card.kind.ToString());
             preview.Add(new OrbitIcon(Icon(card.kind)));
             Ui.Label(preview, Summary(card), "summary-title");
-            new Control(body, "change-text", Mark.Edit, card.kind == CardKind.Note ?
-                T("Edit note", "Editar nota") : T("Rename", "Cambiar nombre"), () => EditText(card), "wide");
+            bool restart = card.kind == CardKind.List && card.Completed > 0;
+            var editRow = restart ? Ui.Box(body, "pair") : body;
+            new Control(editRow, "change-text", Mark.Edit, card.kind == CardKind.Note ?
+                T("Edit note", "Editar nota") : T("Rename", "Cambiar nombre"), () => EditText(card), restart ? null : "wide");
+            if (restart)
+                new Control(editRow, "reuse-list", Mark.Reset, T("Uncheck all", "Desmarcar todo"),
+                    () => RestartList(card));
             if (panel.IsPinned || placements[i].Busy)
             {
                 Ui.Label(body, T("Release the panel before putting it away or deleting it.",
