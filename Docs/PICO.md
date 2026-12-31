@@ -10,13 +10,13 @@ Orbit uses **PICO XR mode** from the official [PICO Unity SDK for OS 6](https://
 
 ## Place a panel
 
-Aim with an open right hand. Pinch and release on a highlighted control to activate it. Pinch the header or a blank area to move the panel. Push or pull your hand to adjust depth. Let go to leave it upright. On the board, choose **Note**, **List** or **Timer**. Type with the on-panel keyboard. The desktop preview also offers a physical text field.
+Aim with either hand open. A small ring shows the target. Pinch and release on the same highlighted control to activate it. The hand that starts a grab keeps it until release. Losing its tracking cancels the gesture and restores the previous position. Open the hand again before the next pinch. Pinch the header or a blank area to move the panel. Push or pull your hand to adjust depth. Let go to leave it upright. On the board, choose **Note**, **List** or **Timer**. Type with the on-panel keyboard. The desktop preview also offers a physical text field.
 
 On the board, releasing after a movement of at least 2.5 cm requests a local anchor for a free panel. Dropping the same panel elsewhere in that room keeps the anchor and saves the panel's position and rotation relative to it. This lets you move it again without opening a menu or accumulating anchors. A tap or interrupted grab never writes a new room position. If the reference disappears during a second grab, Orbit keeps the previous saved place. If initial persistence fails, the placement menu reports it and offers a retry.
 
 Explicit **Pin here** locks a panel until released. The optional **Routines** workspace uses manual pins only. Routine placements and board placements have separate storage keys. **Release panel** before moving to another room, putting a linked panel away or switching to a printed card.
 
-**Settings → View my room** toggles `PXR_Manager.EnableVideoSeeThrough` with a transparent camera background on compatible hardware. Pinch twice in empty space to bring the panels in front of you. This recalibrates the view and leaves existing links intact. Choose **Return to place** on an individual panel to resume its link. A mint pin indicates a located reference. Amber indicates a pending, missing or temporarily gathered reference.
+**Settings → View my room** toggles `PXR_Manager.EnableVideoSeeThrough` with a transparent camera background on compatible hardware. Pinch twice with the same hand in empty space to bring the panels in front of you. This recalibrates the view and leaves existing links intact. Choose **Return to place** on an individual panel to resume its link. A mint pin indicates a located reference. Amber indicates a pending, missing or temporarily gathered reference.
 
 ### A fixed place
 

@@ -141,11 +141,16 @@ namespace Orbit.Runtime
 
         public VisualElement Header { get; }
         public void InvalidateButtons() => buttons = null;
+        private Vector2 PanelPoint(Vector3 hit)
+        {
+            var local = pose.InverseTransformPoint(hit);
+            return frame.contentRect.center + new Vector2(local.x, -local.y) * 100f;
+        }
+
         public Button ButtonAt(Vector3 hit)
         {
             if (!IsVisible) return null;
-            var local = pose.InverseTransformPoint(hit);
-            var pixel = frame.contentRect.center + new Vector2(local.x, -local.y) * 100f;
+            var pixel = PanelPoint(hit);
             buttons ??= (options ?? frame).Query<Button>(className: "action").ToList();
             foreach (var target in buttons)
                 if (target.panel != null && target.resolvedStyle.display != DisplayStyle.None &&
@@ -174,10 +179,28 @@ namespace Orbit.Runtime
             InvalidateButtons();
         }
 
-        public void SetHandFeedback(bool hover, bool grabbed)
+        private VisualElement cursor;
+
+        public void SetHandFeedback(bool hover, bool grabbed, Vector3 hit = default, bool pressed = false)
         {
             frame.EnableInClassList("aimed", hover);
             frame.EnableInClassList("moving", grabbed || pointer != -1);
+            if (!IsVisible || !hover || grabbed)
+            {
+                if (cursor != null) cursor.style.display = DisplayStyle.None;
+                return;
+            }
+            if (cursor == null)
+            {
+                cursor = new VisualElement { pickingMode = PickingMode.Ignore, usageHints = UsageHints.DynamicTransform };
+                cursor.AddToClassList("pinch-cursor");
+                frame.Add(cursor);
+            }
+            cursor.BringToFront();
+            cursor.style.display = DisplayStyle.Flex;
+            cursor.EnableInClassList("pressing", pressed);
+            var point = PanelPoint(hit);
+            cursor.style.translate = new Translate(point.x - 9, point.y - 9);
         }
 
         public void MoveTo(Vector3 point)
@@ -194,11 +217,7 @@ namespace Orbit.Runtime
             var at = RoomSpace.InReach(requested, eyes, looseRotation);
             if (!RoomSpace.Valid(at)) return;
             AdjustingPin = IsPinned;
-            if (!AdjustingPin)
-            {
-                position = at.position;
-                looseRotation = at.rotation;
-            }
+            // Treat a live drag as a preview until the hand opens deliberately.
             pose.SetLocalPositionAndRotation(at.position, at.rotation);
         }
 
@@ -206,11 +225,18 @@ namespace Orbit.Runtime
         {
             bool adjusting = AdjustingPin;
             AdjustingPin = false;
+            if (!released || !CanMove || Vector3.Distance(pose.localPosition, start) < .025f)
+            {
+                if (!IsFocused) Present();
+                return;
+            }
+            if (!adjusting)
+            {
+                position = pose.localPosition;
+                looseRotation = pose.localRotation;
+            }
             if (HandDrop == null) SavePosition();
-            // A tracking interruption or a tap on blank space should never write a room anchor.
-            else if (released && CanMove && Vector3.Distance(pose.localPosition, start) >= .025f)
-                HandDrop.Invoke();
-            // Show the last committed placement on loss or a cancelled adjustment.
+            else HandDrop.Invoke();
             if (adjusting) Present();
         }
 
@@ -326,6 +352,7 @@ namespace Orbit.Runtime
         public void SetVisible(bool visible)
         {
             IsVisible = visible;
+            if (!visible) SetHandFeedback(false, false);
             frame.style.visibility = visible ? Visibility.Visible : Visibility.Hidden;
             SyncCollider(pose, visible);
         }

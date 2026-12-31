@@ -11,6 +11,18 @@
     overflow: hidden;
 }
 .frame.aimed { border-color: #9de7d1; border-width: 3px; }
+.pinch-cursor {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 18px;
+    height: 18px;
+    border-width: 3px;
+    border-color: #f7fffe;
+    border-radius: 9px;
+    background-color: rgba(15, 27, 38, .68);
+}
+.pinch-cursor.pressing { background-color: #5ae9c8; border-color: #133240; scale: 0.8; }
 .frame.moving {
     border-color: #93ceff;
     background-color: rgba(26, 34, 52, 0.94);

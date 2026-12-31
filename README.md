@@ -25,11 +25,11 @@ The first panel starts in the center, the second on the left and the third on th
 
 | Goal | Windows and Unity Editor | PICO XR player |
 | --- | --- | --- |
-| Move and remember | Drag the top bar. Orbit saves the position locally. | Pinch with the right hand and move. Releasing after a deliberate move requests a local anchor. Move again with the same gesture. |
+| Move and remember | Drag the top bar. Orbit saves the position locally. | Pinch with either hand and move. Releasing after a deliberate move requests a local anchor. Move again with the same gesture. |
 | Lock the panel | The pin menu offers **Pin here** and **Release panel**. | An explicit pin locks the panel until released. An automatic pin can still move in the same room. |
 | Change size | Choose **Shrink** or **Enlarge** from the pin menu. | Use the same controls with a pinch. |
 | Follow a printed image | **Simulate card** shows a draggable stand-in below the panel. The PC camera stays off. | Release an existing anchor, choose **Follow card** and show the matching image. |
-| Find your panels | **Gather** resets free panels and temporarily brings pinned ones back. | Pinch twice in empty space. Open the pin menu to return a gathered panel to its saved place. |
+| Find your panels | **Gather** resets free panels and temporarily brings pinned ones back. | Pinch twice in empty space with the same hand. Open the pin menu to return a gathered panel to its saved place. |
 
 The optional [printable cards](Docs/Orbit-Cards.pdf) ([Spanish sheet](Docs/Orbit-Tarjetas.pdf)) use the initial slots **A** on the left, **O** in the center and **B** on the right. Use the letter shown by the pin menu. Print at actual size. The square should measure **80 mm**. The app can follow a visible reference image. It cannot recognize an arbitrary object by appearance.
 

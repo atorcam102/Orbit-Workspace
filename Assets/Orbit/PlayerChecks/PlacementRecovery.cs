@@ -49,12 +49,18 @@ namespace Orbit.PlayerChecks
             {
                 place.InstallPin();
                 room.saved = Guid.NewGuid();
+                int initialSaves = room.saves;
                 var start = card.Surface.localPosition;
                 card.FinishHandMove(start, true);
                 if (card.IsPinned || PlayerPrefs.HasKey(key)) throw new InvalidOperationException("A tap saved a room anchor.");
                 card.MoveByHand(new Vector3(1.2f, 1.5f, -1), Vector3.up * 1.5f);
                 card.FinishHandMove(start, false);
                 if (card.IsPinned || PlayerPrefs.HasKey(key)) throw new InvalidOperationException("Lost tracking saved a room anchor.");
+                if (card.Surface.localPosition != start) throw new InvalidOperationException("Lost tracking moved a free note.");
+                card.MoveByHand(start + Vector3.right * .01f, Vector3.up * 1.5f);
+                card.FinishHandMove(start, true);
+                if (card.Surface.localPosition != start || room.saves != initialSaves) throw new InvalidOperationException("A small tremor moved a free note.");
+                card.MoveByHand(new Vector3(1.2f, 1.5f, -1), Vector3.up * 1.5f);
                 card.FinishHandMove(start, true);
                 if (!card.IsPinned || !PlayerPrefs.HasKey(key) || !PlayerPrefs.GetString(key).Contains(room.saved.ToString("N")))
                     throw new InvalidOperationException("Hand drop failed to retain the anchor UUID.");

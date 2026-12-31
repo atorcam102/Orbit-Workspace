@@ -33,6 +33,6 @@ Desde la guía, pulsa **Rutinas → Nueva** para crear una rutina con hasta ocho
 
 ## Qué queda por probar en PICO
 
-El código para las gafas usa la pinza de la mano derecha. Al mover un panel libre y soltarlo intenta guardar un anclaje en la habitación. Si se guarda, otro movimiento de pinza actualiza la posición. Las tarjetas impresas son opcionales y solo hacen falta para seguir un objeto marcado. Orbit no reconoce cualquier objeto por su apariencia.
+El código para las gafas admite la pinza con cualquiera de las dos manos. Un círculo señala dónde apuntas. La mano que empezó el gesto controla el panel hasta soltarlo. Si pierde el seguimiento, el panel vuelve al sitio anterior. Al mover un panel libre y soltarlo intenta guardar un anclaje en la habitación. Si se guarda, otro movimiento de pinza actualiza la posición. Las tarjetas impresas son opcionales y solo hacen falta para seguir un objeto marcado. Orbit no reconoce cualquier objeto por su apariencia.
 
 Falta compilar y ejecutar el APK, probar el gesto en el emulador y comprobar el seguimiento y los anclajes en unas gafas físicas.

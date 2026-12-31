@@ -5,6 +5,9 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using Orbit.Core;
+using Hand = Orbit.Core.PinchPair.Hand;
+using Aim = Orbit.Core.PinchPair.Target;
+using Phase = Orbit.Core.PinchGesture.Phase;
 
 internal static class CoreTests
 {
@@ -64,6 +67,30 @@ internal static class CoreTests
         gesture.Sample(true, false);
         Check(gesture.Sample(true, true) == PinchGesture.Phase.Begin, "Fresh pinch after tracking loss");
         Check(gesture.Sample(true, false) == PinchGesture.Phase.Release, "Open fingers end grab");
+
+        var pair = new PinchPair();
+        Check(pair.Step(Aim.Control, true, Aim.Missing, false) == Phase.Idle, "Left hand also starts disarmed");
+        pair.Step(Aim.Surface, false, Aim.Control, false);
+        Check(pair.Hover == Hand.Right, "Aim over a control wins over a blank surface");
+        Check(pair.Step(Aim.Surface, true, Aim.Control, false) == Phase.Begin && pair.Owner == Hand.Left,
+            "An intentional left pinch takes precedence over right hover");
+        Check(pair.Step(Aim.Space, true, Aim.Control, true) == Phase.Hold && pair.Hover == Hand.Left,
+            "Second hand cannot steal a grab");
+        Check(pair.Step(Aim.Missing, false, Aim.Control, true) == Phase.Release && pair.Cancelled &&
+            pair.Owner == Hand.None, "Losing the active hand cancels the gesture");
+        Check(pair.Step(Aim.Control, true, Aim.Control, true) == Phase.Idle && pair.Owner == Hand.None,
+            "Neither a held pinch nor a reacquired hand triggers a press");
+        pair.Step(Aim.Control, false, Aim.Space, false);
+        Check(pair.Step(Aim.Control, true, Aim.Control, true) == Phase.Begin && pair.Owner == Hand.Left,
+            "Simultaneous pinches keep the previous target");
+        Check(pair.Step(Aim.Control, false, Aim.Control, true) == Phase.Release && !pair.Cancelled &&
+            pair.Hover == Hand.Left, "Release is delivered to its original hand");
+        pair.Step(Aim.Control, false, Aim.Space, false);
+        Check(pair.Step(Aim.Control, false, Aim.Space, true) == Phase.Begin && pair.Owner == Hand.Right,
+            "Switch hands with a fresh pinch");
+        pair.Clear();
+        Check(pair.Step(Aim.Control, true, Aim.Control, true) == Phase.Idle && pair.Owner == Hand.None,
+            "Changing view cancels both hands until opened");
     }
 
     private sealed class FakeHandler : HttpMessageHandler
