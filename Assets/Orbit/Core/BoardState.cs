@@ -79,6 +79,7 @@ namespace Orbit.Core
     {
         public const int Slots = 3, Capacity = 48;
         public List<QuickCard> cards = new List<QuickCard>();
+        public int revision;
 
         public QuickCard At(int slot) => slot >= 0 && slot < Slots ? cards.Find(c => c.slot == slot) : null;
 

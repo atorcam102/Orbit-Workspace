@@ -60,7 +60,11 @@ namespace Orbit.Runtime
         private static BoardState Restore() =>
             LocalSnapshot.Read<BoardState>(Key, value => value.Valid) ?? new BoardState();
 
-        private void Save() => LocalSnapshot.Write(Key, state);
+        private void Save()
+        {
+            state.revision = state.revision == int.MaxValue ? 1 : state.revision + 1;
+            LocalSnapshot.Write(Key, state);
+        }
 
         private void InstallPlacement(int i, bool newSlot = false)
         {
@@ -78,6 +82,11 @@ namespace Orbit.Runtime
                 return;
             }
             RefreshSlots();
+            if (firstVisit)
+            {
+                firstVisit = false;
+                if (ResumeDraft()) return;
+            }
             if (Any) ShowCards();
             else Home();
         }

@@ -4,7 +4,7 @@ Si tienes el ZIP, extrae la carpeta completa y abre **OrbitWorkspace.exe**. En U
 
 ![Pantalla de creación de Orbit en español](Orbit-Inicio.png)
 
-Orbit guarda una segunda copia local del tablero y de las rutinas. Si se daña una de las dos, usa la otra al abrirse. Ambas se actualizan cuando borras algo. Si desinstalas la aplicación o borras sus datos puedes perder las dos copias.
+Orbit guarda una segunda copia local del tablero y de las rutinas. Si se daña una de las dos, usa la otra al abrirse. Si cierras Orbit mientras escribes, al volver encontrarás el borrador sin terminar. **Listo** guarda los cambios y la flecha para volver los descarta. Ambas se actualizan cuando borras algo. Si desinstalas la aplicación o borras sus datos puedes perder las dos copias.
 
 ## Prueba los tres paneles
 

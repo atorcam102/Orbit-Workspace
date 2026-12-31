@@ -32,6 +32,7 @@ namespace Orbit.Tests
             Backup(SaveKey + ".mirror");
             Backup(SaveKey + ".unreadable");
             Backup("Orbit.Board.v1.mirror");
+            Backup("Orbit.BoardDraft.v1");
             Backup("Orbit.Board.v1");
             Backup("Orbit.Board.v1.unreadable");
             for (int i = -1; i <= 1; ++i)
@@ -54,6 +55,7 @@ namespace Orbit.Tests
             PlayerPrefs.DeleteKey(SaveKey + ".mirror");
             PlayerPrefs.DeleteKey(SaveKey + ".unreadable");
             PlayerPrefs.DeleteKey("Orbit.Board.v1.mirror");
+            PlayerPrefs.DeleteKey("Orbit.BoardDraft.v1");
             PlayerPrefs.DeleteKey("Orbit.Board.v1");
             PlayerPrefs.DeleteKey("Orbit.Board.v1.unreadable");
             PlayerPrefs.DeleteKey("Orbit.Routines.v1");

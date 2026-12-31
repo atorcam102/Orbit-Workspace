@@ -7,11 +7,11 @@ namespace Orbit.Runtime
 {
     internal sealed partial class QuickBoard
     {
-        private void EditText(QuickCard card)
+        private void EditText(QuickCard card, string resume = null)
         {
             bool fresh = card.slot < 0;
             bool note = card.kind == CardKind.Note;
-            Compose(fresh ? T("New note", "Nueva nota") : note ? T("Edit note", "Editar nota") :
+            Compose(card, -1, resume, fresh ? T("New note", "Nueva nota") : note ? T("Edit note", "Editar nota") :
                     T("Name", "Nombre") + " · " + Name(card.kind),
                 card.text, note ? T("Write a reminder…", "Escribe un recordatorio…") : Name(card.kind),
                 note ? QuickCard.NoteLength : QuickCard.TitleLength, !note, fresh ? Home : (Action)ShowCards,
@@ -23,7 +23,7 @@ namespace Orbit.Runtime
                 });
         }
 
-        private void Item(QuickCard card, int index)
+        private void Item(QuickCard card, int index, string resume = null)
         {
             bool first = card.slot < 0;
             bool append = index == card.items.Count;
@@ -55,7 +55,7 @@ namespace Orbit.Runtime
                     Commit(card);
                 }, "danger");
             }
-            Compose(first ? T("New list", "Nueva lista") : append ? T("Add item", "Añadir elemento") :
+            Compose(card, index, resume, first ? T("New list", "Nueva lista") : append ? T("Add item", "Añadir elemento") :
                     T("Edit item", "Editar elemento"), initial,
                 first ? T("First item…", "Primer elemento…") : T("Item…", "Elemento…"),
                 QuickCard.ItemLength, false, first ? Home : (Action)ShowCards, Accept,
@@ -70,37 +70,63 @@ namespace Orbit.Runtime
             ShowCards();
         }
 
-        private void Compose(string title, string initial, string hint, int limit, bool allowEmpty,
+        private void Compose(QuickCard card, int row, string resume, string title,
+            string initial, string hint, int limit, bool allowEmpty,
             Action cancel, Action<string> accept, Action<string> another = null, Action remove = null,
             bool offerLists = false)
         {
-            string value = initial;
+            string value = resume ?? initial;
+            if (resume != null) title = T("Recovered draft", "Borrador recuperado");
             bool keyboard = Device;
+            var draft = new Draft
+            {
+                kind = card.kind, slot = card.slot, revision = state.revision, row = row, initial = initial,
+                append = row >= 0 && row == card.items.Count
+            };
+            IVisualElementScheduledItem flush = null;
+            void Finish(Action action)
+            {
+                flush?.Pause();
+                ClearDraft();
+                action();
+            }
             Render();
 
             void Render()
             {
-                var body = Page("write", title, cancel);
+                var body = Page("write", title, () => Finish(cancel));
                 var head = launcher.Header;
                 Control templates = null;
                 if (offerLists)
                     templates = new Control(head, "list-templates", Mark.None, T("Templates", "Plantillas"),
                         () => ListTemplates(Render));
                 if (remove != null)
-                    new Control(head, "delete-item", Mark.Delete, "", remove, "round").tooltip = T("Delete item", "Eliminar elemento");
+                    new Control(head, "delete-item", Mark.Delete, "", () => Finish(remove), "round").tooltip = T("Delete item", "Eliminar elemento");
                 if (!Device)
                     new Control(head, "board-keys", Mark.Keyboard, "", () => { keyboard = !keyboard; Render(); }, "round")
                         .EnableInClassList("selected", keyboard);
                 Control next = null;
                 if (another != null)
-                    next = new Control(head, "another-item", Mark.Plus, T("Another", "Otro"), () => another(value));
-                var ok = new Control(head, "save-text", Mark.Check, T("Done", "Listo"), () => accept(value), "accent");
+                    next = new Control(head, "another-item", Mark.Plus, T("Another", "Otro"), () => Finish(() => another(value)));
+                var ok = new Control(head, "save-text", Mark.Check, T("Done", "Listo"), () => Finish(() => accept(value)), "accent");
                 var area = Ui.Box(body, "write-area");
                 area.EnableInClassList("compact-input", keyboard);
                 var count = Ui.Label(area, "", "character-count");
                 void Changed(string text)
                 {
-                    value = text;
+                    if (text != value)
+                    {
+                        value = text;
+                        flush?.Pause();
+                        if (text == initial || string.IsNullOrWhiteSpace(text)) ClearDraft();
+                        else
+                        {
+                            draft.text = value;
+                            PlayerPrefs.SetString(DraftKey, JsonUtility.ToJson(draft));
+                            // Focus loss and app pause also flush PlayerPrefs.
+                            flush = body.schedule.Execute(PlayerPrefs.Save).StartingIn(600);
+                        }
+                    }
                     if (templates != null) templates.style.display = text.Length == 0 ? DisplayStyle.Flex : DisplayStyle.None;
                     count.text = value.Length + " / " + limit;
                     bool allowed = allowEmpty || !string.IsNullOrWhiteSpace(value);
@@ -140,7 +166,7 @@ namespace Orbit.Runtime
                 {
                     if (e.keyCode != KeyCode.Return && e.keyCode != KeyCode.KeypadEnter) return;
                     e.StopPropagation();
-                    if (ok.enabledInHierarchy && field.panel != null) accept(value);
+                    if (ok.enabledInHierarchy && field.panel != null) Finish(() => accept(value));
                 }, TrickleDown.TrickleDown);
                 field.schedule.Execute(() => { field.Focus(); field.SelectRange(value.Length, value.Length); });
                 var help = Ui.Box(body, "edit-help");

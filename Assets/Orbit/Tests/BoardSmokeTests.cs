@@ -153,6 +153,56 @@ namespace Orbit.Tests
         }
 
         [UnityTest]
+        public IEnumerator InterruptedNoteIsEditableAndLeavingDeliberatelyDiscardsIt()
+        {
+            const string draft = "Orbit.BoardDraft.v1";
+            yield return OpenBoard();
+            yield return Tap("new-note", "Launcher");
+            PanelRoot("Launcher").Q<TextField>("board-input").value = "Comprar arroz";
+            yield return OpenBoard();
+            var menu = PanelRoot("Launcher");
+            Assert.AreEqual("Comprar arroz", menu.Q<TextField>("board-input").value);
+            Assert.IsFalse(PlayerPrefs.HasKey("Orbit.Board.v1"), "A draft is not a committed note");
+            yield return Write("Comprar arroz y té");
+            Assert.IsFalse(PlayerPrefs.HasKey(draft));
+            yield return Tap("edit-note", "Panel 1");
+            PanelRoot("Launcher").Q<TextField>("board-input").value = "Descartar";
+            yield return Tap("go-back", "Launcher");
+            Assert.IsFalse(PlayerPrefs.HasKey(draft));
+            yield return OpenBoard();
+            yield return Tap("edit-note", "Panel 1");
+            Assert.AreEqual("Comprar arroz y té", PanelRoot("Launcher").Q<TextField>("board-input").value);
+        }
+
+        [UnityTest]
+        public IEnumerator InterruptedListItemResumesOnceAndCannotCrossBoardRevisions()
+        {
+            const string draft = "Orbit.BoardDraft.v1";
+            yield return OpenBoard();
+            yield return Tap("new-list", "Launcher");
+            yield return Write("Gafas", "another-item");
+            var editor = PanelRoot("Launcher");
+            editor.Q<TextField>("board-input").value = "Agua";
+            var stale = PlayerPrefs.GetString(draft);
+            Assert.IsNotEmpty(stale);
+            yield return OpenBoard();
+            Assert.AreEqual("Agua", PanelRoot("Launcher").Q<TextField>("board-input").value);
+            yield return Write("Agua");
+            Assert.IsFalse(PlayerPrefs.HasKey(draft));
+            yield return Tap("edit-item-1", "Panel 1");
+            PanelRoot("Launcher").Q<TextField>("board-input").value = "Una botella";
+            yield return OpenBoard();
+            Assert.AreEqual("Una botella", PanelRoot("Launcher").Q<TextField>("board-input").value);
+            yield return Tap("save-text", "Launcher");
+            PlayerPrefs.SetString(draft, stale);
+            yield return OpenBoard();
+            Assert.IsFalse(PlayerPrefs.HasKey(draft));
+            Assert.IsNotNull(PanelRoot("Panel 1").Q<Button>("item-1"));
+            Assert.IsNull(PanelRoot("Panel 1").Q<Button>("item-2"));
+            StringAssert.Contains("Una botella", PlayerPrefs.GetString("Orbit.Board.v1"));
+        }
+
+        [UnityTest]
         public IEnumerator QuickPlacementsSurviveGatherAndNeverOverwriteRoutines()
         {
             const string quick = "Orbit.BoardPlace.v1.desktop.1", daily = "Orbit.Place.v1.desktop.1";

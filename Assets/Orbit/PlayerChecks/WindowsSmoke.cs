@@ -34,6 +34,7 @@ namespace Orbit.PlayerChecks
             PlayerPrefs.SetString("Orbit.Routines.v2", JsonUtility.ToJson(new RoutineState { spanish = true }));
             PlayerPrefs.DeleteKey("Orbit.Board.v1");
             PlayerPrefs.DeleteKey("Orbit.Board.v1.mirror");
+            PlayerPrefs.DeleteKey("Orbit.BoardDraft.v1");
             for (int i = 0; i < 3; i++)
             {
                 PlayerPrefs.DeleteKey("Orbit.Daily.v1." + (i - 1));
