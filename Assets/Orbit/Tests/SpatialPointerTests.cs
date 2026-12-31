@@ -45,6 +45,50 @@ namespace Orbit.Tests
         }
 
         [UnityTest]
+        public IEnumerator EmulatorSamplesPointAndPressWithoutAnAimRotation()
+        {
+            yield return OpenBoard();
+            var app = GameObject.Find("Orbit Workspace").GetComponent("Workspace");
+            var type = app.GetType().Assembly.GetType("Orbit.Runtime.EmulatorHand");
+            var hand = System.Activator.CreateInstance(type, true);
+            var project = type.GetMethod("Point",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            var rays = new HandRays();
+            var target = rays.To("Launcher", "new-list");
+            var eye = target.origin;
+            var point = target.GetPoint(.52f);
+            float time = 0;
+            void Sample(Vector3 at, float pressure, bool expected, bool tracked = true)
+            {
+                object[] values = {eye, at, pressure, false};
+                var ray = (Ray?)project.Invoke(hand, values);
+                Assert.AreEqual(tracked, ray.HasValue);
+                if (tracked)
+                {
+                    Assert.That(Vector3.Distance(ray.Value.origin, at), Is.LessThan(.001f));
+                    Assert.That(Vector3.Dot(ray.Value.direction, target.direction), Is.GreaterThan(.999f));
+                }
+                Assert.AreEqual(expected, values[3]);
+                rays.Send(null, false, ray, (bool)values[3], time += .05f);
+            }
+            Sample(eye, 1, false, false);
+            Sample(point, float.NaN, false, false);
+            Sample(point, .6f, false);
+            Sample(point, 1, true);
+            Sample(point, .8f, true);
+            Sample(Vector3.positiveInfinity, 1, false, false);
+            Sample(point, 1, true);
+            Sample(point, .6f, false);
+            yield return null;
+            Assert.IsNotNull(PanelRoot("Launcher").Q<Button>("new-list"));
+            Sample(point, .8f, false);
+            Sample(point, 1, true);
+            Sample(point, .6f, false);
+            yield return null;
+            Assert.IsNotNull(PanelRoot("Launcher").Q<Button>("list-templates"));
+        }
+
+        [UnityTest]
         public IEnumerator LeftAndRightPinchesUseTheSameControlsAndCancelCleanly()
         {
             yield return OpenBoard();

@@ -26,10 +26,13 @@ namespace Orbit.Runtime
 
         private void Start()
         {
-            var cameraObject = new GameObject("Desktop camera") { tag = "MainCamera" };
-            cameraObject.transform.SetParent(transform, false);
-            cameraObject.transform.localPosition = Vector3.up * 1.5f;
-            view = cameraObject.AddComponent<Camera>();
+#if UNITY_ANDROID && ENABLE_PICO_XR_SDK && !UNITY_EDITOR
+            view = PicoHandInput.TakeCamera();
+#else
+            view = new GameObject("Desktop camera") { tag = "MainCamera" }.AddComponent<Camera>();
+#endif
+            view.transform.SetParent(transform, false);
+            view.transform.localPosition = Vector3.up * 1.5f;
             view.nearClipPlane = 0.05f;
             view.clearFlags = CameraClearFlags.Skybox;
             sky = new Material(Resources.Load<Shader>("Twilight"));
@@ -61,7 +64,6 @@ namespace Orbit.Runtime
                 SwitchView(false);
             }
 #if UNITY_ANDROID && ENABLE_PICO_XR_SDK && !UNITY_EDITOR
-            gameObject.AddComponent<ByteDance.PICO.XR.PXR_Manager>();
             gameObject.AddComponent<PicoHandInput>().Initialize(view, panels, ResetLayout);
 #else
 #if ENABLE_INPUT_SYSTEM
