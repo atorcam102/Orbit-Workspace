@@ -93,19 +93,8 @@ namespace Orbit.Runtime
             aspect = camera.aspect;
             Vector2 half = panel.HalfSize;
             Vector2 cardHalf = Size / (2 * SpatialPanel.Density);
-            Vector3 right = pose.rotation * Vector3.right * Mathf.Max(half.x, cardHalf.x);
-            float nearEdge = Mathf.Abs(right.z);
-            float slope = Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad * .5f);
-            float below = half.y + Clearance + cardHalf.y;
-            // 2% top/side margins and 12.5% at the bottom for the 99/900-unit dock.
-            const float top = .96f, bottom = .75f;
-            var point = SpatialPanel.Constrain(pose.position);
-            point.z = Mathf.Max(point.z, nearEdge + (half.y + below) / ((top + bottom) * slope));
-            float height = (point.z - nearEdge) * slope;
-            float width = Mathf.Max(0, height * aspect * top - Mathf.Abs(right.x));
-            point.x = Mathf.Clamp(point.x, -width, width);
-            float eyes = camera.transform.localPosition.y;
-            point.y = Mathf.Clamp(point.y, eyes - height * bottom + below, eyes + height * top - half.y);
+            half.x = Mathf.Max(half.x, cardHalf.x);
+            var point = SpatialPanel.FitToScreen(camera, pose, half, Clearance + cardHalf.y);
             pose.position = point;
             panel.SetPlacement(pose);
             surface.SetLocalPositionAndRotation(point - Vector3.up * (half.y + Clearance), pose.rotation);
@@ -117,8 +106,7 @@ namespace Orbit.Runtime
             if (show == visible) return;
             visible = show;
             card.style.visibility = show ? Visibility.Visible : Visibility.Hidden;
-            var collider = surface.GetComponent<Collider>();
-            if (collider != null) collider.enabled = show;
+            SpatialPanel.SyncCollider(surface, show);
         }
 
         public void Dispose()

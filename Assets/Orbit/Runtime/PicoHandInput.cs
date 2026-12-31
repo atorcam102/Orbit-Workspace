@@ -52,7 +52,7 @@ namespace Orbit.Runtime
 
             SpatialPanel hovered = null;
             Button button = null;
-            if (grabbed == null && Physics.Raycast(ray, out var hit, 6f, ~0, QueryTriggerInteraction.Collide))
+            if (grabbed == null && Physics.Raycast(ray, out var hit, 6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide))
             {
                 foreach (var panel in panels)
                     if (panel.IsVisible && hit.transform == panel.Surface) hovered = panel;

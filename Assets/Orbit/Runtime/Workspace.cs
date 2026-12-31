@@ -39,7 +39,7 @@ namespace Orbit.Runtime
             var input = gameObject.AddComponent<PanelInputConfiguration>();
             input.processWorldSpaceInput = true;
             input.defaultEventCameraIsMainCamera = true;
-            input.interactionLayers = ~0;
+            input.interactionLayers = Physics.DefaultRaycastLayers;
 
             style = Resources.Load<StyleSheet>("Orbit");
             var theme = Resources.Load<ThemeStyleSheet>("OrbitTheme");
@@ -193,6 +193,12 @@ namespace Orbit.Runtime
             float halfHeight = developerMode ? Mathf.Max(.5f, .85f / Mathf.Max(aspect, .1f))
                 : Mathf.Max(.448f, .815f / Mathf.Max(aspect, .1f));
             view.fieldOfView = 2 * Mathf.Rad2Deg * Mathf.Atan(halfHeight);
+            board?.FitDesktop();
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (!focused) PlayerPrefs.Save();
         }
 
         private void OnDestroy()

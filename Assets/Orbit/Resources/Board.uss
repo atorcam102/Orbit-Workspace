@@ -180,3 +180,5 @@
 .quick.Timer .elapsed .action.primary { background-color: #ffcb89; }
 .quick.Timer .adjust .action { width: 106px; height: 56px; margin: 0 5px; }
 .quick.Timer .timer-presets .action { width: 65px; padding: 0; margin: 0 4px; }
+.shelf .board-shortcut { max-width: 207px; }
+.shelf .board-shortcut .unity-label.caption { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }

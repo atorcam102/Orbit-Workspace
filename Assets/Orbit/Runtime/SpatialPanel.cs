@@ -12,6 +12,7 @@ namespace Orbit.Runtime
         private readonly VisualElement frame;
         private readonly Vector3 home;
         private readonly bool stationary;
+        private Camera desktop;
         internal System.Action HandDrop { get; set; }
         private readonly Quaternion rotation;
         private Quaternion looseRotation;
@@ -179,7 +180,9 @@ namespace Orbit.Runtime
         public void MoveTo(Vector3 point)
         {
             if (IsFocused || IsPinned || !(point.sqrMagnitude < 10000f)) return;
-            pose.localPosition = position = Constrain(point);
+            position = desktop == null ? Constrain(point) :
+                FitToScreen(desktop, new Pose(point, looseRotation), HalfSize);
+            pose.localPosition = position;
         }
 
         internal void MoveByHand(Vector3 requested, Vector3 eyes)
@@ -211,10 +214,45 @@ namespace Orbit.Runtime
             looseRotation = pose.localRotation;
         }
 
+        internal void SetDesktop(Camera camera)
+        {
+            desktop = camera;
+            if (!IsFocused) Present();
+        }
+
+        // Fit real panel corners, including the near edge of a rotated surface.
+        internal static Vector3 FitToScreen(Camera camera, Pose at, Vector2 half, float extraBottom = 0)
+        {
+            var right = at.rotation * Vector3.right * half.x;
+            float nearEdge = Mathf.Abs(right.z);
+            float slope = Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad * .5f);
+            float below = half.y + extraBottom;
+            // 2% top/side margins and 12.5% at the bottom for the 99/900-unit dock.
+            const float top = .96f, bottom = .75f;
+            var point = SpatialPanel.Constrain(at.position);
+            point.z = Mathf.Max(point.z, nearEdge + (half.y + below) / ((top + bottom) * slope));
+            float height = (point.z - nearEdge) * slope;
+            float width = Mathf.Max(0, height * camera.aspect * top - Mathf.Abs(right.x));
+            point.x = Mathf.Clamp(point.x, -width, width);
+            float eyes = camera.transform.localPosition.y;
+            point.y = Mathf.Clamp(point.y, eyes - height * bottom + below, eyes + height * top - half.y);
+            return point;
+        }
+
+        private void Present()
+        {
+            Pose at = IsPinned && !IsGathered ? placement : new Pose(position, looseRotation);
+            // Keep the original resting pose when a window resize temporarily reduces the usable area.
+            if (desktop != null) at.position = FitToScreen(desktop, at, HalfSize);
+            pose.SetLocalPositionAndRotation(at.position, at.rotation);
+        }
+
         internal void SetCompact(bool compact)
         {
+            bool resize = compact != Compact;
             Compact = compact;
             pose.localScale = Vector3.one * ((compact && !IsFocused ? 62f : 100f) / Density);
+            if (resize && !IsFocused) Present();
         }
 
         internal static Vector3 Constrain(Vector3 point) => new Vector3(Mathf.Clamp(point.x, -1.65f, 1.65f),
@@ -238,7 +276,7 @@ namespace Orbit.Runtime
             if (!RoomSpace.Valid(location)) return;
             placement = location;
             IsPinned = true;
-            if (!IsFocused && !IsGathered) pose.SetLocalPositionAndRotation(location.position, location.rotation);
+            if (!IsFocused && !IsGathered) Present();
         }
 
         internal void ReleasePlacement()
@@ -271,16 +309,23 @@ namespace Orbit.Runtime
             IsFocused = focused;
             SetCompact(Compact);
             if (focused) pose.SetLocalPositionAndRotation(new Vector3(0, 1.5f, 1.68f), Quaternion.identity);
-            else if (IsPinned && !IsGathered) pose.SetLocalPositionAndRotation(placement.position, placement.rotation);
-            else pose.SetLocalPositionAndRotation(position, looseRotation);
+            else Present();
         }
 
         public void SetVisible(bool visible)
         {
             IsVisible = visible;
             frame.style.visibility = visible ? Visibility.Visible : Visibility.Hidden;
-            var collider = pose.GetComponent<Collider>();
-            if (collider != null) collider.enabled = visible;
+            SyncCollider(pose, visible);
+        }
+
+        internal static void SyncCollider(Transform surface, bool visible)
+        {
+            // These runtime surfaces start on Default. Unity may add the auto-fit
+            // collider *after* a surface is hidden. The layer gates both input paths
+            // immediately, including any collider that gets generated later.
+            surface.gameObject.layer = visible ? 0 : LayerMask.NameToLayer("Ignore Raycast");
+            if (surface.TryGetComponent<Collider>(out var collider)) collider.enabled = visible;
         }
     }
 }

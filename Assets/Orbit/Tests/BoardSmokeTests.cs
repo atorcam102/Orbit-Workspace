@@ -187,5 +187,112 @@ namespace Orbit.Tests
             Assert.IsFalse(PanelRoot("Panel 2").Q(className: "frame").visible);
             Assert.AreEqual(140, PanelRoot("Panel 0").Q<Label>("note-text").text.Length);
         }
+
+        private static object TargetPanel(int index)
+        {
+            var component = GameObject.Find("Orbit Workspace").GetComponent("Workspace");
+            var targets = (System.Array)component.GetType().GetField("panels",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(component);
+            return targets.GetValue(index);
+        }
+
+        private static void CheckHandRay(int index, params string[] controls)
+        {
+            var panel = TargetPanel(index);
+            var type = panel.GetType();
+            var surface = (Transform)type.GetProperty("Surface").GetValue(panel);
+            var root = surface.GetComponent<UIDocument>().rootVisualElement;
+            var frame = root.Q(className: "frame");
+            var eye = Camera.main.transform.position;
+            Physics.SyncTransforms();
+            foreach (var id in controls)
+            {
+                var button = root.Q<Button>(id);
+                Assert.IsNotNull(button, id);
+                Assert.IsTrue(button.visible && button.enabledInHierarchy, id);
+                var center = button.ChangeCoordinatesTo(frame, button.contentRect.center) - frame.contentRect.center;
+                var point = surface.TransformPoint(new Vector3(center.x, -center.y, 0) / 100);
+                Assert.IsTrue(Physics.Raycast(eye, point - eye, out var hit, 6,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide), id);
+                Assert.That(hit.transform, Is.SameAs(surface),
+                    $"{hit.transform.name} intercepted {surface.name}/{id}. Target {point}, actual hit {hit.point}, " +
+                    $"collider {hit.collider.GetType().Name} enabled {hit.collider.enabled}.");
+                Assert.That(type.GetMethod("ButtonAt").Invoke(panel, new object[] {hit.point}), Is.SameAs(button), id);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator RaysReachCreationTypingAndPlacedPanels()
+        {
+            yield return OpenBoard();
+            CheckHandRay(3, "new-note", "new-list", "new-timer", "open-routines", "board-language", "board-settings");
+            yield return Tap("new-note", "Launcher");
+            yield return Tap("board-keys", "Launcher");
+            CheckHandRay(3, "key-q", "key-p", "key-ñ", "key-z", "caps", "erase", "symbols", "space");
+            yield return Tap("key-a", "Launcher");
+            CheckHandRay(3, "save-text", "key-y");
+            yield return Tap("save-text", "Launcher");
+            CheckHandRay(1, "edit-note", "actions", "placement", "create");
+            yield return Tap("create", "Panel 1");
+            yield return Tap("new-list", "Launcher");
+            yield return Write("Leche");
+            yield return Tap("create", "Panel 0");
+            yield return Tap("new-timer", "Launcher");
+            CheckHandRay(0, "edit-item-0", "item-0", "add-item", "placement");
+            CheckHandRay(1, "edit-note", "actions", "placement", "create");
+            CheckHandRay(2, "minus", "duration-25", "toggle", "plus", "actions");
+            yield return Tap("toggle", "Panel 2");
+            CheckHandRay(2, "reset", "toggle", "plus");
+            yield return Tap("placement", "Panel 2");
+            CheckHandRay(2, "pin-here", "link-card", "resize");
+            yield return Tap("resize", "Panel 2");
+            CheckHandRay(2, "pin-here", "link-card", "place-close");
+        }
+
+        [UnityTest]
+        public IEnumerator KeepTheWholePanelWithinReachAtEveryDesktopEdge()
+        {
+            yield return OpenBoard();
+            foreach (var text in new[] {"Casa", "Cocina", "Dormitorio"})
+            {
+                yield return Tap("new-note", "Launcher");
+                yield return Write(text);
+                if (text != "Dormitorio") yield return Tap("create", "Panel 1");
+            }
+            var dock = PanelRoot("Desktop controls");
+            Assert.AreEqual("Cocina", dock.Q<Button>("show-0").Q<Label>().text);
+            Assert.AreEqual("Casa", dock.Q<Button>("show-1").Q<Label>().text);
+            Assert.AreEqual("Dormitorio", dock.Q<Button>("show-2").Q<Label>().text);
+            var camera = Camera.main;
+            try
+            {
+                foreach (float aspect in new[] {4f / 3, 16f / 9, 21f / 9})
+                {
+                    camera.aspect = aspect;
+                    yield return null;
+                    yield return null;
+                    for (int i = 0; i < 3; i++)
+                    {
+                        var panel = TargetPanel(i);
+                        var surface = GameObject.Find("Orbit Workspace").transform.Find("Panel " + i);
+                        Vector2 half = surface.GetComponent<UIDocument>().worldSpaceSize / 200f;
+                        foreach (float x in new[] {-5f, 5f})
+                        foreach (float y in new[] {0f, 3f})
+                        {
+                            panel.GetType().GetMethod("MoveTo").Invoke(panel, new object[] {new Vector3(x, y, 1.38f)});
+                            foreach (float sign in new[] {-1f, 1f})
+                            {
+                                var bottom = camera.WorldToViewportPoint(surface.TransformPoint(sign * half.x, -half.y, 0));
+                                var top = camera.WorldToViewportPoint(surface.TransformPoint(sign * half.x, half.y, 0));
+                                Assert.That(bottom.x, Is.InRange(.01f, .99f), surface.name);
+                                Assert.That(bottom.y, Is.GreaterThan(.12f), surface.name);
+                                Assert.That(top.y, Is.LessThan(.99f), surface.name);
+                            }
+                        }
+                    }
+                }
+            }
+            finally { camera.ResetAspect(); }
+        }
     }
 }

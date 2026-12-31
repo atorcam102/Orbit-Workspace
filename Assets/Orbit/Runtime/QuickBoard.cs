@@ -46,8 +46,15 @@ namespace Orbit.Runtime
                 Panels[i] = panel;
                 if (state.At(i) != null) InstallPlacement(i);
             }
+            FitDesktop();
             launcher = new SpatialPanel(parent, settings, style, "Launcher", "", "", 0, "Launcher");
             Panels[BoardState.Slots] = launcher;
+        }
+
+        public void FitDesktop()
+        {
+            if (Device) return;
+            for (int i = 0; i < BoardState.Slots; i++) Panels[i].SetDesktop(session.Camera);
         }
 
         private BoardState Restore()
@@ -190,8 +197,9 @@ namespace Orbit.Runtime
                 int slot = i;
                 var card = state.At(i);
                 if (card == null) continue;
-                var button = new Control(dock, "show-" + i, Icon(card.kind), Name(card.kind),
+                var button = new Control(dock, "show-" + i, Icon(card.kind), Summary(card),
                     () => Focus(focused == slot ? -1 : slot));
+                button.AddToClassList("board-shortcut");
                 button.AddToClassList(card.kind.ToString());
                 button.EnableInClassList("selected", focused == i);
                 button.tooltip = focused == i ? T("Show all panels", "Mostrar todos") :
@@ -212,7 +220,7 @@ namespace Orbit.Runtime
             button.EnableInClassList("alarm", seconds == 0);
             if (seconds == 0) button.Set(Mark.Check, T("Done", "Listo"));
             else if (!clock.Ready) button.Set(clock.paused ? Mark.Pause : Mark.Clock, FormatTime(seconds));
-            else button.Set(Mark.Clock, Name(card.kind));
+            else button.Set(Mark.Clock, Summary(card));
         }
 
         private void UpdateClocks(long now)
