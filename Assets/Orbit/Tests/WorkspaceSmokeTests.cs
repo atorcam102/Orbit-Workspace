@@ -34,6 +34,7 @@ namespace Orbit.Tests
                 Backup("Orbit.Daily.v1." + i);
                 Backup("Orbit.Panel.v1." + i);
                 Backup("Orbit.Place.v1.desktop." + (i + 1));
+                Backup("Orbit.Place.v1.desktop." + (i + 1) + ".size");
             }
         }
 
@@ -47,6 +48,7 @@ namespace Orbit.Tests
                 PlayerPrefs.DeleteKey("Orbit.Daily.v1." + i);
                 PlayerPrefs.DeleteKey("Orbit.Panel.v1." + i);
                 PlayerPrefs.DeleteKey("Orbit.Place.v1.desktop." + (i + 1));
+                PlayerPrefs.DeleteKey("Orbit.Place.v1.desktop." + (i + 1) + ".size");
             }
             foreach (var entry in originals) PlayerPrefs.SetString(entry.Key, entry.Value);
             PlayerPrefs.Save();
@@ -294,6 +296,10 @@ namespace Orbit.Tests
             Assert.Less(Vector3.Distance(check.position, saved.position), .0001f);
             Assert.Less(Quaternion.Angle(check.rotation, saved.rotation), .1f);
             Assert.Greater(Vector3.Distance(restored.position, pin.position), 1f);
+            var behind = new Vector3(3.2f, 1.25f, -4.7f);
+            var reach = (Pose)space.GetMethod("InReach").Invoke(null, new object[] { behind, first.position, Quaternion.identity });
+            Assert.Less(Vector3.Distance(reach.position, behind), .001f);
+            Assert.Less(Vector3.Angle(reach.forward, Vector3.back), .1f);
         }
 
         [UnityTest]
@@ -309,7 +315,12 @@ namespace Orbit.Tests
             yield return Tap("placement");
             CaptureWorkspace("Places");
             yield return Tap("place-close");
+            yield return Tap("resize", "Timer A");
             yield return Tap("pin-here", "Timer A");
+            Assert.AreEqual(.62f, GameObject.Find("Timer A").transform.localScale.x * 6f, .001f);
+            yield return Tap("focus-a", "Desktop controls");
+            Assert.AreEqual(1f, GameObject.Find("Timer A").transform.localScale.x * 6f, .001f);
+            yield return Tap("focus-a", "Desktop controls");
             Assert.IsTrue(PlayerPrefs.HasKey(key));
             Assert.IsTrue(PanelRoot("Timer A").Q<Button>("placement").ClassListContains("placed"));
             yield return Tap("reset-layout", "Desktop controls");
@@ -323,6 +334,7 @@ namespace Orbit.Tests
             yield return null;
             Assert.That(GameObject.Find("Timer A").transform.localPosition, Is.EqualTo(start));
             yield return Tap("placement", "Timer A");
+            Assert.AreEqual(.62f, GameObject.Find("Timer A").transform.localScale.x * 6f, .001f);
             yield return Tap("unpin", "Timer A");
             Assert.IsFalse(PlayerPrefs.HasKey(key));
             yield return Tap("placement", "Timer B");

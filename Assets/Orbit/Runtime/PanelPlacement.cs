@@ -55,6 +55,7 @@ namespace Orbit.Runtime
             this.leaveFocus = leaveFocus;
             t = translate;
             key = "Orbit.Place.v1." + (Device ? "pico." : "desktop.") + index;
+            panel.SetCompact(PlayerPrefs.GetString(key + ".size") == "small");
             if (!PlayerPrefs.HasKey(key)) return;
             try
             {
@@ -168,7 +169,9 @@ namespace Orbit.Runtime
                     anchor = await room.SaveAsync(pose);
                     if (anchor == Guid.Empty) throw new InvalidOperationException();
                 }
-                Attach(new Record { id = Device ? anchor.ToString("N") : "", preview = Device ? Vector3.zero : pose.position });
+                var location = new Record { id = Device ? anchor.ToString("N") : "", preview = Device ? Vector3.zero : pose.position };
+                if (disposed) record = location;
+                else Attach(location);
                 Persist();
                 if (disposed) return;
                 located = true;
@@ -253,6 +256,9 @@ namespace Orbit.Runtime
             var root = panel.OpenOptions();
             var head = Ui.Box(root, "place-top");
             Ui.Label(head, t("Placement", "Ubicación"), "page-title");
+            new Control(head, "resize", Mark.None,
+                panel.Compact ? t("Enlarge", "Ampliar") : t("Shrink", "Reducir"), Resize, "size-toggle")
+                { tooltip = panel.Compact ? t("Full size", "Tamaño normal") : t("Make smaller", "Reducir tamaño") };
             new Control(head, "place-close", Mark.Close, "", panel.CloseOptions, "round");
             var content = Ui.Box(root, "place-info");
             content.Add(new OrbitIcon(UsesCard ? Mark.Card : Mark.Pin));
@@ -277,6 +283,24 @@ namespace Orbit.Runtime
                 new Control(root, "retry-card", Mark.Card, t("Enable tracking", "Activar seguimiento"),
                     () => { room.RequestCards(); panel.CloseOptions(); });
             new Control(root, "unpin", Mark.Close, t("Release panel", "Soltar panel"), Unpin);
+        }
+
+        private void Resize()
+        {
+            float previous = panel.HalfHeight;
+            panel.SetCompact(!panel.Compact);
+            if (panel.Compact) PlayerPrefs.SetString(key + ".size", "small");
+            else PlayerPrefs.DeleteKey(key + ".size");
+            if (preview != null)
+            {
+                var pose = panel.RestingPose;
+                pose.position = SpatialPanel.Constrain(pose.position + Vector3.up * (panel.HalfHeight - previous));
+                panel.SetPlacement(pose);
+                preview.MoveWithPanel(pose);
+                SavePreview();
+            }
+            PlayerPrefs.Save();
+            Menu();
         }
 
         public void Dispose()

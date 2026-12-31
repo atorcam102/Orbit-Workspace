@@ -26,7 +26,7 @@ namespace Orbit.Runtime
             go.SetActive(false);
             surface = go.transform;
             surface.SetParent(panel.Surface.parent, false);
-            surface.localScale = panel.Surface.localScale;
+            surface.localScale = Vector3.one * (100f / SpatialPanel.Density);
             var doc = go.AddComponent<UIDocument>();
             doc.panelSettings = panel.Surface.GetComponent<UIDocument>().panelSettings;
             doc.worldSpaceSizeMode = WorldSpaceSizeMode.Fixed;

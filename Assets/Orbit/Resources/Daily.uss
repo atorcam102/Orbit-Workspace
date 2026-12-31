@@ -275,6 +275,9 @@
 .daily .action#placement.waiting { color: #ffcd8b; background-color: rgba(251,187,94,.18); border-color: rgba(255,221,158,.43); }
 .placement { padding: 27px 28px 30px; flex-grow: 1; }
 .place-top, .place-info, .preview-card { flex-direction: row; align-items: center; }
+.daily .place-top .page-title { font-size: 26px; }
+.daily .action.size-toggle { font-size: 20px; margin-right: 10px; height: 58px; padding: 0 11px; }
+.daily .action.size-toggle .glyph { margin-right: 6px; width: 21px; height: 21px; }
 .place-info { flex-direction: column; flex-grow: 1; justify-content: center; }
 .place-info > .glyph { width: 58px; height: 58px; color: #a0f4dc; margin-bottom: 16px; }
 .daily .place-description { white-space: normal; font-size: 23px; max-width: 470px; width: 100%; color: #d3def0; -unity-text-align: middle-center; }

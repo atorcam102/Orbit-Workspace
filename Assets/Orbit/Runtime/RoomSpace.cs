@@ -19,6 +19,17 @@ namespace Orbit.Runtime
             return new Pose(inverse * (workspace.position - origin.position), inverse * workspace.rotation);
         }
 
+        // Unlike the desktop camera, a person can walk and turn through 360 degrees.
+        // Bound reach from the current eyes and leave the panel upright after release.
+        public static Pose InReach(Vector3 requested, Vector3 eyes, Quaternion fallback)
+        {
+            var delta = requested - eyes;
+            if (delta.sqrMagnitude < .0001f) delta = fallback * Vector3.forward;
+            var forward = Vector3.ProjectOnPlane(delta, Vector3.up);
+            var rotation = forward.sqrMagnitude < .0001f ? fallback : Quaternion.LookRotation(forward);
+            return new Pose(eyes + delta.normalized * Mathf.Clamp(delta.magnitude, .75f, 4.5f), rotation);
+        }
+
         public static bool Valid(Pose pose)
         {
             float length = Quaternion.Dot(pose.rotation, pose.rotation);

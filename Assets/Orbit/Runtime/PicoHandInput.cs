@@ -103,7 +103,8 @@ namespace Orbit.Runtime
                 else
                 {
                     float reach = Vector3.Dot(ray.origin - initialHand, ray.direction);
-                    grabbed.MoveTo(transform.InverseTransformPoint(ray.GetPoint(distance + 2f * reach) + grabOffset));
+                    grabbed.MoveByHand(transform.InverseTransformPoint(ray.GetPoint(distance + 2f * reach) + grabOffset),
+                        view.transform.localPosition);
                 }
             }
 

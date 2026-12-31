@@ -118,11 +118,11 @@ namespace Orbit.Runtime
             var hint = Ui.Box(body, "help");
             hint.Add(new OrbitIcon(Mark.Hand));
 #if UNITY_ANDROID && ENABLE_PICO_XR_SDK && !UNITY_EDITOR
-            string controls = T("Aim with your right hand. Pinch a button to use it or a header to move a panel.",
-                "Apunta con la mano derecha. Haz una pinza en un botón o en la barra superior para mover un panel.");
+            string controls = T("Pinch a header to move it. Use the pin to save a place. Pinch twice in empty space to gather all panels.",
+                "Mueve el panel con la pinza y fíjalo con la chincheta. Haz dos pinzas en el aire para reunir los paneles.");
 #else
-            string controls = T("Drag a header to move a panel. Scroll over it to adjust distance. Use Esc to return.",
-                "Arrastra la barra superior de un panel y usa la rueda para acercarlo. Pulsa Esc para volver.");
+            string controls = T("Drag the header. Scroll to adjust distance. Use the pin to change size or save a place. Esc goes back.",
+                "Arrastra la barra superior y usa la rueda para ajustar la distancia. La chincheta cambia el tamaño y fija el panel. Esc para volver.");
 #endif
             Ui.Label(hint, controls + T(" Alerts only sound inside Orbit.", " Los avisos solo suenan dentro de Orbit."), "help-text");
         }

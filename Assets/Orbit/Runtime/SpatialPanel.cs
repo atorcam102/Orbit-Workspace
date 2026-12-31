@@ -12,6 +12,8 @@ namespace Orbit.Runtime
         private readonly VisualElement frame;
         private readonly Vector3 home;
         private readonly Quaternion rotation;
+        private Quaternion looseRotation;
+        private readonly float baseHalfHeight;
         private readonly string layoutKey;
         private Vector3 position;
         private Pose placement;
@@ -22,8 +24,9 @@ namespace Orbit.Runtime
         public bool IsGathered { get; private set; }
         public bool CanMove => !IsFocused && !IsPinned && options == null;
         internal bool HasOptions => options != null;
-        internal Pose RestingPose => IsPinned ? placement : new Pose(position, rotation);
-        internal float HalfHeight { get; }
+        internal Pose RestingPose => IsPinned ? placement : new Pose(position, looseRotation);
+        internal float HalfHeight => baseHalfHeight * (Compact ? .62f : 1f);
+        internal bool Compact { get; private set; }
         private readonly PanelDrag drag = new PanelDrag();
         private int pointer = -1;
         public VisualElement Body { get; }
@@ -47,7 +50,7 @@ namespace Orbit.Runtime
                 try { restored = JsonUtility.FromJson<Vector3>(PlayerPrefs.GetString(layoutKey)); }
                 catch (System.ArgumentException) { restored = home; }
             }
-            pose.localRotation = rotation;
+            pose.localRotation = looseRotation = rotation;
             MoveTo(IsValid(restored) ? restored : home);
 
             var document = go.AddComponent<UIDocument>();
@@ -56,7 +59,7 @@ namespace Orbit.Runtime
             document.worldSpaceSize = daily
                 ? (side == 0 ? new Vector2(752, 692) : new Vector2(420, 562))
                 : (side == 0 ? new Vector2(684, 608) : new Vector2(456, 528));
-            HalfHeight = document.worldSpaceSize.y / (2 * Density);
+            baseHalfHeight = document.worldSpaceSize.y / (2 * Density);
             document.pivotReferenceSize = PivotReferenceSize.Layout;
             document.pivot = Pivot.Center;
             go.SetActive(true);
@@ -162,6 +165,22 @@ namespace Orbit.Runtime
             pose.localPosition = position = Constrain(point);
         }
 
+        internal void MoveByHand(Vector3 requested, Vector3 eyes)
+        {
+            if (!CanMove) return;
+            var at = RoomSpace.InReach(requested, eyes, looseRotation);
+            if (!RoomSpace.Valid(at)) return;
+            position = at.position;
+            looseRotation = at.rotation;
+            pose.SetLocalPositionAndRotation(position, looseRotation);
+        }
+
+        internal void SetCompact(bool compact)
+        {
+            Compact = compact;
+            pose.localScale = Vector3.one * ((compact && !IsFocused ? 62f : 100f) / Density);
+        }
+
         internal static Vector3 Constrain(Vector3 point) => new Vector3(Mathf.Clamp(point.x, -1.65f, 1.65f),
             Mathf.Clamp(point.y, 0.9f, 2.1f), Mathf.Clamp(point.z, 1.38f, 3.2f));
 
@@ -171,7 +190,9 @@ namespace Orbit.Runtime
 
         public void SavePosition()
         {
-            if (!IsFocused && !IsPinned) PlayerPrefs.SetString(layoutKey, JsonUtility.ToJson(position));
+            if (IsFocused || IsPinned) return;
+            if (IsValid(position)) PlayerPrefs.SetString(layoutKey, JsonUtility.ToJson(position));
+            else PlayerPrefs.DeleteKey(layoutKey);
         }
 
         // A room anchor is already in tracking space. Clamping it to desktop bounds
@@ -186,7 +207,8 @@ namespace Orbit.Runtime
 
         internal void ReleasePlacement()
         {
-            position = IsGathered ? home : IsValid(placement.position) ? placement.position : home;
+            position = IsGathered ? home : placement.position;
+            looseRotation = IsGathered ? rotation : placement.rotation;
             IsGathered = IsPinned = false;
             SetFocused(false);
             SavePosition();
@@ -203,6 +225,7 @@ namespace Orbit.Runtime
             CloseOptions();
             IsGathered = IsPinned;
             position = home;
+            looseRotation = rotation;
             SetFocused(false);
             PlayerPrefs.DeleteKey(layoutKey);
         }
@@ -210,9 +233,10 @@ namespace Orbit.Runtime
         public void SetFocused(bool focused)
         {
             IsFocused = focused;
+            SetCompact(Compact);
             if (focused) pose.SetLocalPositionAndRotation(new Vector3(0, 1.5f, 1.68f), Quaternion.identity);
             else if (IsPinned && !IsGathered) pose.SetLocalPositionAndRotation(placement.position, placement.rotation);
-            else pose.SetLocalPositionAndRotation(position, rotation);
+            else pose.SetLocalPositionAndRotation(position, looseRotation);
         }
 
         public void SetVisible(bool visible)
