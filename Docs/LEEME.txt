@@ -1,0 +1,39 @@
+ORBIT WORKSPACE  ·  Albert Torras
+Versión de escritorio para Windows de 64 bits
+
+Extrae la carpeta completa. Abre OrbitWorkspace.exe y conserva las carpetas que
+lo acompañan. Si ves los botones en inglés, pulsa ES. Puedes usar Orbit sin
+cuenta, sin conexión y sin gafas.
+
+PRUEBA EN UN MINUTO
+
+1. Crea una lista. Escribe Pan, pulsa Otro, escribe Café y pulsa Listo.
+   Pulsa una fila para marcarla. El lápiz permite editarla.
+2. Pulsa + y elige Nota. Escribe un recordatorio y confirma con Intro.
+   Arrastra la barra superior. Gira la rueda encima de la barra para cambiar
+   la distancia. Orbit recuerda dónde dejaste el panel en este PC.
+3. Pulsa + y añade un temporizador. Elige la duración y pulsa Iniciar.
+   Las alertas solo suenan mientras Orbit está abierto. Al volver a entrar,
+   el reloj calcula el tiempo restante.
+
+PARA VOLVER A ENCONTRARLOS
+
+Pulsa el nombre de un panel en la barra inferior para verlo en grande.
+Pulsa otra vez o usa Esc para volver. Reunir restablece los paneles libres.
+Usa la chincheta para bloquear un panel y Volver al sitio para recuperar
+el lugar de un panel fijado que hayas reunido.
+
+Puedes tener tres paneles visibles. En el menú de los tres puntos, elige
+Guardar para después para hacer sitio. Suelta el panel si está fijado o pausa
+el temporizador si está en marcha. Los encontrarás en Crear y Guardados.
+Las rutinas quedan disponibles desde el inicio. La flecha superior de la guía
+vuelve a los paneles.
+
+La versión de Windows simula el seguimiento de tarjetas sin usar la cámara.
+El APK, los gestos reales y los anclajes físicos siguen pendientes de prueba.
+No guardes información confidencial en las notas locales.
+
+En Docs encontrarás el inicio rápido, las tarjetas opcionales en PDF y las
+licencias de las tipografías.
+
+https://github.com/atorcam102/Orbit-Workspace

@@ -1,6 +1,8 @@
 # Artwork and credits
 
-Personal lists get a colored planet with their initials, drawn locally from the title. Six optional illustrations and the glass surface are drawn in [Tools/Artwork](../Tools/Artwork). The PNG files in `Assets/Orbit/Resources/Artwork` are ready to use in Unity. To change one, edit its SVG, make `@resvg/resvg-js` version 2.6.2 available to Node and run `node Tools/Artwork/render.cjs` at the repository root. Building the app requires neither Node nor a network connection for the artwork.
+The three creation buttons use vector illustrations drawn by [BoardIllustration](../Assets/Orbit/Runtime/BoardIllustration.cs) with Unity's Painter2D. They do not need a photo library.
+
+Personal routines get a colored planet with their initials, drawn locally from the title. Six optional illustrations and the glass surface are drawn in [Tools/Artwork](../Tools/Artwork). The PNG files in `Assets/Orbit/Resources/Artwork` are ready to use in Unity. To change one, edit its SVG, make `@resvg/resvg-js` version 2.6.2 available to Node and run `node Tools/Artwork/render.cjs` at the repository root. Building the app requires neither Node nor a network connection for the artwork.
 
 The three printed targets come from `node Tools/Artwork/tags.cjs`. After changing one, run **Orbit → Refresh tracking cards** in Unity and regenerate both A4 sheets with `python Tools/Artwork/print_cards.py` and ReportLab. The reference images and the printouts must match in content and width. Each target is 600 pixels square and 80 mm across.
 

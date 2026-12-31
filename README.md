@@ -1,48 +1,49 @@
 # Orbit Workspace
 
-[Guía rápida en español](Docs/Inicio-rapido.md) · [PICO XR setup](Docs/PICO.md) · [Test results](Docs/Testing.md)
+[Guía en español](Docs/Inicio-rapido.md) · [PICO XR setup](Docs/PICO.md) · [Test results](Docs/Testing.md)
 
-Follow a routine with your hands free. Keep the next step near you, leave one timer by the mug and take the other to a different task. Orbit is a Unity prototype for PICO Space Program, Track B. The daily workspace works offline in English and Spanish, with no account, model or API keys.
+Leave a reminder by the door, tick off a shopping list and keep an oven timer in sight. Orbit gives you three movable panels for any mix of notes, lists and timers. It works offline in English and Spanish. No account, AI model or API key is required.
 
-![The iced tea guide between two timers in Unity Play Mode](Docs/Orbit-Desktop.png)
+![A reminder, groceries and an oven timer in the Unity desktop preview](Docs/Orbit-Board.png)
+
+Orbit is a **Unity prototype for PICO Space Program, Track B**. Windows supports mouse and keyboard. The Android player includes PICO hand input, room anchors and optional image tracking. The APK, live gestures and physical tracking still need device validation.
 
 ## Try it without a headset
 
-Open the project in Unity **6000.6.12f1** with Git on the PATH. Let Package Manager resolve the dependencies. Open [Workspace.unity](Assets/Orbit/Scenes/Workspace.unity) and press **Play** with a 1600 × 900 Game view. On Windows, **Orbit → Build Windows preview** writes `Builds/Windows/OrbitWorkspace.exe`. Keep the player files beside it.
+Open the project with **Unity 6000.6.12f1** and Git on your PATH. Let Package Manager fetch the pinned packages on first import. Open [Workspace.unity](Assets/Orbit/Scenes/Workspace.unity) and press **Play**. A 1600 × 900 Game view works well. On Windows, **Orbit → Build Windows preview** writes `Builds/Windows/OrbitWorkspace.exe`. Keep the player files beside it. To bundle the Windows player, Spanish guide and optional printable cards, run `./Tools/Package-Windows.ps1` in PowerShell. Use `-Name Orbit-Preview` to choose another folder and ZIP name.
 
-1. Choose **Iced tea** and press **Done** once. Start the suggested three-minute timer. You can run the second timer independently.
-2. Open **Routines** and select **Pack a bag** or **Tidy up**. Open **Steps** to check items in any order. Press the step number on the first timer to return to the step that started it.
-3. Choose **Routines → New** or **Steps → Copy** on a built-in routine. Give your list a name, add steps and optionally set a timer for each. Orbit draws a cover from the title. **Cover** also offers six reusable illustrations. You can reorder steps, edit a saved list or delete your own copy.
-4. Choose **Settings** for night, dawn or twilight and sound. **ES / EN** changes the controls and built-in instructions. Your own text stays as written.
+![Three choices on the first launch](Docs/Orbit-Create.png)
+
+1. Choose **Note**, type a reminder and press Enter or **Done**. Drag its top bar and scroll over the bar to adjust distance. Close Orbit and reopen it to check the saved position.
+2. Select **+ → List**. Enter the first item, choose **Another** for each extra item, then **Done**. Click a row to check it off. Its pencil lets you change or remove it.
+3. Choose **+ → Timer**. Select 5, 10 or 25 minutes, or adjust the time one minute at a time. Start, pause, resume or reset the timer. Use **… → Rename** to label a timer or list.
+4. Choose a panel in the lower bar to focus it. Select it again or press Esc to see all panels. At three visible panels, the Orbit icon opens **Home**. Use **… → Put away for later** to free a spot, then **Saved** to bring it back. Release a pin or pause an active timer first.
+
+The first panel starts in the center, the second on the left and the third on the right. You can have three of the same kind. The collection holds up to **48 panels** in total. Notes hold 140 characters. Lists hold 32 items of up to 36 characters each. Custom names hold 24 characters.
 
 ## Give each panel a place
 
 | Goal | Windows and Unity Editor | PICO XR player |
 | --- | --- | --- |
-| Move a free panel | Drag the top bar. Scroll over it to adjust depth. | Pinch the bar with your right hand. Move your hand, then release. |
-| Change its size | Open the pin icon and choose **Shrink** or **Enlarge**. | Use the same controls with a pinch. |
-| Keep it in one place | **Pin here** locks a position in the desktop layout. | **Pin here** asks PICO to persist a local room anchor. |
-| Follow something that moves | Choose **Simulate card** and drag the small card below the panel. | Choose **Follow card** and show the matching printed image to the headset. |
-| Bring everything back | **Reset layout** in the dock. A shortcut focuses one panel. Click it again or press Esc to return. | Pinch twice in empty space to gather the panels in front of you. |
+| Move and remember | Drag the top bar. Orbit saves the position locally. | Pinch with the right hand and move. Releasing after a deliberate move requests a local anchor. Move again with the same gesture. |
+| Lock the panel | The pin menu offers **Pin here** and **Release panel**. | An explicit pin locks the panel until released. An automatic pin can still move in the same room. |
+| Change size | Choose **Shrink** or **Enlarge** from the pin menu. | Use the same controls with a pinch. |
+| Follow a printed image | **Simulate card** shows a draggable stand-in below the panel. The PC camera stays off. | Release an existing anchor, choose **Follow card** and show the matching image. |
+| Find your panels | **Gather** resets free panels and temporarily brings pinned ones back. | Pinch twice in empty space. Open the pin menu to return a gathered panel to its saved place. |
 
-Gathering the panels keeps existing pins. Open a gathered panel's pin and choose **Return to place** to send it back. **Release panel** detaches it for normal dragging. Free panels keep their desktop layout between sessions.
+The optional [printable cards](Docs/Orbit-Cards.pdf) ([Spanish sheet](Docs/Orbit-Tarjetas.pdf)) use the initial slots **A** on the left, **O** in the center and **B** on the right. Use the letter shown by the pin menu. Print at actual size. The square should measure **80 mm**. The app can follow a visible reference image. It cannot recognize an arbitrary object by appearance.
 
-![A compact pinned timer on the left and a draggable desktop reference card below timer B](Docs/Orbit-Card.png)
+## Other tools and limits
 
-For a moving object, attach one of the three [printable cards](Docs/Orbit-Cards.pdf) ([Spanish sheet](Docs/Orbit-Tarjetas.pdf)). A belongs to the left timer, O to the guide and B to the right timer. Print at actual size. The square should measure **80 mm**. The app follows the image while tracked. A hidden image cannot supply a new position. Orbit does not identify arbitrary objects or infer when you finish a task.
-
-## What has been tested
-
-The desktop preview uses a simulated card and a saved local layout. The [Android integration](Docs/PICO.md) uses the official PICO Unity SDK, local anchors, AR Foundation image tracking, hand input and optional passthrough. APK, emulator interaction and physical tracking still require validation. See [test results and reproducible checks](Docs/Testing.md).
-
-- Three five-step examples and up to 12 personal routines of 1–8 steps. A title can use 24 characters and a step can use 72.
-- Two 1–99 minute timers use UTC deadlines. They catch up on reopening. Alerts sound only while Orbit is running. Changing the system clock can affect timing.
-- Progress, preferences and placement links are local to the app installation. The Editor, Windows player and headset have separate storage.
-- The [earlier developer scene](Assets/Orbit/Scenes/Developer.unity) is available separately in the Editor. Its single-file scratchpad, simulated terminal, demo chat and optional Ollama client are excluded from the daily scene. Keep secrets out of the scratchpad.
+- **Routines** opens the earlier guided workspace with two independent timers. Try **Iced tea**, **Pack a bag** or **Tidy up**. From the guide, use **Routines → New** or **Steps → Copy** for up to 12 personal routines of 1–8 steps. An automatic cover uses the title. Six illustrations are optional. The back arrow on the guide returns to your panels.
+- **Settings** controls sound and three backgrounds. **ES / EN** changes the controls and built-in content. Your own text stays as written.
+- Timers run for 1–99 minutes using UTC deadlines. They catch up on reopening. Sound only works inside Orbit. Changing the system clock can affect timing.
+- The board and routines have separate saved content and layouts. Preferences are shared. Data stays in Unity PlayerPrefs on each installation. The Editor, Windows player and headset use separate storage. Avoid putting secrets in local notes.
+- The [earlier developer scene](Assets/Orbit/Scenes/Developer.unity) is available separately in the Editor. Its scratchpad, simulated terminal, demo chat and optional Ollama client are excluded from the main scene.
 
 ## Project map
 
-[Core](Assets/Orbit/Core) handles lists, countdowns and gestures. [Runtime](Assets/Orbit/Runtime) builds the world-space UI and handles placement. [Resources](Assets/Orbit/Resources) contains the themes, shaders, illustrations, fonts and reference images. [Artwork and licenses](Docs/Artwork.md) explains how to rebuild the assets.
+[Core](Assets/Orbit/Core) handles the board, lists, countdowns and gestures. [Runtime](Assets/Orbit/Runtime) builds the world-space UI and handles placement. [Resources](Assets/Orbit/Resources) contains the themes, shaders, illustrations, fonts and reference images. [Artwork and licenses](Docs/Artwork.md) explains how to rebuild the assets.
 
 ## Next steps
 

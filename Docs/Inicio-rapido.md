@@ -1,32 +1,38 @@
 # Orbit Workspace sin gafas
 
-La versión de Windows funciona con ratón y teclado. No necesita cuenta, conexión ni un modelo de IA. Si tienes el ZIP, extrae la carpeta completa antes de abrir **OrbitWorkspace.exe**. Si estás en Unity, abre [Workspace.unity](../Assets/Orbit/Scenes/Workspace.unity) y pulsa **Play**.
+Si tienes el ZIP, extrae la carpeta completa y abre **OrbitWorkspace.exe**. En Unity, abre [Workspace.unity](../Assets/Orbit/Scenes/Workspace.unity) y pulsa **Play**. La aplicación funciona sin cuenta, conexión ni IA. Si aparece en inglés, pulsa **ES**.
 
-## Crea una rutina
+![Pantalla de creación de Orbit en español](Orbit-Inicio.png)
 
-1. Pulsa **Rutinas → Nueva**. Escribe el título, por ejemplo, «Regar las plantas».
-2. Escribe el primer paso y pulsa **Añadir paso** si quieres otro. Puedes cambiar el orden con las flechas y asignar minutos a un paso.
-3. En **Portada**, deja **Iniciales automáticas** o elige una de las seis ilustraciones reutilizables. Pulsa **Guardar**. No hace falta buscar una foto para cada actividad.
-4. Usa **Hecho** para avanzar o **Pasos** para marcar las tareas en el orden que prefieras. Las tres rutinas de ejemplo se pueden copiar y adaptar.
+## Prueba los tres paneles
 
-![El selector de portadas de Orbit en español](Orbit-Covers.png)
+1. **Lista.** Escribe «Pan», pulsa **Otro**, escribe «Tomates» y pulsa **Listo**. Toca una fila para marcarla y el lápiz para corregirla o quitarla. En **… → Cambiar nombre** puedes llamar a la lista «La compra».
+2. **Nota.** Pulsa **+ → Nota** y escribe «Acuérdate de llevar las llaves». Pulsa Intro o **Listo**. Puedes volver a escribirla con **Editar nota**. El icono del teclado abre las teclas en pantalla.
+3. **Temporizador.** Pulsa **+ → Temporizador**, elige 5, 10 o 25 minutos y pulsa **Iniciar**. Puedes ajustar el tiempo de minuto en minuto, ponerlo en pausa y añadir un minuto en marcha. El aviso sonoro solo funciona con Orbit abierto. Al volver a entrar, Orbit calcula cuánto tiempo queda.
 
-## Prueba las dos formas de colocar un panel
+![Una nota, una lista y un reloj en la cámara de la versión de Windows](Orbit-Paneles.png)
 
-**Un sitio fijo.** Arrastra la barra superior del reloj A. Pasa la rueda por esa barra para cambiar la distancia. Pulsa la chincheta, elige **Reducir** si quieres y pulsa **Fijar aquí**. El panel permanece en ese punto del escritorio cuando vuelves a abrir Orbit.
+Puedes elegir tres del mismo tipo. El primer panel aparece en el centro, el segundo a la izquierda y el tercero a la derecha.
 
-**Un objeto que se mueve.** Abre la chincheta del reloj B y pulsa **Simular tarjeta B**. Arrastra la pequeña tarjeta que aparece debajo. El reloj la sigue. La misma prueba funciona con la tarjeta A y con la O de la guía central. El PC simula estas referencias sin usar la cámara.
+## Mueve un panel y comprueba que Orbit lo recuerda
 
-![El menú Ubicación con las opciones de fijar y simular](Orbit-Placement.png)
+Arrástralo por la barra superior. Gira la rueda encima de esa barra para acercarlo o alejarlo. Cierra Orbit y vuelve a abrirlo. El contenido y la posición se guardan automáticamente en ese PC.
 
-**Recuperar los paneles.** Pulsa **Recolocar** en la barra inferior. Los paneles libres vuelven a su posición inicial y los fijados conservan su vínculo. Elige **Volver al sitio** desde su chincheta para devolver cada uno a su lugar. Usa **Soltar panel** para cambiarlo de sitio manualmente.
+- **Ver de cerca.** Pulsa el nombre del panel en la barra inferior. Pulsa de nuevo o usa Esc para volver.
+- **Fijar aquí.** Abre la chincheta para bloquear un panel en el escritorio. Elige **Soltar panel** para moverlo otra vez. También puedes reducirlo o ampliarlo.
+- **Reunir.** Devuelve los paneles libres a su posición inicial. Los fijados conservan su vínculo. Elige **Volver al sitio** desde su chincheta para devolverlos al lugar guardado.
+- **Hacer sitio.** Abre **… → Guardar para después**. Si está fijado, suéltalo primero. Si es un temporizador, páusalo o acepta el aviso. Pulsa **Crear → Guardados** y elige el elemento para recuperarlo. Cuando ya hay tres paneles, el icono de Orbit abre **Inicio**. La colección admite 48 paneles en total.
 
-**Leer de cerca.** Pulsa el reloj o la rutina en la barra inferior para ver ese panel en grande. Repite la pulsación para volver. **Esc** cierra el menú activo o vuelve atrás.
+## Opciones para más adelante
 
-## Usa dos temporizadores
+**Rutinas.** En el inicio pulsa **Rutinas**. Prueba «Té helado» y activa el reloj que propone el segundo paso. Puedes seguir otra actividad y volver desde el botón **Paso 2** de ese reloj. La flecha superior de la guía vuelve a tu espacio.
 
-En **Té helado**, avanza hasta el segundo paso e inicia la infusión. Arranca también el otro reloj. Puedes cambiar de rutina y volver al paso de la infusión desde el botón **Paso 2** de su reloj. El aviso sonoro solo funciona con Orbit abierto. El tiempo pendiente se calcula de nuevo al volver a abrir la aplicación.
+Desde la guía, pulsa **Rutinas → Nueva** para crear una rutina con hasta ocho pasos. En **Portada**, deja las iniciales automáticas o elige una de las seis ilustraciones. Los dos relojes y la posición de la guía se guardan por separado.
+
+**Objetos que se mueven.** En la chincheta, elige **Simular tarjeta**. Arrastra la pequeña tarjeta que aparece debajo y verás cómo la sigue el panel. El PC simula la referencia sin usar la cámara. En la versión para gafas la referencia es una [tarjeta impresa](Orbit-Tarjetas.pdf) de 8 cm. Comprueba en el menú la letra que corresponde a cada panel.
 
 ## Qué queda por probar en PICO
 
-El código para las gafas usa anclajes locales para lugares fijos y seguimiento de imagen para objetos que llevan una [tarjeta impresa](Orbit-Tarjetas.pdf). Al imprimir al 100 %, cada cuadrado debe medir 8 cm. La posición se actualiza cuando las gafas detectan la tarjeta. Orbit no reconoce cualquier objeto por su apariencia. Falta validar el APK y comprobar en un visor real la precisión, el seguimiento y la recuperación de los anclajes.
+El código para las gafas usa la pinza de la mano derecha. Al mover un panel libre y soltarlo intenta guardar un anclaje en la habitación. Si se guarda, otro movimiento de pinza actualiza la posición. Las tarjetas impresas son opcionales y solo hacen falta para seguir un objeto marcado. Orbit no reconoce cualquier objeto por su apariencia.
+
+Falta compilar y ejecutar el APK, probar el gesto en el emulador y comprobar el seguimiento y los anclajes en unas gafas físicas.

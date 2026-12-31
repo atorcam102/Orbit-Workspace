@@ -2,19 +2,20 @@
 
 ## Windows results, 31 December 2026
 
-Unity **6000.6.12f1** imported the project on Windows and built the Win64 daily workspace. The [English preview](Orbit-Desktop.png) and the [placement example](Orbit-Card.png) are renders of the world-space UI. The screen-space desktop dock is outside the scene camera. These are desktop views.
+A clean GitHub checkout of [b3a3c6f](https://github.com/atorcam102/Orbit-Workspace/commit/b3a3c6f180bf06aaf60d5666ac68d5b3ade3fde0) was imported with Unity **6000.6.12f1**. The regular Win64 player build succeeded. The [English board](Orbit-Board.png), [Spanish launcher](Orbit-Inicio.png) and [Windows verification player](Orbit-Paneles.png) show actual camera renders. The desktop dock is a separate overlay and sits outside the scene camera.
 
 | Check | Result and coverage |
 | --- | --- |
-| [Core runner](../Tools/CoreTests.cs) | 78 checks passed. Routine progress, custom lists, covers, deadlines, pause and resume, pinch gestures, storage, developer tools and HTTP handling. |
-| [Print check](../Tools/Artwork/check_cards.py) | Both A4 sheets match the three Unity textures pixel for pixel. Each printed square is 80 mm across at 100% scale. |
-| [Unity Play Mode](../Assets/Orbit/Tests/WorkspaceSmokeTests.cs) | 13 tests passed. Both scenes, virtual mouse, focus, depth, card dragging and restore, compact size, saved layouts, 4:3 through 21:9 dock clearance, reference images, anchor transforms, step timers, list edits and migration from earlier saves. |
-| [Windows player](../Assets/Orbit/PlayerChecks/WindowsSmoke.cs) | Passed at 1600 × 900 and 1280 × 960. The test drives Unity Input System through a virtual mouse and checks the rendered image for missing panels. It starts both timers, changes language, moves and pins panels, drags cards B and O, releases them and uses the cover chooser. |
-| [Simulated device failures](../Assets/Orbit/PlayerChecks/PlacementRecovery.cs) | Passed in the Windows verification player. A test double supplies permission denial, missing tracking, lost and reacquired images, a failed anchor save, a successful anchor lookup and a failed removal. No real device is used by this test. |
-| [Android managed code](../Tools/Test-Pico-Managed.ps1) | Roslyn compiled the Android conditional code against the project's imported Unity, PICO and AR Foundation assemblies with warnings treated as errors. This checks C# API compatibility only. |
+| [Core runner](../Tools/CoreTests.cs) | 96 checks passed. Three slots, saved collection, list edits, limits, clocks, routines, gestures, local storage, developer tools and HTTP handling. |
+| [Board Play Mode tests](../Assets/Orbit/Tests/BoardSmokeTests.cs) and [existing suite](../Assets/Orbit/Tests/WorkspaceSmokeTests.cs) | 19 tests passed. Creation, on-screen keyboard, editing, stored and paused panels, deletion confirmation, multi-page lists, restore, isolated routine pins, language changes, hand-ray targets, four screen edges from 4:3 to 21:9, routine migration and both scenes. |
+| [Windows player](../Assets/Orbit/PlayerChecks/WindowsSmoke.cs) | Passed at 1600 × 900 and 1280 × 960. The test drives a virtual mouse and dispatches UI Toolkit keyboard events to the focused text editor. It types accents, submits with Enter, changes the timer, checks the rendered panels, drags, pins, gathers, restores and opens routines. It also checks printed-card simulation. |
+| [Simulated device responses](../Assets/Orbit/PlayerChecks/PlacementRecovery.cs) | Passed in both Windows runs. A test double supplies permission failures, image loss and reacquisition, a failed anchor save, a successful lookup and a failed removal. It checks deliberate hand release, re-grabbing, interrupted tracking and reloading the same anchor with a new position and orientation. |
+| [Android managed code](../Tools/Test-Pico-Managed.ps1) | Roslyn compiled the Android conditional code against imported Unity, PICO and AR Foundation assemblies with warnings treated as errors. This checks C# API compatibility only. |
+| [Print check](../Tools/Artwork/check_cards.py) | Both A4 sheets match the three Unity textures pixel for pixel. Each printed square measures 80 mm at 100% scale. |
+| [Portable build](../Tools/Package-Windows.ps1) | The packaging check rejected an older player. The new archive contained 222 files. A separate byte comparison matched every file against the package folder and all player files against the clean build. The test harness is excluded. |
 | PICO emulator and headset | The emulator booted with ARM64 support. APK build, app deployment, live hand input, physical anchors, camera tracking and passthrough remain unverified. |
 
-The Windows production build and all four code checks were repeated from a fresh clone of the [runtime revision](https://github.com/atorcam102/Orbit-Workspace/commit/8a17d998b566780d39ae0535cf1ac27cf9323f47). The Windows import logged stripped AR simulation shader variants. The Orbit scene uses its own lake and twilight shaders. All three panels appeared in the camera renders.
+The Windows build logged shader warnings in PICO outline and environment depth resources and in `o_com_shader_code`. Windows rendered Orbit's own panels and backgrounds in both aspect ratios. Inspect graphics and native plugin behavior on PICO before release. Unity also generated an editor-only AR Foundation simulation settings reference during import.
 
 ## Reproduce the checks
 
@@ -42,8 +43,9 @@ The Windows script builds a dedicated verification player in `Builds/Check` and 
 
 ## Manual checks
 
-1. Build with **Orbit → Build Windows preview**. Use **Routines → New**, type a name and a step, save, quit and relaunch. Make sure a custom cover survives. Test the keyboard page separately from direct typing.
-2. Start both timers. Change routines and use the step number to get back. Check pause, sound, dismissal and focus. A clock's manual duration should return after a timed step releases it.
-3. Move a panel, change its depth and pin it. Reset the layout, return it to the saved location, restart and release it. Drag a simulated card near the dock. Verify that gathering the panels keeps existing pins.
-4. See the [PICO hardware checklist](PICO.md) before treating desktop results as XR validation.
-5. The separate Developer scene has its own smoke test for unsaved text. Demo chat and a fake HTTP handler are covered. A live Ollama server was not tested.
+1. Build with **Orbit → Build Windows preview**. Create a list with five items, check a row and edit it. Add a note, reposition it and start a timer. Quit and reopen. Check all three positions, the checked row and the remaining time. Try the in-app keyboard separately from physical typing.
+2. Open **Home** with three visible panels. Put one away, create another of the same kind and retrieve the original after freeing a spot. Confirm deletion only for disposable test data.
+3. Switch to **Routines**. Create a custom routine with **Routines → New**, save, quit and relaunch. Check that the custom cover survives. Start both clocks, switch routines and use the step number to get back. Confirm the manual duration returns after releasing the step timer.
+4. Move a panel, change depth and pin it. Gather the panels, return it to its saved location and release it. Drag a simulated card near the dock. A board pin and a routine pin should never overwrite each other.
+5. Follow the [PICO hardware checklist](PICO.md) before treating desktop results as XR validation.
+6. The separate Developer scene has its own smoke test for unsaved text. Demo chat and a fake HTTP handler are covered. A live Ollama server was not tested.
