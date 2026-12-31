@@ -4,6 +4,8 @@ Si tienes el ZIP, extrae la carpeta completa y abre **OrbitWorkspace.exe**. En U
 
 ![Pantalla de creación de Orbit en español](Orbit-Inicio.png)
 
+Orbit guarda una segunda copia local del tablero y de las rutinas. Si se daña una de las dos, usa la otra al abrirse. Ambas se actualizan cuando borras algo. Si desinstalas la aplicación o borras sus datos puedes perder las dos copias.
+
 ## Prueba los tres paneles
 
 1. **Lista.** Escribe «Pan», pulsa **Otro**, escribe «Tomates» y pulsa **Listo**. Toca una fila para marcarla y el lápiz para corregirla o quitarla. En **… → Cambiar nombre** puedes llamar a la lista «La compra». Si prefieres empezar sin escribir, pulsa **Lista → Plantillas**. Puedes elegir «La compra», «Antes de salir» o «Para el viaje». Al terminar, **Repetir lista** desmarca las casillas y mantiene tus cambios y la ubicación.

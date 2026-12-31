@@ -29,6 +29,9 @@ namespace Orbit.Tests
             originals.Clear();
             Backup("Orbit.Routines.v1");
             Backup(SaveKey);
+            Backup(SaveKey + ".mirror");
+            Backup(SaveKey + ".unreadable");
+            Backup("Orbit.Board.v1.mirror");
             Backup("Orbit.Board.v1");
             Backup("Orbit.Board.v1.unreadable");
             for (int i = -1; i <= 1; ++i)
@@ -36,6 +39,7 @@ namespace Orbit.Tests
                 Backup("Orbit.Daily.v1." + i);
                 Backup("Orbit.Quick.v1." + i);
                 Backup("Orbit.BoardPlace.v1.desktop." + (i + 1));
+                Backup("Orbit.BoardPlace.v1.desktop." + (i + 1) + ".unreadable");
                 Backup("Orbit.BoardPlace.v1.desktop." + (i + 1) + ".size");
                 Backup("Orbit.Panel.v1." + i);
                 Backup("Orbit.Place.v1.desktop." + (i + 1));
@@ -47,6 +51,9 @@ namespace Orbit.Tests
         public void RestoreLocalState()
         {
             PlayerPrefs.DeleteKey(SaveKey);
+            PlayerPrefs.DeleteKey(SaveKey + ".mirror");
+            PlayerPrefs.DeleteKey(SaveKey + ".unreadable");
+            PlayerPrefs.DeleteKey("Orbit.Board.v1.mirror");
             PlayerPrefs.DeleteKey("Orbit.Board.v1");
             PlayerPrefs.DeleteKey("Orbit.Board.v1.unreadable");
             PlayerPrefs.DeleteKey("Orbit.Routines.v1");
@@ -55,6 +62,7 @@ namespace Orbit.Tests
                 PlayerPrefs.DeleteKey("Orbit.Daily.v1." + i);
                 PlayerPrefs.DeleteKey("Orbit.Quick.v1." + i);
                 PlayerPrefs.DeleteKey("Orbit.BoardPlace.v1.desktop." + (i + 1));
+                PlayerPrefs.DeleteKey("Orbit.BoardPlace.v1.desktop." + (i + 1) + ".unreadable");
                 PlayerPrefs.DeleteKey("Orbit.BoardPlace.v1.desktop." + (i + 1) + ".size");
                 PlayerPrefs.DeleteKey("Orbit.Panel.v1." + i);
                 PlayerPrefs.DeleteKey("Orbit.Place.v1.desktop." + (i + 1));

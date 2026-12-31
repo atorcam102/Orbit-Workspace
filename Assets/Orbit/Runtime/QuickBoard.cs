@@ -57,31 +57,15 @@ namespace Orbit.Runtime
             for (int i = 0; i < BoardState.Slots; i++) Panels[i].SetDesktop(session.Camera);
         }
 
-        private BoardState Restore()
-        {
-            var json = PlayerPrefs.GetString(Key, "");
-            if (json.Length == 0) return new BoardState();
-            try
-            {
-                var loaded = JsonUtility.FromJson<BoardState>(json);
-                if (loaded != null && loaded.Valid) return loaded;
-            }
-            catch (ArgumentException) { }
-            PlayerPrefs.SetString(Key + ".unreadable", json);
-            Debug.LogWarning("Cannot read the saved board. Preserved a local copy and opened an empty board.");
-            return new BoardState();
-        }
+        private static BoardState Restore() =>
+            LocalSnapshot.Read<BoardState>(Key, value => value.Valid) ?? new BoardState();
 
-        private void Save()
-        {
-            PlayerPrefs.SetString(Key, JsonUtility.ToJson(state));
-            PlayerPrefs.Save();
-        }
+        private void Save() => LocalSnapshot.Write(Key, state);
 
-        private void InstallPlacement(int i)
+        private void InstallPlacement(int i, bool newSlot = false)
         {
             placements[i] = new PanelPlacement(Panels[i], i, session.Room, session.Camera.transform, T,
-                () => Focus(-1), true);
+                () => Focus(-1), true, newSlot);
         }
 
         public void SetActive(bool active)
@@ -102,7 +86,7 @@ namespace Orbit.Runtime
         {
             if (!state.Show(card)) return;
             int i = card.slot;
-            InstallPlacement(i);
+            InstallPlacement(i, true);
             if (!Panels[i].IsPinned)
             {
                 placements[i].ResetSlot();

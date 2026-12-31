@@ -38,7 +38,7 @@ The optional [printable cards](Docs/Orbit-Cards.pdf) ([Spanish sheet](Docs/Orbit
 - **Routines** opens the earlier guided workspace with two independent timers. Try **Iced tea**, **Pack a bag** or **Tidy up**. From the guide, use **Routines → New** or **Steps → Copy** for up to 12 personal routines of 1–8 steps. An automatic cover uses the title. Six illustrations are optional. The back arrow on the guide returns to your panels.
 - **Settings** controls sound and three backgrounds. **ES / EN** changes the controls and built-in content. Your own text stays as written.
 - Board timers run for 1 second to 99 minutes 59 seconds using UTC deadlines. Routine timers use whole minutes. They catch up on reopening. A brief visual alert identifies the timer even when muted, without closing an open draft. Alerts only work inside Orbit. Changing the system clock can affect timing.
-- The board and routines have separate saved content and layouts. Preferences are shared. Data stays in Unity PlayerPrefs on each installation. The Editor, Windows player and headset use separate storage. Avoid putting secrets in local notes.
+- The board and routines have separate saved content and layouts. Preferences are shared. Each save writes a second copy of the current board and routines in Unity PlayerPrefs. Orbit can repair a damaged entry while the other copy remains readable. Both copies live in the same local store and reflect deletions. The Editor, Windows player and headset use separate storage. Avoid putting secrets in local notes.
 - The [earlier developer scene](Assets/Orbit/Scenes/Developer.unity) is available separately in the Editor. Its scratchpad, simulated terminal, demo chat and optional Ollama client are excluded from the main scene.
 
 ## Project map

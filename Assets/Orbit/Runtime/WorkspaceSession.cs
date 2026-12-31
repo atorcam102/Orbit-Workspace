@@ -33,32 +33,32 @@ namespace Orbit.Runtime
 
         private static RoutineState Restore()
         {
-            bool migrate = !PlayerPrefs.HasKey(Key);
-            string data = PlayerPrefs.GetString(migrate ? OldKey : Key, "");
+            if (LocalSnapshot.Exists(Key))
+                return LocalSnapshot.Read<RoutineState>(Key, value => value.Valid) ?? NewState();
+            string data = PlayerPrefs.GetString(OldKey, "");
             if (data.Length > 0)
             {
                 try
                 {
                     var value = JsonUtility.FromJson<RoutineState>(data);
-                    if (value != null && (migrate ? value.UpgradeFromV1() : value.Valid))
+                    if (value != null && value.UpgradeFromV1())
                     {
-                        if (migrate) Store(value);
+                        Store(value);
                         return value;
                     }
                 }
                 catch (ArgumentException) { }
                 Debug.LogWarning("Cannot read the saved routine state. Opening the starter routines.");
             }
-            return new RoutineState { spanish = Application.systemLanguage == SystemLanguage.Spanish };
+            return NewState();
         }
+
+        private static RoutineState NewState() =>
+            new RoutineState { spanish = Application.systemLanguage == SystemLanguage.Spanish };
 
         public void Save() => Store(State);
 
-        private static void Store(RoutineState state)
-        {
-            PlayerPrefs.SetString(Key, JsonUtility.ToJson(state));
-            PlayerPrefs.Save();
-        }
+        private static void Store(RoutineState state) => LocalSnapshot.Write(Key, state);
 
         public void AddSettings(VisualElement body, Action redraw)
         {

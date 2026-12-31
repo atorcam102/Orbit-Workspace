@@ -53,7 +53,7 @@ namespace Orbit.Runtime
         internal string Code => index == 0 ? "A" : index == 1 ? "O" : "B";
 
         public PanelPlacement(SpatialPanel panel, int index, IRoomTracking room, Transform eye,
-            Func<string, string, string> translate, Action leaveFocus, bool quick = false)
+            Func<string, string, string> translate, Action leaveFocus, bool quick = false, bool newSlot = false)
         {
             this.panel = panel;
             this.index = index;
@@ -67,6 +67,14 @@ namespace Orbit.Runtime
                 panel.HandCanMove = () => !busy && (record == null ||
                     (record.automatic && !UsesCard && located && !panel.IsGathered));
                 panel.HandDrop = RememberDrop;
+            }
+            // A new card must never inherit an orphaned room pin. This can
+            // happen if both copies of the board were damaged but pins survived.
+            if (newSlot)
+            {
+                if (PlayerPrefs.HasKey(key))
+                    PlayerPrefs.SetString(key + ".unreadable", PlayerPrefs.GetString(key));
+                return;
             }
             panel.SetCompact(PlayerPrefs.GetString(key + ".size") == "small");
             if (!PlayerPrefs.HasKey(key)) return;

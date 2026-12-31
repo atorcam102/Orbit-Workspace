@@ -98,6 +98,61 @@ namespace Orbit.Tests
         }
 
         [UnityTest]
+        public IEnumerator ASecondLocalCopyRestoresLatestEditsAndNeverResurrectsDeletions()
+        {
+            const string board = "Orbit.Board.v1";
+            yield return OpenBoard();
+            yield return Tap("board-language", "Launcher");
+            string language = PlayerPrefs.GetString(SaveKey);
+            Assert.IsNotEmpty(language);
+            yield return Tap("new-note", "Launcher");
+            yield return Write("Old text");
+            yield return Tap("edit-note", "Panel 1");
+            yield return Write("Latest text");
+            string latest = PlayerPrefs.GetString(board);
+            Assert.AreEqual(latest, PlayerPrefs.GetString(board + ".mirror"));
+            PlayerPrefs.SetString(board, "{bad");
+            PlayerPrefs.DeleteKey(SaveKey);
+            yield return OpenBoard();
+            Assert.AreEqual(language, PlayerPrefs.GetString(SaveKey));
+            Assert.AreEqual(latest, PlayerPrefs.GetString(board));
+            StringAssert.Contains("Latest text", latest);
+            StringAssert.DoesNotContain("Old text", latest);
+            yield return Tap("actions", "Panel 1");
+            yield return Tap("delete-panel", "Launcher");
+            yield return Tap("confirm-delete", "Launcher");
+            StringAssert.DoesNotContain("Latest text", PlayerPrefs.GetString(board + ".mirror"));
+            PlayerPrefs.SetString(board, "{bad");
+            yield return OpenBoard();
+            Assert.IsNotNull(PanelRoot("Launcher").Q<Button>("new-note"));
+            StringAssert.DoesNotContain("Latest text", PlayerPrefs.GetString(board));
+        }
+
+        [UnityTest]
+        public IEnumerator CorruptBoardCannotLendAnOrphanedPinToANewNote()
+        {
+            const string key = "Orbit.Board.v1";
+            const string place = "Orbit.BoardPlace.v1.desktop.1";
+            yield return OpenBoard();
+            yield return Tap("new-note", "Launcher");
+            yield return Write("Old card");
+            yield return Tap("placement", "Panel 1");
+            yield return Tap("pin-here", "Panel 1");
+            var record = PlayerPrefs.GetString(place);
+            Assert.IsNotEmpty(record);
+            PlayerPrefs.SetString(key, "corrupt");
+            PlayerPrefs.SetString(key + ".mirror", "{bad");
+            yield return OpenBoard();
+            Assert.AreEqual("corrupt", PlayerPrefs.GetString(key + ".unreadable"));
+            yield return Tap("new-note", "Launcher");
+            yield return Write("New card");
+            Assert.IsFalse(PlayerPrefs.HasKey(place));
+            Assert.AreEqual(record, PlayerPrefs.GetString(place + ".unreadable"));
+            yield return Tap("actions", "Panel 1");
+            Assert.IsNotNull(PanelRoot("Launcher").Q<Button>("put-away"));
+        }
+
+        [UnityTest]
         public IEnumerator QuickPlacementsSurviveGatherAndNeverOverwriteRoutines()
         {
             const string quick = "Orbit.BoardPlace.v1.desktop.1", daily = "Orbit.Place.v1.desktop.1";
