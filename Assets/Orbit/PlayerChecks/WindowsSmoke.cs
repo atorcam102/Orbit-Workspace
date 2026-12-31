@@ -198,6 +198,7 @@ namespace Orbit.PlayerChecks
             yield return Click("cover");
             yield return Click("cover-5");
             Check(center.Q<Button>("cover") != null, "Cover picker did not return to the editor.");
+            PlacementRecovery.Check(Doc("Orbit").panelSettings);
             Debug.Log($"Orbit Windows PASS {Screen.width}x{Screen.height}");
             Application.Quit(0);
         }

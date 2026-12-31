@@ -28,7 +28,7 @@ namespace Orbit.Runtime
         private XRImageTrackingSubsystem tracker;
         private bool requesting, cardError, permissionChecked;
         private bool granted;
-        private bool disposed;
+        private bool disposed, anchorWarning;
 
         public PicoRoomTracking(Camera camera) => this.camera = camera;
         private bool Tracked => head != null && head.Tracked;
@@ -104,6 +104,18 @@ namespace Orbit.Runtime
         public bool TryLocate(Guid id, out Pose pose)
         {
             pose = Pose.identity;
+            try { return TryLocateTracked(id, out pose); }
+            catch (Exception)
+            {
+                if (!anchorWarning) Debug.LogWarning("Local anchor tracking is unavailable. The saved link is unchanged.");
+                anchorWarning = true;
+                return false;
+            }
+        }
+
+        private bool TryLocateTracked(Guid id, out Pose pose)
+        {
+            pose = Pose.identity;
             if (disposed || !AnchorReady) return false;
             if (!handles.TryGetValue(id, out var handle))
             {
@@ -118,6 +130,7 @@ namespace Orbit.Runtime
             if (result == PxrResult.ERROR_HANDLE_INVALID) handles.Remove(id);
             if (result != PxrResult.SUCCESS) return false;
             pose = new Pose(point, rotation).GetTransformedBy(head.Origin);
+            anchorWarning = false;
             return RoomSpace.Valid(pose);
         }
 
@@ -133,7 +146,16 @@ namespace Orbit.Runtime
             return true;
         }
 
-        public bool CardsAvailable => tracker != null && tracker.running && !cardError;
+        public CardTracking Cards
+        {
+            get
+            {
+                if (cardError) return CardTracking.Unavailable;
+                if (!Tracked || requesting || !permissionChecked) return CardTracking.Starting;
+                if (!granted) return CardTracking.PermissionNeeded;
+                return tracker != null && tracker.running ? CardTracking.Ready : CardTracking.Starting;
+            }
+        }
 
         public void RequestCards()
         {
@@ -146,7 +168,15 @@ namespace Orbit.Runtime
                 permissionChecked = true;
                 granted = allowed;
             }
-            PXR_PermissionRequest.RequestUserPermissionMR(_ => Answer(false), _ => Answer(true), _ => Answer(false));
+            try
+            {
+                PXR_PermissionRequest.RequestUserPermissionMR(_ => Answer(false), _ => Answer(true), _ => Answer(false));
+            }
+            catch (Exception)
+            {
+                requesting = false;
+                cardError = true;
+            }
         }
 
         public void Tick(bool needsCards)
@@ -154,25 +184,25 @@ namespace Orbit.Runtime
             if (head == null) head = camera.GetComponentInParent<PicoHandInput>();
             if (!needsCards || !Tracked)
             {
-                if (tracker != null && tracker.running) StopTracking();
+                if (tracker != null) StopTracking();
                 permissionChecked = false;
                 return;
             }
             if (requesting || cardError) return;
-            if (!permissionChecked)
-            {
-                // A restart never raises an unexpected Android permission prompt.
-                granted = Permission.HasUserAuthorizedPermission(SpatialPermission);
-                permissionChecked = true;
-            }
-            if (!granted) return;
             try
             {
-                if (!CardsAvailable)
+                if (!permissionChecked)
+                {
+                    // A restart never raises an unexpected Android permission prompt.
+                    granted = Permission.HasUserAuthorizedPermission(SpatialPermission);
+                    permissionChecked = true;
+                }
+                if (!granted) return;
+                if (Cards != CardTracking.Ready)
                 {
                     var loader = XRGeneralSettings.Instance?.Manager?.activeLoader;
                     tracker = loader?.GetLoadedSubsystem<XRImageTrackingSubsystem>();
-                    if (tracker == null) return;
+                    if (tracker == null) throw new InvalidOperationException();
                     library = Resources.Load<XRReferenceImageLibrary>("OrbitCards");
                     if (library == null || library.count != 3) throw new InvalidOperationException();
                     PXR_SpatialImageTracking.SetTrackingMode(PXR_ImageTrackingMode.Tracking);
@@ -199,7 +229,7 @@ namespace Orbit.Runtime
         public bool TryFindCard(int index, out Vector3 point)
         {
             point = default;
-            if (!Tracked || !CardsAvailable || library == null) return false;
+            if (Cards != CardTracking.Ready || library == null) return false;
             Guid expected = library[index].guid;
             foreach (var image in images.Values)
             {
@@ -214,8 +244,13 @@ namespace Orbit.Runtime
         private void StopTracking()
         {
             images.Clear();
-            if (tracker != null && tracker.running) tracker.Stop();
+            var current = tracker;
             tracker = null;
+            try
+            {
+                if (current != null && current.running) current.Stop();
+            }
+            catch (Exception) { Debug.LogWarning("PICO image tracking stopped during a session change."); }
         }
 
         public void Dispose()

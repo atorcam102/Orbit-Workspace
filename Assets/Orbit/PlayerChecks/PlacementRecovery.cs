@@ -1,0 +1,121 @@
+#if ORBIT_VERIFY_WINDOWS && UNITY_STANDALONE_WIN && !UNITY_EDITOR
+using System;
+using System.Threading.Tasks;
+using Orbit.Runtime;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Orbit.PlayerChecks
+{
+    // Test the placement UI against deterministic device responses without a PICO runtime.
+    internal static class PlacementRecovery
+    {
+        private sealed class Room : IRoomTracking
+        {
+            public Guid saved;
+            public bool visible;
+            public Vector3 point;
+            public int requests;
+            public CardTracking Cards { get; set; }
+            public Task<Guid> SaveAsync(Pose pose) => Task.FromResult(saved);
+            public Task<bool> ForgetAsync(Guid id) => Task.FromResult(false);
+            public bool TryLocate(Guid id, out Pose pose)
+            {
+                pose = new Pose(point, Quaternion.identity);
+                return id == saved && visible;
+            }
+            public void RequestCards() => requests++;
+            public bool TryFindCard(int index, out Vector3 position)
+            {
+                position = point;
+                return index == 1 && Cards == CardTracking.Ready && visible;
+            }
+            public void Tick(bool needsCards) { }
+            public void Dispose() { }
+        }
+
+        public static void Check(PanelSettings settings)
+        {
+            const string key = "Orbit.Place.v1.pico.1";
+            PlayerPrefs.DeleteKey(key);
+            var room = new Room();
+            var root = new GameObject("Test room");
+            var panel = new SpatialPanel(root.transform, settings, Resources.Load<StyleSheet>("Orbit"),
+                "Test guide", "O", "", 0, "Daily");
+            var placement = new PanelPlacement(panel, 1, room, Camera.main.transform, (en, es) => en, () => { });
+            placement.InstallPin();
+            void Expect(bool ok, string action)
+            {
+                if (!ok) throw new InvalidOperationException("Placement recovery failed at " + action);
+            }
+            void Press(string id)
+            {
+                var button = panel.Surface.GetComponent<UIDocument>().rootVisualElement.Q<Button>(id);
+                Expect(button != null, id);
+                using (var submit = NavigationSubmitEvent.GetPooled())
+                {
+                    submit.target = button;
+                    button.SendEvent(submit);
+                }
+            }
+
+            try
+            {
+                Press("placement");
+                Press("pin-here");
+                Expect(!panel.IsPinned && !PlayerPrefs.HasKey(key), "failed save");
+                Press("link-card");
+                room.Cards = CardTracking.PermissionNeeded;
+                placement.Tick();
+                var description = panel.Surface.GetComponent<UIDocument>().rootVisualElement
+                    .Q<Label>(className: "place-description");
+                Expect(description.text.Contains("spatial data"), "permission guidance");
+                Press("retry-card");
+                room.Cards = CardTracking.Unavailable;
+                placement.Tick();
+                Press("retry-card");
+                Expect(room.requests == 3, "permission retries");
+                room.Cards = CardTracking.Ready;
+                room.point = new Vector3(.3f, .8f, 1.2f);
+                room.visible = true;
+                placement.Tick();
+                Expect(!panel.HasOptions && panel.IsPinned && panel.Surface.position.y > room.point.y,
+                    "first detection");
+                var tracked = panel.Surface.position;
+                room.visible = false;
+                room.point += Vector3.right;
+                placement.Tick();
+                Expect(panel.Surface.position == tracked, "lost card");
+                room.visible = true;
+                placement.Tick();
+                Expect(panel.Surface.position == tracked + Vector3.right, "reacquired card");
+                Press("placement");
+                Press("unpin");
+                Expect(panel.CanMove && !PlayerPrefs.HasKey(key), "release card");
+
+                room.saved = Guid.NewGuid();
+                Press("placement");
+                Press("pin-here");
+                Expect(panel.IsPinned && PlayerPrefs.HasKey(key), "saved anchor");
+                placement.Tick();
+                Expect(panel.Surface.position == room.point, "anchor resolution");
+                panel.Reset();
+                Expect(panel.IsGathered && PlayerPrefs.HasKey(key), "gather");
+                Press("placement");
+                Press("unpin");
+                Expect(panel.IsPinned && PlayerPrefs.HasKey(key), "preserve after device error");
+                Press("forget-link");
+                Expect(panel.CanMove && !PlayerPrefs.HasKey(key), "forget local link");
+                Debug.Log("Orbit simulated device recovery PASS");
+            }
+            finally
+            {
+                placement.Dispose();
+                room.Dispose();
+                UnityEngine.Object.Destroy(root);
+                PlayerPrefs.DeleteKey(key);
+            }
+        }
+    }
+}
+#endif

@@ -5,6 +5,8 @@ using UnityEngine.UIElements;
 
 namespace Orbit.Runtime
 {
+    internal enum CardTracking { Starting, PermissionNeeded, Unavailable, Ready }
+
     // Null on desktop. The preview never treats a window position as a physical anchor.
     internal interface IRoomTracking : IDisposable
     {
@@ -13,7 +15,7 @@ namespace Orbit.Runtime
         Task<bool> ForgetAsync(Guid id);
         bool TryLocate(Guid id, out Pose pose);
         void RequestCards();
-        bool CardsAvailable { get; }
+        CardTracking Cards { get; }
         bool TryFindCard(int index, out Vector3 point);
     }
 
@@ -39,6 +41,8 @@ namespace Orbit.Runtime
         private PreviewCard preview;
         private Guid anchor;
         private bool located, busy, disposed;
+        private bool linking;
+        private CardTracking lastStatus;
         private string error;
         private float retryAt;
         private bool Device => room != null;
@@ -133,9 +137,13 @@ namespace Orbit.Runtime
             }
             if (!UsesCard && Time.unscaledTime < retryAt) return;
             bool found;
+            bool statusChanged = false;
             Pose at = panel.RestingPose;
             if (UsesCard)
             {
+                var status = room.Cards;
+                statusChanged = status != lastStatus;
+                lastStatus = status;
                 found = room.TryFindCard(index, out var point);
                 if (found)
                 {
@@ -150,10 +158,15 @@ namespace Orbit.Runtime
                 retryAt = Time.unscaledTime + (found ? .12f : .45f);
             }
             if (found) panel.SetPlacement(at);
-            if (located == found) return;
+            if (located == found && !statusChanged) return;
             located = found;
             RefreshPin();
-            if (panel.HasOptions) Menu();
+            if (found && linking)
+            {
+                linking = false;
+                panel.CloseOptions();
+            }
+            else if (panel.HasOptions) Menu();
         }
 
         private async void PinHere()
@@ -188,11 +201,19 @@ namespace Orbit.Runtime
         private void Link()
         {
             if (busy || record != null) return;
-            if (Device) room.RequestCards();
+            error = null;
             Attach(new Record { card = true, preview = Device ? Vector3.zero : panel.RestingPose.position });
             Persist();
-            panel.CloseOptions();
             leaveFocus();
+            if (Device) StartTracking();
+            else panel.CloseOptions();
+        }
+
+        private void StartTracking()
+        {
+            linking = true;
+            room.RequestCards();
+            Menu();
         }
 
         private async void Unpin()
@@ -205,22 +226,29 @@ namespace Orbit.Runtime
             {
                 if (Device && !UsesCard && !await room.ForgetAsync(anchor))
                     throw new InvalidOperationException();
-                record = null;
-                Persist();
-                if (disposed) return;
-                preview?.Dispose();
-                preview = null;
-                anchor = Guid.Empty;
-                leaveFocus();
-                panel.ReleasePlacement();
-                panel.CloseOptions();
+                ForgetLink();
             }
             catch (Exception)
             {
-                error = t("Could not remove the anchor. Return to its room and retry.",
-                    "No se pudo soltar. Vuelve al lugar guardado e inténtalo de nuevo.");
+                error = t("Retry in the original room. Forgetting the link frees this panel but leaves the PICO anchor.",
+                    "Reintenta en la sala original. Olvidar el vínculo libera el panel y conserva el anclaje en PICO.");
             }
             finally { EndOperation(); }
+        }
+
+        private void ForgetLink()
+        {
+            record = null;
+            linking = located = false;
+            Persist();
+            if (disposed) return;
+            preview?.Dispose();
+            preview = null;
+            anchor = Guid.Empty;
+            leaveFocus();
+            panel.ReleasePlacement();
+            panel.CloseOptions();
+            RefreshPin();
         }
 
         private void EndOperation()
@@ -248,6 +276,17 @@ namespace Orbit.Runtime
                     : t("Looking for the saved place. Move near it.", "Buscando el lugar guardado. Acércate a él.");
             if (!Device) return t("Simulation. Drag card ", "Simulación. Arrastra la tarjeta ") + Code +
                 t(" below this panel.", " situada debajo de este panel.");
+            switch (room.Cards)
+            {
+                case CardTracking.PermissionNeeded:
+                    return t("To follow a card, allow spatial data in PICO settings and retry.",
+                        "Para seguir la tarjeta, permite el acceso a datos espaciales en PICO y reintenta.");
+                case CardTracking.Unavailable:
+                    return t("Card tracking is unavailable. Retry or release the panel to move it by hand.",
+                        "No hay seguimiento de tarjetas. Reintenta o suelta el panel para moverlo a mano.");
+                case CardTracking.Starting:
+                    return t("Waiting for headset tracking and permission…", "Esperando seguimiento y permiso de las gafas…");
+            }
             return (located ? t("Following printed card ", "Siguiendo la tarjeta impresa ")
                 : t("Show the headset printed card ", "Muestra a las gafas la tarjeta impresa ")) + Code + ".";
         }
@@ -272,7 +311,9 @@ namespace Orbit.Runtime
                     : t("Simulate card ", "Simular tarjeta ")) + Code, Link);
                 return;
             }
-            if (panel.IsGathered)
+            if (Device && !UsesCard && error != null)
+                new Control(root, "forget-link", Mark.Close, t("Forget link only", "Olvidar vínculo"), ForgetLink);
+            else if (panel.IsGathered)
                 new Control(root, "place-return", Mark.Pin, t("Return to place", "Volver al sitio"), () =>
                 {
                     leaveFocus();
@@ -280,9 +321,9 @@ namespace Orbit.Runtime
                     panel.CloseOptions();
                     RefreshPin();
                 }, "accent");
-            else if (UsesCard && Device && !room.CardsAvailable)
-                new Control(root, "retry-card", Mark.Card, t("Enable tracking", "Activar seguimiento"),
-                    () => { room.RequestCards(); panel.CloseOptions(); });
+            else if (UsesCard && Device &&
+                (room.Cards == CardTracking.Unavailable || room.Cards == CardTracking.PermissionNeeded))
+                new Control(root, "retry-card", Mark.Card, t("Retry tracking", "Reintentar"), StartTracking);
             new Control(root, "unpin", Mark.Close, t("Release panel", "Soltar panel"), Unpin);
         }
 
