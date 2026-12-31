@@ -243,6 +243,62 @@ internal static class CoreTests
         Check(!s.Valid, "Reject damaged timer settings");
     }
 
+    private static void EverydayBoard()
+    {
+        var board = new BoardState();
+        var note = new QuickCard();
+        Check(board.Valid && board.FreeSlot == 1 && board.At(-1) == null, "A fresh board starts in the center");
+        Check(!board.Show(note) && !note.SetText("  \t") && !note.SetText(new string('x', 141)), "Reject empty and oversized notes");
+        Check(note.SetText("  Llaves\r\ny móvil  ") && note.text == "Llaves y móvil" && board.Show(note) &&
+            board.At(1) == note && !board.Show(note), "Save a note once with normalized whitespace");
+        Check(!note.SetItem(0, "Test"), "A note cannot acquire checklist rows");
+
+        var list = new QuickCard {kind = CardKind.List};
+        Check(list.SetItem(0, "Pan") && list.SetItem(1, "Té") && board.Show(list) && list.slot == 0,
+            "The second creation goes on the left");
+        list.items[1].done = true;
+        Check(list.SetItem(1, "Té verde") && list.Completed == 1 && list.items[1].done &&
+            !list.SetItem(1, "") && list.items[1].text == "Té verde", "Editing a row retains its check mark");
+        Check(!list.SetItem(4, "Hueco") && !list.SetItem(-1, "Incorrecto") &&
+            !list.SetItem(2, new string('i', QuickCard.ItemLength + 1)), "Reject invalid row indices and lengths");
+        for (int i = 2; i < QuickCard.ItemLimit; i++) list.SetItem(i, "Entry " + i);
+        Check(!list.SetItem(QuickCard.ItemLimit, "Extra") && list.SetItem(0, "Pan integral"),
+            "A full list remains editable");
+
+        var timer = new QuickCard {kind = CardKind.Timer};
+        Check(timer.SetText("Horno") && board.Show(timer) && board.Valid && board.FreeSlot == -1 &&
+            timer.slot == 2, "All three kinds can be placed together");
+        var extra = new QuickCard {kind = CardKind.Note, text = "Agua"};
+        Check(!board.Show(extra) && board.cards.Count == 3 && extra.slot == -1, "A fourth panel never replaces a visible one");
+        timer.clock.Toggle(1000);
+        Check(!board.Store(timer) && timer.clock.Seconds(1060) == 240, "An active countdown cannot be put away");
+        timer.clock.Toggle(1060);
+        Check(board.Store(timer) && !board.Store(timer) && board.Show(extra) && extra.slot == 2 && board.Valid,
+            "Put away a paused timer and reuse its free slot for another note");
+        Check(board.Store(note) && board.Show(timer) && timer.slot == 1 && timer.clock.paused &&
+            timer.clock.Seconds(9000) == 240 && board.cards.Count == 4, "Retrieve a paused clock in another spot");
+        timer.clock.Toggle(9000);
+        Check(timer.clock.Seconds(9240) == 0 && !board.Store(timer), "Keep a finished alert visible until dismissed");
+        timer.clock.Toggle(9240);
+        Check(board.Store(timer) && board.Valid && board.cards[0] == timer, "Most recently put away comes first");
+
+        list.slot = extra.slot;
+        Check(!board.Valid, "Detect overlapping saved slots");
+        list.slot = 0;
+        list.items[0].text = null;
+        Check(!board.Valid && list.SetItem(0, "Limón") && board.Valid, "Detect a damaged checklist");
+        var singles = new BoardState();
+        for (int i = 0; i < BoardState.Capacity; i++)
+        {
+            var next = new QuickCard { text = "Note " + i };
+            singles.Show(next);
+            singles.Store(next);
+        }
+        Check(!singles.Show(new QuickCard { text = "Extra" }) && singles.Show(singles.cards[0]) &&
+            singles.Show(singles.cards[1]) && singles.Show(singles.cards[2]) && singles.Valid,
+            "A full collection still allows three notes of the same kind");
+    }
+
     public static int Main()
     {
         string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString())).FullName;
@@ -254,6 +310,7 @@ internal static class CoreTests
             Routines();
             EverydayTasks();
             ClockLinks();
+            EverydayBoard();
             Transport().GetAwaiter().GetResult();
             Console.WriteLine($"{passed} checks passed");
             return 0;
