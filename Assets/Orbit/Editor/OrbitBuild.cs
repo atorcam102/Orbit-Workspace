@@ -14,15 +14,29 @@ namespace Orbit.Editor
         private const string Apk = "Builds/Android/OrbitWorkspace.apk";
 
         [MenuItem("Orbit/Build Windows preview")]
-        public static void Windows()
+        public static void Windows() => BuildWindows("Builds/Windows/OrbitWorkspace.exe");
+
+        // Use an independent PlayerPrefs store. Only this test build contains the virtual mouse.
+        public static void VerifyWindows()
         {
-            const string output = "Builds/Windows/OrbitWorkspace.exe";
+            string product = PlayerSettings.productName;
+            try
+            {
+                PlayerSettings.productName = "Orbit Desktop Verification";
+                BuildWindows("Builds/Check/OrbitCheck.exe", "ORBIT_VERIFY_WINDOWS");
+            }
+            finally { PlayerSettings.productName = product; }
+        }
+
+        private static void BuildWindows(string output, params string[] symbols)
+        {
             Directory.CreateDirectory(Path.GetDirectoryName(output));
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[] { Scene },
                 locationPathName = output,
                 target = BuildTarget.StandaloneWindows64,
+                extraScriptingDefines = symbols,
                 options = BuildOptions.None
             });
             if (report.summary.result != BuildResult.Succeeded || !File.Exists(output))
