@@ -176,7 +176,7 @@ namespace Orbit.Runtime
             foreach (var panel in panels)
             {
                 panel.SetVisible(true);
-                panel.Reset();
+                panel.Reset(session?.Room != null ? view.transform : null);
             }
             routines?.LayoutChanged();
             PlayerPrefs.Save();

@@ -101,7 +101,9 @@ namespace Orbit.Runtime
                 placements[i].ResetSlot();
                 var view = PanelSpacing.View(session.Camera.transform);
                 var occupied = Array.ConvertAll(placements, p => p != null);
-                Panels[i].PlaceNew(PanelSpacing.Choose(i - 1, view, Panels, occupied), view);
+                var location = PanelSpacing.Choose(i - 1, view, Panels, occupied, out bool compact);
+                if (compact) placements[i].SetSize(true);
+                Panels[i].PlaceNew(location, view);
             }
             Save();
             RefreshSlots();
@@ -177,12 +179,13 @@ namespace Orbit.Runtime
 
         public void Gather()
         {
-            for (int i = 0; i < BoardState.Slots; i++) Panels[i].Reset();
+            var eye = Device ? session.Camera.transform : null;
+            for (int i = 0; i < BoardState.Slots; i++) Panels[i].Reset(eye);
             PlayerPrefs.Save();
             if (modal)
             {
                 // A double pinch can bring a draft back into view without discarding it.
-                launcher.Reset();
+                launcher.Reset(eye);
                 if (launcher.Body.name != "board-settings") return;
             }
             focused = -1;

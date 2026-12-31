@@ -35,48 +35,64 @@ namespace Orbit.Runtime
             return min.x > max.x ? default : Rect.MinMaxRect(min.x, min.y, max.x, max.y);
         }
 
-        internal static Pose Choose(int side, Pose view, SpatialPanel[] panels, bool[] occupied)
+        internal static Pose Choose(int side, Pose view, SpatialPanel[] panels, bool[] occupied, out bool compact)
         {
             var bounds = new List<Rect>(2);
             for (int i = 0; i < occupied.Length; ++i)
             {
                 if (!occupied[i] || i == side + 1) continue;
-                var projected = Project(RoomSpace.ToTracking(panels[i].RestingPose, view), panels[i].HalfSize);
+                var projected = Project(RoomSpace.ToTracking(panels[i].LayoutPose, view), panels[i].HalfSize);
                 if (projected.width > 0) bounds.Add(projected);
             }
 
+            var panel = panels[side + 1];
             var best = Lane(side);
-            var half = panels[side + 1].HalfSize;
+            bool bestSmall = false;
             float cost = float.PositiveInfinity;
-            bool Try(Pose at)
+            bool Try(Pose at, bool small)
             {
-                var target = Project(at, half);
+                var half = panel.HalfSize * (small ? SpatialPanel.CompactScale : 1f);
+                // Score the actual fitted surface, including desktop edge clamping.
+                var fitted = panel.FitLayout(at.GetTransformedBy(view), half);
+                var target = Project(RoomSpace.ToTracking(fitted, view), half);
+                if (target.width <= 0 || target.height <= 0 || target.xMin < -.78f || target.xMax > .78f)
+                    return false;
                 float area = 0;
                 foreach (var other in bounds)
                 {
-                    const float gap = .015f;
+                    const float gap = .03f;
                     float w = Mathf.Min(other.xMax, target.xMax) - Mathf.Max(other.xMin, target.xMin) + gap;
                     float h = Mathf.Min(other.yMax, target.yMax) - Mathf.Max(other.yMin, target.yMin) + gap;
                     if (w > 0 && h > 0) area += w * h;
                 }
                 float score = area / (target.width * target.height);
-                if (score < cost) { cost = score; best = at; }
+                if (score < cost) { cost = score; best = at; bestSmall = small; }
                 return score <= 0;
             }
 
-            if (Try(best) || Try(Lane(0)) || Try(Lane(-1)) || Try(Lane(1))) return best;
-            // Small offsets and more depth can fit between two existing cards.
-            foreach (float depth in new[] {2.35f, 2.7f, 3f})
+            bool FindSpace(bool small)
             {
-                for (int step = 0; step <= 20; ++step)
+                if (Try(Lane(side), small) || Try(Lane(0), small) || Try(Lane(-1), small) || Try(Lane(1), small))
+                    return true;
+
+                // Scan the full range that can survive a reload. Prefer eye height
+                // and normal reading distance before considering a higher or lower row.
+                for (int row = 0; row < 3; ++row)
+                for (int depth = 0; depth <= 6; ++depth)
+                for (int step = 0; step <= 60; ++step)
                 {
-                    float x = ((step + 1) / 2) * (step % 2 == 0 ? .145f : -.145f);
-                    var point = new Vector3(x, 0, depth);
-                    var candidate = new Pose(point, Quaternion.LookRotation(point));
-                    var rect = Project(candidate, half);
-                    if (rect.xMin > -.78f && rect.xMax < .78f && Try(candidate)) return best;
+                    float x = ((step + 1) / 2) * (step % 2 == 0 ? .055f : -.055f);
+                    var point = new Vector3(x, 0, 2f + depth * .2f);
+                    var rotation = Quaternion.LookRotation(point);
+                    point.y = row == 0 ? 0 : row == 1 ? -.59f : .59f;
+                    if (Try(new Pose(point, rotation), small)) return true;
                 }
+                return false;
             }
+
+            // Only the new card can shrink. Keep its ordinary Resize control available.
+            if (!FindSpace(false)) FindSpace(true);
+            compact = bestSmall;
             return best;
         }
     }

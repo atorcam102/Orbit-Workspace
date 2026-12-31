@@ -31,7 +31,11 @@ namespace Orbit.Runtime
             (HandCanMove?.Invoke() ?? !IsPinned);
         internal bool HasOptions => options != null;
         internal Pose RestingPose => IsPinned ? placement : new Pose(position, looseRotation);
-        internal Vector2 HalfSize => halfSize * (Compact ? .62f : 1f);
+        internal const float CompactScale = .62f;
+        internal Vector2 HalfSize => halfSize * (Compact ? CompactScale : 1f);
+        // A gathered panel still owns an anchor. Its visible copy may be far from that anchor.
+        internal Pose LayoutPose => FitLayout(IsPinned && !IsGathered ? placement :
+            new Pose(position, looseRotation), HalfSize);
         internal float HalfHeight => HalfSize.y;
         internal bool Compact { get; private set; }
         private readonly PanelDrag drag = new PanelDrag();
@@ -294,11 +298,16 @@ namespace Orbit.Runtime
             return point;
         }
 
+        internal Pose FitLayout(Pose at, Vector2 half)
+        {
+            if (desktop != null) at.position = FitToScreen(desktop, at, half);
+            return at;
+        }
+
         private void Present()
         {
-            Pose at = IsPinned && !IsGathered ? placement : new Pose(position, looseRotation);
             // Keep the original resting pose when a window resize temporarily reduces the usable area.
-            if (desktop != null) at.position = FitToScreen(desktop, at, HalfSize);
+            var at = LayoutPose;
             pose.SetLocalPositionAndRotation(at.position, at.rotation);
         }
 
@@ -306,7 +315,7 @@ namespace Orbit.Runtime
         {
             bool resize = compact != Compact;
             Compact = compact;
-            pose.localScale = Vector3.one * ((compact && !IsFocused ? 62f : 100f) / Density);
+            pose.localScale = Vector3.one * (100f * (compact && !IsFocused ? CompactScale : 1f) / Density);
             if (resize && !IsFocused) Present();
         }
 
@@ -353,8 +362,11 @@ namespace Orbit.Runtime
 
         internal void ReleasePlacement()
         {
-            position = IsGathered ? home : placement.position;
-            looseRotation = IsGathered ? rotation : placement.rotation;
+            if (!IsGathered)
+            {
+                position = placement.position;
+                looseRotation = placement.rotation;
+            }
             IsGathered = IsPinned = false;
             SetFocused(false);
             SavePosition();
@@ -366,12 +378,13 @@ namespace Orbit.Runtime
             SetFocused(false);
         }
 
-        public void Reset()
+        public void Reset(Transform eye = null)
         {
             CloseOptions();
             IsGathered = IsPinned;
             position = home;
             looseRotation = rotation;
+            if (eye != null) FaceViewer(eye);
             SetFocused(false);
             PlayerPrefs.DeleteKey(layoutKey);
         }

@@ -249,6 +249,66 @@ namespace Orbit.Tests
         }
 
         [UnityTest]
+        public IEnumerator ReopeningANoteInANarrowGapPreservesBothPinsAndAllControls()
+        {
+            yield return OpenBoard();
+            yield return Tap("new-list", "Launcher");
+            yield return Tap("list-templates", "Launcher");
+            yield return Tap("template-groceries", "Launcher");
+            yield return Tap("create", "Panel 1");
+            yield return Tap("new-timer", "Launcher");
+            yield return Tap("create", "Panel 0");
+            yield return Tap("new-note", "Launcher");
+            yield return Write("Té");
+            yield return Tap("actions", "Panel 2");
+            yield return Tap("put-away", "Launcher");
+            // Reproduce two off-centre panels as seen from the emulator after turning.
+            var timer = new Vector3(-.63f, 1.5f, 2.16f);
+            var list = new Vector3(.53f, 1.18f, 1.89f);
+            PlayerPrefs.SetString("Orbit.Quick.v1.-1", JsonUtility.ToJson(timer));
+            PlayerPrefs.SetString("Orbit.Quick.v1.0", JsonUtility.ToJson(list));
+            yield return OpenBoard();
+            foreach (var panel in new[] {"Panel 0", "Panel 1"})
+            {
+                yield return Tap("placement", panel);
+                yield return Tap("pin-here", panel);
+            }
+            yield return Tap("create", "Panel 1");
+            yield return Tap("stored", "Launcher");
+            yield return Tap("restore-0", "Launcher");
+            Rect Bounds(Transform panel)
+            {
+                var half = panel.GetComponent<UIDocument>().worldSpaceSize / 200;
+                var min = Vector2.positiveInfinity;
+                var max = Vector2.negativeInfinity;
+                for (int i = 0; i < 4; i++)
+                {
+                    var corner = new Vector3((i & 1) == 0 ? half.x : -half.x, (i & 2) == 0 ? half.y : -half.y, 0);
+                    Vector2 point = Camera.main.WorldToViewportPoint(panel.TransformPoint(corner));
+                    min = Vector2.Min(min, point);
+                    max = Vector2.Max(max, point);
+                }
+                return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+            }
+            for (int pass = 0; pass < 2; ++pass)
+            {
+                if (pass == 1) yield return OpenBoard();
+                var app = GameObject.Find("Orbit Workspace").transform;
+                Assert.AreEqual(timer, app.Find("Panel 0").localPosition);
+                Assert.AreEqual(list, app.Find("Panel 1").localPosition);
+                var note = Bounds(app.Find("Panel 2"));
+                Assert.IsFalse(note.Overlaps(Bounds(app.Find("Panel 0"))), "Note covers timer");
+                Assert.IsFalse(note.Overlaps(Bounds(app.Find("Panel 1"))), "Note covers list");
+                Assert.IsTrue(note.xMin > 0 && note.xMax < 1 && note.yMin > 0 && note.yMax < 1);
+                Assert.AreEqual("Té", PanelRoot("Panel 2").Q<Label>("note-text").text);
+                CheckHandRay(2, "edit-note", "placement", "create");
+                CheckHandRay(1, "item-0", "edit-item-3", "placement", "create");
+                CheckHandRay(0, "toggle", "plus", "placement");
+            }
+            CaptureWorkspace("NarrowGap");
+        }
+
+        [UnityTest]
         public IEnumerator QuickPlacementsSurviveGatherAndNeverOverwriteRoutines()
         {
             const string quick = "Orbit.BoardPlace.v1.desktop.1", daily = "Orbit.Place.v1.desktop.1";

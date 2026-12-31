@@ -259,7 +259,14 @@ namespace Orbit.PlayerChecks
             Application.targetFrameRate = 60;
             workspace = GameObject.Find("Orbit Workspace").transform;
             yield return new WaitForSecondsRealtime(.6f);
+            // A real mouse moving over another window can otherwise interrupt a
+            // scripted click. Ignore its events in this verification player only.
+            foreach (var device in InputSystem.devices)
+                if (device is Mouse && device.native)
+                    InputSystem.DisableDevice(device, keepSendingEvents: true);
             mouse = InputSystem.AddDevice<Mouse>();
+            yield return null;
+            yield return null;
             yield return BoardInteraction();
             yield return Click("open-routines", "Launcher");
             var center = Root("Orbit");

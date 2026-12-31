@@ -395,8 +395,15 @@ namespace Orbit.Runtime
 
         private void Resize()
         {
+            SetSize(!panel.Compact);
+            PlayerPrefs.Save();
+            Menu();
+        }
+
+        internal void SetSize(bool compact)
+        {
             float previous = panel.HalfHeight;
-            panel.SetCompact(!panel.Compact);
+            panel.SetCompact(compact);
             if (panel.Compact) PlayerPrefs.SetString(key + ".size", "small");
             else PlayerPrefs.DeleteKey(key + ".size");
             if (preview != null)
@@ -406,8 +413,6 @@ namespace Orbit.Runtime
                 preview.MoveWithPanel(pose);
                 SavePreview();
             }
-            PlayerPrefs.Save();
-            Menu();
         }
 
         public void Dispose()
