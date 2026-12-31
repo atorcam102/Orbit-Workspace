@@ -6,7 +6,7 @@ Leave a reminder by the door, tick off a shopping list and keep an oven timer in
 
 ![A reminder, groceries and an oven timer in the Unity desktop preview](Docs/Orbit-Board.png)
 
-Orbit is a **Unity prototype for PICO Space Program, Track B**. Windows supports mouse and keyboard. The Android player includes PICO hand input, room anchors and optional image tracking. The APK runs on PICO Emulator 6.3.1 with a simulated right hand. Physical headset testing is pending.
+Orbit is a **Unity prototype for PICO Space Program, Track B**. Windows supports mouse and keyboard. The Android player includes PICO hand input, room anchors and optional image tracking. The APK runs on PICO Emulator 6.3.1. We tested pinching and moving panels with [each simulated hand](Docs/PICO.md#install-on-the-named-emulator). Physical headset testing is pending.
 
 ![The PICO emulator after restarting Orbit. The list still has three checked items.](Docs/Orbit-PICO.png)
 

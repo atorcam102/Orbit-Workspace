@@ -12,7 +12,7 @@ Orbit uses **PICO XR mode** from the official [PICO Unity SDK for OS 6](https://
 
 In [PICO Emulator](https://developer.picoxr.com/document/pico-unity-quickstart/pico-emulator/) 6.3.1, open the arrow next to the controller at the bottom right and select **Eye Gesture Mode**. Check this menu again after restarting, especially if it shows **Right Controller Mode**. The official CLI calls this mode `eye_hand`. Run `pico-cli emulator input status --format json` to check the mode and active hand. When the system hand tracking notice appears, review it and choose whether to enable the feature. Orbit needs hand tracking for this input path.
 
-With the webcam off, move the mouse until the ring highlights a checkbox, then left-click to toggle it. To simulate a pinch and drag, hold the left button on a clear part of the header for about half a second, move slowly and release. A quick flick may register as a click. At a fixed viewpoint, [PICO maps mouse input to a plane at a fixed depth](https://developer.picoxr.com/blog/pico-emu-handtrack/).
+With the webcam off, move the mouse until the ring highlights a checkbox, then left-click to toggle it. To simulate a pinch and drag, hold the left button on a clear part of a note, list or timer header for about half a second, move slowly and release. The Home menu stays centered. A quick flick may register as a click. At a fixed viewpoint, [PICO maps mouse input to a plane at a fixed depth](https://developer.picoxr.com/blog/pico-emu-handtrack/).
 
 On the PICO 6.3.1 x86-64 emulator, the SDK reported a computed point and a pressure of 0.6 at rest and 1 while pinching. It did not mark the aiming rotation as valid. [PicoHandInput](../Assets/Orbit/Runtime/PicoHandInput.cs) uses the left-eye view and that point to reconstruct the pointer only for the matching emulator model. [EmulatorHand](../Assets/Orbit/Runtime/EmulatorHand.cs) checks the distance and pressure and uses separate press and release thresholds. On a headset, Orbit requires PICO's valid aim ray. Both paths use the same gesture handling, buttons, local anchor provider and storage.
 
@@ -69,5 +69,14 @@ pico-cli emulator doctor
 pico-cli emulator create --avd OrbitWorkspace
 .\Tools\Run-Pico.ps1
 ```
+
+Use `-Hand left` or `-Hand right` to choose a simulated hand when launching Orbit. Use `-Hand auto` to enter **Eye Gesture Mode** with the current side. Omit the option to leave emulator input alone. Changing the mode requires one running emulator because PICO's input controls are global. Release any active gesture first.
+
+```powershell
+.\Tools\Run-Pico.ps1 -Hand left
+pico-cli emulator input status --format json
+```
+
+If a tap reports `EMULATOR_INPUT_HAND_MISMATCH`, compare `onlineHand` with the hand in your command. On PICO Emulator 6.3.1, the last selected controller determines which simulated hand comes online. To switch manually, choose **Left Controller Mode** or **Right Controller Mode**, then **Eye Gesture Mode**. The launcher checks the resulting mode and side before reporting success.
 
 Create the AVD once. On Windows the script also checks the APK when the Unity Editor or Android SDK is configured. The helper starts the named emulator if needed and verifies its name in ADB. It skips reinstallation if the installed APK matches the local SHA-256 digest. Otherwise it installs with `--replace` to preserve the app's local data and checks the installed file when the emulator provides a digest. It does not deploy to USB devices or accept system notices. See the [testing notes](Testing.md) for validation limits.

@@ -15,6 +15,7 @@ The [Win64 package](https://github.com/atorcam102/Orbit-Workspace/commit/58f6360
 | [Portable build](../Tools/Package-Windows.ps1) | The packaging check rejected an older player. SHA-256 checks matched all 222 archive entries to the portable folder and all 213 player files to the Win64 build. The test harness is excluded. |
 | [Android package](../Tools/Test-PicoApk.ps1) | The signed ARM64 APK passed checks for Unity activity, IL2CPP, PICO XR configuration, hands, local anchors, image tracking and passthrough. The installed base APK matched the local file by SHA-256. |
 | PICO Emulator 6.3.1 | Android application started on the named x86-64 emulator with ARM64 support. See the input tests below. |
+| [PICO launcher](../Tools/Test-PicoLauncher.ps1) | Seven checks passed in PowerShell 7 and Windows PowerShell. They cover keeping input unchanged, selecting the existing hand, entering eye-hand mode, switching sides, multiple emulators, a busy gesture and failure to activate the requested hand. |
 | Physical hardware | Pending. Simulated input cannot establish hand accuracy, tracking stability in a real room, printed-image tracking or passthrough. |
 
 Earlier Windows builds logged shader warnings in PICO outline and environment depth resources and in `o_com_shader_code`. Windows rendered Orbit's own panels and backgrounds in both aspect ratios. Graphics and native plugin behavior still need inspection on physical hardware. The initial clean import registered the existing AR Foundation simulation settings. The project now includes that reference. An Editor test checks that Unity resolves all four XR configuration keys to their project assets.
@@ -30,6 +31,8 @@ The Android test used **PICO XR SDK 6.3.2**, **PICO Emulator 6.3.1** and the rig
 
 After relaunch, we also selected **Eye Gesture Mode** in the emulator window. A mouse click on **Fruit** completed the list and exposed **Use again**. Another click restored the previous state. A rapid mouse drag registered as a click. The successful panel moves in the walkthrough used a simulated pinch held for about 420 ms before moving.
 
+We tested the **simulated left hand** separately. PICO initially reported `EMULATOR_INPUT_HAND_MISMATCH` with the right hand online. After switching to the left controller and back to eye-hand mode, `onlineHand` reported `left`. A pinch checked **Fruit**, another unchecked it, and the same hand opened and closed the Home menu. In a separate drag we raised the timer, brought it back to its starting point and released it. Screenshots during the gesture showed the timer moving independently of the list and note. Switching sides and then launching with `-Hand auto` preserved the running process and the board.
+
 ![The Android APK after relaunch on the PICO emulator](Orbit-PICO.png)
 
 The installed base APK and the local APK used in that walkthrough both had SHA-256 `4940df89f49cc1d864982caf463007da94204f2c78f26a734a3f27b5c5fc42d1`. A matching digest identifies the build used for testing.
@@ -39,7 +42,7 @@ The installed base APK and the local APK used in that walkthrough both had SHA-2
 - An earlier run exposed a partial overlap when restoring the note beside an off-center list. The updated APK found room for a compact note, preserving both other panels. The Play Mode suite checks the projected corners, hand targets and reload.
 - Restarting the app and restarting the entire emulator are different tests. During an earlier recording the Windows emulator process exited while Orbit was reopening. After a full restart the PICO provider reported zero anchors. The saved text, check marks and timer remained. In the updated APK we moved the amber timer, closed Orbit and confirmed its approximate position after relaunch. Reacquisition of the original reference after an outage is covered with a simulated provider. Real room persistence still needs a headset.
 - Android logged a missing `com.google.android.play.core.assetpacks.AssetPackManager` class at startup. This build ships as one APK without separate asset packs. The application continued through the walkthrough.
-- Initial tests also recovered a partially typed note after closing the Android app. Left-hand tracking and print-target detection have not been verified on a device.
+- Initial tests also recovered a partially typed note after closing the Android app. Real hand tracking and print-target detection still need physical testing.
 
 ## Reproduce the checks
 
@@ -47,6 +50,7 @@ Import the repository once using Unity on Windows. The core runner requires Visu
 
 ```powershell
 .\Tools\Test-Core.ps1
+.\Tools\Test-PicoLauncher.ps1
 .\Tools\Test-Pico-Managed.ps1
 ```
 
