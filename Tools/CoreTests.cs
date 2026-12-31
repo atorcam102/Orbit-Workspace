@@ -103,10 +103,10 @@ internal static class CoreTests
         state.Advance();
         state.selected = 1;
         Check(state.Current == 0, "Separate progress");
-        for (int i = 0; i < RoutineState.Steps; ++i) state.Advance();
+        for (int i = 0; i < state.StepCount; ++i) state.Advance();
         Check(state.Complete, "Finish a routine");
         state.Back();
-        Check(state.Current == RoutineState.Steps - 1, "Undo completion");
+        Check(state.Current == state.StepCount - 1, "Undo completion");
         state.Advance();
         state.Advance();
         Check(state.Current == 0, "Restart after completion");
@@ -129,6 +129,77 @@ internal static class CoreTests
         Check(!state.Valid, "Reject damaged progress");
     }
 
+    private static void EverydayTasks()
+    {
+        var s = new RoutineState { progress = new[] { 1, 5, 0 } };
+        s.timers[1].remaining = 24;
+        Check(s.UpgradeFromV1() && s.Current == 1 && s.CheckedCount(1) == 5 && s.timers[1].paused,
+            "Migrate version 1 counts, completed lists and paused time");
+        s.ToggleStepClock(100);
+        var a = s.timers[0];
+        var b = s.timers[1];
+        Check(a.Seconds(108) == 172 && a.captionEs == "Infusión" && b.Seconds(108) == 24,
+            "Timed step starts the suggested clock with a bilingual label");
+        s.ToggleStepClock(100);
+        Check(!a.Ready && a.paused && a.Seconds(200) == 180, "Pause immediately without freeing the clock");
+        s.ToggleStepClock(200);
+        s.selected = 2;
+        Check(s.ClockForStep() == -1, "Keep running and paused timers across task switches");
+        s.ToggleStepClock(222);
+        Check(a.Seconds(222) == 158 && b.Seconds(222) == 24, "Protect both clocks when busy");
+        b.AddMinute(250);
+        Check(b.Seconds(250) == 84 && b.paused, "Extend a paused timer without starting it");
+        a.AddMinute(250);
+        Check(a.Seconds(250) == 190 && a.minutes == 4, "Extend running deadline");
+        Check(a.Seconds(550) == 0 && s.ClockForStep() == -1, "Expired clock awaits acknowledgement");
+        a.AddMinute(550);
+        Check(a.Seconds(550) == 60, "Extra minute starts from now after expiry");
+        a.Toggle(612);
+        Check(s.ClockForStep() == 0 && a.Ready && a.source == "", "Use free clock if preferred one is busy");
+        s.ToggleStepClock(620);
+        Check(a.minutes == 10 && a.Running && a.captionEs == "Ordenar", "Use alternative clock with new label");
+        a.Reset(99);
+        a.AddMinute(671);
+        Check(a.minutes == 99 && s.Valid, "Never exceed 99 minutes");
+
+        s.selected = 0;
+        s.Check(3);
+        Check(s.Current == 1 && s.PendingFrom(3) == 4 && s.CheckedCount(0) == 2, "Check off items in any order");
+        s.Check(1);
+        s.Advance();
+        Check(s.Current == 4 && !s.Complete, "Skip completed items");
+        s.Back();
+        Check(s.Current == 3 && !s.Done(3), "Undo preceding check");
+        s.RemoveActive();
+        Check(s.Count == 3 && !s.Save(s.Active.Draft(true), true), "Keep built-ins immutable");
+
+        var copy = s.Active.Draft(true);
+        Check(s.Save(copy, false) && s.Current == 0 && s.IsPersonal && s.Count == 4 &&
+            s.Active.steps[0].text == "Pon una bolsita de té en la taza.", "Copy a template in the chosen language");
+        Check(!s.Save(copy, false) && s.Valid, "Reject duplicate identifiers");
+        s.Advance();
+        var edit = s.Active.Draft(false);
+        Array.Reverse(edit.steps);
+        Check(s.Save(edit, true) && s.Done(4) && !s.Done(0), "Checked state follows reordered steps");
+        var personal = new Routine("new", "Podcast", "", new RoutineStep("Record a clip", minutes: 2));
+        Check(s.Save(personal, false) && s.Valid && s.ClockForStep() == 0, "One-step personal timer");
+        s.ToggleStepClock(900);
+        s.Advance();
+        Check(s.Complete && s.ClockForStep() == -1 && a.caption == "Podcast", "Completion keeps attached timer");
+        s.selected = 3;
+        s.RemoveActive();
+        Check(s.Count == 4 && s.CheckedCount(3) == 1 && s.At(3).title == "Podcast" && s.Valid,
+            "Removing a list preserves other routines and their progress");
+        Check(!s.Save(new Routine("x", " ", "", new RoutineStep("A")), false) &&
+            !s.Save(new Routine("x", "Untitled", ""), false) &&
+            !s.Save(new Routine("x", "Title", "", new RoutineStep("   ")), false), "Reject empty cards");
+        Check(!new RoutineStep(new string('x', Routine.TextLimit + 1)).Valid &&
+            !new RoutineStep("X", minutes: 100).Valid, "Bound text and time for personal steps");
+        for (int i = 1; i < RoutineState.PersonalLimit; i++) s.Save(s.Active.Draft(false), false);
+        Check(!s.CanAdd && !s.Save(s.Active.Draft(false), false) && s.Valid, "Enforce library limit");
+        Check(!new RoutineState { progress = new[] { 8, 1, 0 } }.UpgradeFromV1(), "Reject invalid old progress");
+    }
+
     public static int Main()
     {
         string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString())).FullName;
@@ -138,6 +209,7 @@ internal static class CoreTests
             Commands();
             HandInteraction();
             Routines();
+            EverydayTasks();
             Transport().GetAwaiter().GetResult();
             Console.WriteLine($"{passed} checks passed");
             return 0;

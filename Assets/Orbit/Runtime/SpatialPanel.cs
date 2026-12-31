@@ -22,8 +22,9 @@ namespace Orbit.Runtime
         public SpatialPanel(Transform parent, PanelSettings settings, StyleSheet style,
             string title, string icon, string badge, int side, string layout = "Panel")
         {
-            home = new Vector3(side * 0.99f, 1.5f, side == 0 ? 2f : 1.91f);
-            rotation = Quaternion.Euler(0, side * 20, 0);
+            bool daily = layout == "Daily";
+            home = new Vector3(side * (daily ? 1.045f : 0.99f), 1.5f, side == 0 ? 2f : daily ? 1.99f : 1.91f);
+            rotation = Quaternion.Euler(0, side * (daily ? 24 : 20), 0);
             var go = new GameObject(title);
             go.SetActive(false);
             pose = go.transform;
@@ -43,7 +44,9 @@ namespace Orbit.Runtime
             var document = go.AddComponent<UIDocument>();
             document.panelSettings = settings;
             document.worldSpaceSizeMode = WorldSpaceSizeMode.Fixed;
-            document.worldSpaceSize = side == 0 ? new Vector2(684, 608) : new Vector2(456, 528);
+            document.worldSpaceSize = daily
+                ? (side == 0 ? new Vector2(752, 692) : new Vector2(420, 562))
+                : (side == 0 ? new Vector2(684, 608) : new Vector2(456, 528));
             document.pivotReferenceSize = PivotReferenceSize.Layout;
             document.pivot = Pivot.Center;
             go.SetActive(true);
@@ -51,18 +54,28 @@ namespace Orbit.Runtime
             VisualElement root = document.rootVisualElement;
             root.styleSheets.Add(style);
             frame = Ui.Box(root, "frame");
-            frame.AddToClassList(side == 0 ? "editor" : side < 0 ? "terminal" : "assistant");
+            if (daily)
+            {
+                root.styleSheets.Add(Resources.Load<StyleSheet>("Daily"));
+                frame.AddToClassList("daily");
+                frame.AddToClassList(side == 0 ? "guide" : side < 0 ? "left-clock" : "right-clock");
+            }
+            else frame.AddToClassList(side == 0 ? "editor" : side < 0 ? "terminal" : "assistant");
             var header = Ui.Box(frame, "header");
-            Ui.Label(header, icon, "icon");
-            Ui.Label(header, title, "title");
-            Ui.Label(header, badge, "badge");
+            if (daily) Ui.Box(header, "handle").pickingMode = PickingMode.Ignore;
+            else
+            {
+                Ui.Label(header, icon, "icon");
+                Ui.Label(header, title, "title");
+                Ui.Label(header, badge, "badge");
+                Ui.Label(header, "•••", "grip");
+            }
             Header = header;
-            Ui.Label(header, "•••", "grip");
             Body = Ui.Box(frame, "body");
 
             header.RegisterCallback<PointerDownEvent>(e =>
             {
-                if (e.button != 0 || pointer != -1 || e.target is Button) return;
+                if (e.button != 0 || pointer != -1 || e.target is Button || IsFocused) return;
                 pointer = e.pointerId;
                 grabPoint = e.localPosition;
                 header.CapturePointer(pointer);
@@ -89,6 +102,7 @@ namespace Orbit.Runtime
             });
             header.RegisterCallback<WheelEvent>(e =>
             {
+                if (IsFocused) return;
                 MoveTo(pose.localPosition + Vector3.forward * Mathf.Sign(e.delta.y) * 0.09f);
                 SavePosition();
                 e.StopPropagation();
@@ -96,13 +110,15 @@ namespace Orbit.Runtime
         }
 
         public VisualElement Header { get; }
+        public void InvalidateButtons() => buttons = null;
         public Button ButtonAt(Vector3 hit)
         {
             var local = pose.InverseTransformPoint(hit);
             var pixel = frame.contentRect.center + new Vector2(local.x, -local.y) * 100f;
             buttons ??= frame.Query<Button>(className: "action").ToList();
             foreach (var target in buttons)
-                if (target.enabledInHierarchy && target.ContainsPoint(frame.ChangeCoordinatesTo(target, pixel)))
+                if (target.panel != null && target.resolvedStyle.display != DisplayStyle.None &&
+                    target.visible && target.ContainsPoint(frame.ChangeCoordinatesTo(target, pixel)))
                     return target;
             return null;
         }
@@ -141,8 +157,15 @@ namespace Orbit.Runtime
         public void SetFocused(bool focused)
         {
             IsFocused = focused;
-            if (focused) pose.SetLocalPositionAndRotation(new Vector3(0, 1.5f, 1.32f), Quaternion.identity);
+            if (focused) pose.SetLocalPositionAndRotation(new Vector3(0, 1.5f, 1.68f), Quaternion.identity);
             else pose.SetLocalPositionAndRotation(position, rotation);
+        }
+
+        public void SetVisible(bool visible)
+        {
+            frame.style.visibility = visible ? Visibility.Visible : Visibility.Hidden;
+            var collider = pose.GetComponent<Collider>();
+            if (collider != null) collider.enabled = visible;
         }
     }
 }

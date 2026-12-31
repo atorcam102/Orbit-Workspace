@@ -51,8 +51,10 @@ namespace Orbit.Runtime
                     if (hit.transform == panel.Surface) hovered = panel;
 
                 button = hovered?.ButtonAt(hit.point);
+                bool overControl = button != null;
+                if (overControl && !button.enabledInHierarchy) button = null;
                 if (phase == PinchGesture.Phase.Begin) pressed = button;
-                if (hovered != null && button == null && phase == PinchGesture.Phase.Begin)
+                if (hovered != null && !overControl && phase == PinchGesture.Phase.Begin)
                 {
                     grabbed = hovered;
                     distance = hit.distance;
@@ -68,7 +70,7 @@ namespace Orbit.Runtime
             }
             if (phase == PinchGesture.Phase.Release)
             {
-                if (pressed != null && pressed == aimed)
+                if (pressed != null && pressed == aimed && pressed.enabledInHierarchy && pressed.panel != null)
                     using (var submit = NavigationSubmitEvent.GetPooled())
                     {
                         submit.target = pressed;

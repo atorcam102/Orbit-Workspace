@@ -24,12 +24,15 @@ namespace Orbit.Tests
             if (System.Environment.GetEnvironmentVariable("ORBIT_CAPTURE") != "1") return;
             var camera = Camera.main;
             var previous = camera.targetTexture;
+            float previousFov = camera.fieldOfView;
             var active = RenderTexture.active;
-            var target = RenderTexture.GetTemporary(1920, 1080, 24);
+            bool full = language == "ES" || language == "EN";
+            var target = RenderTexture.GetTemporary(full ? 1920 : 1280, full ? 1080 : 720, 24);
             var image = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
             try
             {
                 camera.targetTexture = target;
+                camera.fieldOfView = 2 * Mathf.Rad2Deg * Mathf.Atan(.815f / (1920f / 1080f));
                 camera.Render();
                 RenderTexture.active = target;
                 image.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
@@ -39,19 +42,146 @@ namespace Orbit.Tests
             finally
             {
                 camera.targetTexture = previous;
+                camera.fieldOfView = previousFov;
                 RenderTexture.active = active;
                 RenderTexture.ReleaseTemporary(target);
                 Object.Destroy(image);
             }
         }
 
+        private static VisualElement PanelRoot(string name) => GameObject.Find("Orbit Workspace").transform
+            .Find(name).GetComponent<UIDocument>().rootVisualElement;
+
+        private static IEnumerator Tap(string id, string panel = "Orbit")
+        {
+            var target = PanelRoot(panel).Q<Button>(id);
+            Assert.IsNotNull(target, panel + "/" + id);
+            Assert.IsTrue(target.enabledInHierarchy, id);
+            Press(target);
+            yield return null;
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator CreateReorderAndRecoverAPersonalRoutine()
+        {
+            const string key = "Orbit.Routines.v2";
+            bool existed = PlayerPrefs.HasKey(key);
+            string original = PlayerPrefs.GetString(key);
+            PlayerPrefs.SetString(key, "");
+            try
+            {
+                yield return SceneManager.LoadSceneAsync("Workspace");
+                yield return null;
+                yield return null;
+                var center = PanelRoot("Orbit");
+                CaptureWorkspace("Home");
+                yield return Tap("library");
+                CaptureWorkspace("Library");
+                yield return Tap("create");
+                center.Q<TextField>("name").value = "Mañana";
+                center.Q<TextField>("step").value = "Prepara el desayuno";
+                yield return Tap("duration-5");
+                CaptureWorkspace("Editor");
+                yield return Tap("add-step");
+                yield return Tap("step-keys");
+                yield return Tap("key-t");
+                yield return Tap("symbols");
+                yield return Tap("key-é");
+                CaptureWorkspace("Keys");
+                yield return Tap("accept-text");
+                Assert.That(center.Q<TextField>("step").value, Is.EqualTo("Té"));
+                yield return Tap("move-up");
+                yield return Tap("save");
+                Assert.That(center.Q<Label>(className: "routine-title").text, Is.EqualTo("Mañana"));
+                Assert.That(center.Q<Label>(className: "instruction").text, Is.EqualTo("Té"));
+                yield return Tap("advance");
+                yield return Tap("step-timer");
+                Assert.That(PanelRoot("Timer A").Q<Label>(className: "clock-title").text, Is.EqualTo("Mañana"));
+                yield return Tap("steps");
+                CaptureWorkspace("Checklist");
+                yield return Tap("check-1");
+                yield return Tap("back");
+                Assert.IsTrue(center.Q<Label>(className: "eyebrow").ClassListContains("finished"));
+                yield return SceneManager.LoadSceneAsync("Workspace");
+                yield return null;
+                yield return null;
+                center = PanelRoot("Orbit");
+                Assert.That(center.Q<Label>(className: "routine-title").text, Is.EqualTo("Mañana"));
+                Assert.IsTrue(center.Q<Label>(className: "eyebrow").ClassListContains("finished"));
+                yield return Tap("steps");
+                yield return Tap("edit");
+                yield return Tap("delete-list");
+                yield return Tap("cancel");
+                yield return Tap("delete-list");
+                yield return Tap("confirm");
+                Assert.That(center.Q<Button>("routine-3"), Is.Null);
+            }
+            finally
+            {
+                if (existed) PlayerPrefs.SetString(key, original);
+                else PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator PresetsSettingsAndTaskSwitches()
+        {
+            const string key = "Orbit.Routines.v2";
+            bool existed = PlayerPrefs.HasKey(key);
+            string original = PlayerPrefs.GetString(key);
+            PlayerPrefs.SetString(key, "");
+            try
+            {
+                yield return SceneManager.LoadSceneAsync("Workspace");
+                yield return null;
+                yield return null;
+                yield return Tap("presets", "Timer A");
+                yield return Tap("tag-3", "Timer A");
+                yield return Tap("minutes-5", "Timer A");
+                yield return Tap("settings");
+                CaptureWorkspace("Settings");
+                yield return Tap("sky-1");
+                yield return Tap("sound");
+                yield return Tap("back");
+                yield return Tap("close-presets", "Timer A");
+                yield return Tap("library");
+                yield return Tap("routine-1");
+                yield return Tap("steps");
+                yield return Tap("check-2");
+                Assert.That(PanelRoot("Orbit").Q<Button>("check-2").ClassListContains("checked"));
+                CaptureWorkspace("BagList");
+                yield return Tap("back");
+                CaptureWorkspace("Bag");
+                yield return Tap("library");
+                yield return Tap("routine-2");
+                yield return Tap("step-timer");
+                yield return Tap("toggle", "Timer A");
+                yield return Tap("plus", "Timer A");
+                CaptureWorkspace("Tidy");
+                Assert.That(PanelRoot("Timer A").Q<Label>(className: "digits").text, Does.StartWith("05:").Or.EqualTo("06:00"));
+                yield return Tap("settings");
+                yield return Tap("sky-2");
+                yield return Tap("back");
+                CaptureWorkspace("Twilight");
+                Assert.That(RenderSettings.skybox.shader.name, Is.EqualTo("Orbit/Twilight"));
+            }
+            finally
+            {
+                if (existed) PlayerPrefs.SetString(key, original);
+                else PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
+            }
+        }
+
         [UnityTest]
         public IEnumerator ResumeStepAndTimerAfterReload()
         {
-            const string key = "Orbit.Routines.v1";
+            const string key = "Orbit.Routines.v2";
             bool existed = PlayerPrefs.HasKey(key);
             string original = PlayerPrefs.GetString(key);
-            PlayerPrefs.DeleteKey(key);
+            PlayerPrefs.SetString(key, "");
             VisualElement Panel(string name) => GameObject.Find("Orbit Workspace").transform
                 .Find(name).GetComponent<UIDocument>().rootVisualElement;
             try
@@ -61,18 +191,22 @@ namespace Orbit.Tests
                 yield return null;
                 var center = Panel("Orbit");
                 Press(center.Q<Button>("advance"));
-                Press(Panel("Timer A").Q<Button>("toggle"));
+                yield return null;
+                Press(center.Q<Button>("step-timer"));
                 yield return null;
                 yield return null;
                 var language = center.Q<Button>(className: "language");
-                CaptureWorkspace(language.text == "EN" ? "ES" : "EN");
+                string Language() => center.Q<Button>("language").Q<Label>().text == "EN" ? "ES" : "EN";
+                CaptureWorkspace(Language());
                 Press(language);
                 yield return null;
                 yield return null;
-                CaptureWorkspace(language.text == "EN" ? "ES" : "EN");
-                Press(language);
+                CaptureWorkspace(Language());
+                Press(center.Q<Button>("language"));
                 yield return null;
                 Assert.That(center.Q<Label>(className: "eyebrow").text, Does.Contain("2 / 5"));
+                Press(center.Q<Button>("library"));
+                yield return null;
                 Press(center.Q<Button>("routine-1"));
                 yield return null;
                 Assert.That(center.Q<Label>(className: "eyebrow").text, Does.Contain("1 / 5"));
@@ -80,12 +214,14 @@ namespace Orbit.Tests
                 yield return null;
                 yield return null;
                 center = Panel("Orbit");
+                Press(center.Q<Button>("library"));
+                yield return null;
                 Assert.IsTrue(center.Q<Button>("routine-1").ClassListContains("selected"));
                 Press(center.Q<Button>("routine-0"));
                 yield return null;
                 Assert.That(center.Q<Label>(className: "eyebrow").text, Does.Contain("2 / 5"));
-                Assert.That(Panel("Timer A").Q<Button>("toggle").text,
-                    Is.Not.EqualTo(Panel("Timer B").Q<Button>("toggle").text));
+                Assert.That(Panel("Timer A").Q<Button>("toggle").Q<Label>().text,
+                    Is.Not.EqualTo(Panel("Timer B").Q<Button>("toggle").Q<Label>().text));
                 foreach (var name in new[] { "Timer A", "Orbit", "Timer B" })
                 {
                     var frame = Panel(name).Q(className: "frame");

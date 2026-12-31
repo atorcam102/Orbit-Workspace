@@ -5,181 +5,213 @@ using UnityEngine.UIElements;
 
 namespace Orbit.Runtime
 {
-    internal sealed class RoutineView
+    internal sealed partial class RoutineView : IDisposable
     {
-        private const string Key = "Orbit.Routines.v1";
+        private const string Key = "Orbit.Routines.v2";
+        private const string OldKey = "Orbit.Routines.v1";
         private readonly RoutineState state;
-        private readonly Button[] choices = new Button[RoutineState.Count];
-        private readonly VisualElement[] segments = new VisualElement[RoutineState.Steps];
+        private readonly SpatialPanel[] panels;
+        private readonly SpatialPanel center;
+        private readonly VisualElement body, header;
+        private readonly OrbitEnvironment environment;
+        private readonly Action resetLayout;
         private readonly ClockView[] clocks;
-        private readonly Label step, instruction, next;
-        private readonly Button back, done, language;
+        private Control stepClock;
         private long lastSecond;
-#if UNITY_ANDROID && ENABLE_PICO_XR_SDK && !UNITY_EDITOR
-        private readonly Button room;
-        private bool passthrough;
-#endif
-
-        private static readonly string[][] English =
-        {
-            new[] { "Iced tea", "Put a tea bag in a mug.", "Add hot water. Start timer A for 3 minutes.",
-                "Remove the bag when A finishes.", "Let the tea cool. Check it in 10 minutes with B.", "Pour over ice and add lemon." },
-            new[] { "Pack a bag", "Pack a change of clothes.", "Add your wash bag.", "Pack your charger.",
-                "Check your ID and tickets.", "Take your wallet and keys." },
-            new[] { "Tidy up", "Pick a small area. Start B for 10 minutes.", "Clear the surface.",
-                "Put away anything that belongs here.", "Move other items back to their rooms.", "Wipe the surface and put the cloth away." }
-        };
-        private static readonly string[][] Spanish =
-        {
-            new[] { "Té frío", "Pon una bolsita de té en una taza.", "Añade agua caliente. Inicia A durante 3 minutos.",
-                "Retira la bolsita cuando termine A.", "Deja enfriar el té. Usa B para revisarlo en 10 minutos.", "Sirve con hielo y limón." },
-            new[] { "Maleta", "Guarda una muda de ropa.", "Añade el neceser.", "Guarda el cargador.",
-                "Revisa el DNI y los billetes.", "Coge la cartera y las llaves." },
-            new[] { "Ordenar", "Elige una zona pequeña. Inicia B durante 10 minutos.", "Despeja la superficie.",
-                "Coloca cada cosa en su sitio.", "Lleva los demás objetos a su habitación.", "Limpia la superficie y guarda el paño." }
-        };
-
+        private Action backAction;
         private string T(string en, string es) => state.spanish ? es : en;
         private static long Now => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
-        public RoutineView(SpatialPanel[] panels, Camera camera)
+        public RoutineView(SpatialPanel[] panels, Camera camera, Material sky, Action resetLayout)
         {
-            if (PlayerPrefs.HasKey(Key))
-            {
-                try { state = JsonUtility.FromJson<RoutineState>(PlayerPrefs.GetString(Key)); }
-                catch (ArgumentException) { Debug.LogWarning("Invalid local routine data."); }
-            }
-            if (state == null || !state.Valid)
-                state = new RoutineState { spanish = Application.systemLanguage == SystemLanguage.Spanish };
+            this.panels = panels;
+            this.resetLayout = resetLayout;
+            center = panels[1];
+            body = center.Body;
+            header = center.Header;
+            state = Restore();
+            environment = new OrbitEnvironment(camera, sky);
+            environment.SetSky(state.environment);
+            clocks = new[] { new ClockView(state, panels[0], 0, Change), new ClockView(state, panels[2], 1, Change) };
+            ShowGuide();
+            Refresh(Now, true);
+        }
 
-            var center = panels[1];
-            language = Ui.Button(center.Header, "", () => Change(() => state.spanish = !state.spanish));
-            language.AddToClassList("language");
-#if UNITY_ANDROID && ENABLE_PICO_XR_SDK && !UNITY_EDITOR
-            room = Ui.Button(center.Header, "", () =>
+        private static RoutineState Restore()
+        {
+            bool migrate = !PlayerPrefs.HasKey(Key);
+            string data = PlayerPrefs.GetString(migrate ? OldKey : Key, "");
+            if (data.Length > 0)
             {
-                passthrough = !passthrough;
-                camera.backgroundColor = Color.clear;
-                camera.clearFlags = passthrough ? CameraClearFlags.SolidColor : CameraClearFlags.Skybox;
-                ByteDance.PICO.XR.PXR_Manager.EnableVideoSeeThrough = passthrough;
-                Refresh();
-            });
-#endif
-            var body = center.Body;
-            body.AddToClassList("daily");
-            var tabs = Ui.Box(body, "options");
-            for (int i = 0; i < choices.Length; i++)
-            {
-                int index = i;
-                choices[i] = Ui.Button(tabs, "", () => Change(() => state.selected = index));
-                choices[i].name = "routine-" + i;
+                try
+                {
+                    var value = JsonUtility.FromJson<RoutineState>(data);
+                    if (value != null && (migrate ? value.UpgradeFromV1() : value.Valid))
+                    {
+                        if (migrate) Store(value);
+                        return value;
+                    }
+                }
+                catch (ArgumentException) { }
+                Debug.LogWarning("Cannot read the saved routine state. Opening the starter routines.");
             }
-            step = Ui.Label(body, "", "eyebrow");
-            var track = Ui.Box(body, "track");
-            for (int i = 0; i < segments.Length; i++) segments[i] = Ui.Box(track, "segment");
-            instruction = Ui.Label(body, "", "instruction");
-            next = Ui.Label(body, "", "next");
-            var actions = Ui.Box(body, "options");
-            back = Ui.Button(actions, "", () => Change(state.Back));
-            done = Ui.Button(actions, "", () => Change(state.Advance));
-            done.name = "advance";
-            done.AddToClassList("primary");
-            clocks = new[] { new ClockView(this, panels[0], 0), new ClockView(this, panels[2], 1) };
-            Refresh();
+            return new RoutineState { spanish = Application.systemLanguage == SystemLanguage.Spanish };
+        }
+
+        private static void Store(RoutineState state)
+        {
+            PlayerPrefs.SetString(Key, JsonUtility.ToJson(state));
+            PlayerPrefs.Save();
         }
 
         private void Change(Action change)
         {
             change();
-            PlayerPrefs.SetString(Key, JsonUtility.ToJson(state));
-            PlayerPrefs.Save();
-            Refresh();
+            Store(state);
+            Refresh(Now, true);
         }
 
-        private void Refresh()
+        private void ChangeGuide(Action change)
         {
-            var routines = state.spanish ? Spanish : English;
-            var list = routines[state.selected];
-            int current = state.Current;
-            for (int i = 0; i < choices.Length; i++)
-            {
-                choices[i].text = routines[i][0];
-                choices[i].EnableInClassList("selected", i == state.selected);
-            }
-            for (int i = 0; i < segments.Length; i++)
-            {
-                segments[i].EnableInClassList("filled", i < current);
-                segments[i].EnableInClassList("current", i == current);
-            }
-            step.text = state.Complete ? T("COMPLETE", "COMPLETADO") :
-                T("STEP ", "PASO ") + (current + 1) + " / " + RoutineState.Steps;
-            instruction.text = state.Complete ? T("All done!", "¡Listo!") : list[current + 1];
-            next.text = current + 2 < list.Length ? T("Next  ·  ", "Después  ·  ") + list[current + 2] : "";
-            back.SetEnabled(current > 0);
-            back.text = T("Back", "Atrás");
-            done.text = state.Complete ? T("Start again", "Repetir") : T("Done", "Hecho");
-            language.text = T("ES", "EN");
-#if UNITY_ANDROID && ENABLE_PICO_XR_SDK && !UNITY_EDITOR
-            room.text = passthrough ? T("Sky", "Cielo") : T("Room", "Entorno");
-#endif
-            lastSecond = Now;
-            foreach (var clock in clocks) clock.Refresh(lastSecond);
+            Change(change);
+            ShowGuide();
         }
 
         public void Tick()
         {
             long now = Now;
-            if (lastSecond == now) return;
-            lastSecond = now;
-            foreach (var clock in clocks) clock.Refresh(now);
-        }
-
-        public void Dispose()
-        {
-#if UNITY_ANDROID && ENABLE_PICO_XR_SDK && !UNITY_EDITOR
-            if (passthrough) ByteDance.PICO.XR.PXR_Manager.EnableVideoSeeThrough = false;
+            if (now != lastSecond) Refresh(now, false);
+#if ENABLE_INPUT_SYSTEM && !UNITY_ANDROID
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+            {
+                int focused = Array.FindIndex(panels, p => p.IsFocused);
+                if (focused >= 0) focus?.Invoke(focused);
+                else backAction?.Invoke();
+            }
 #endif
         }
 
-        private sealed class ClockView
+        private void Refresh(long now, bool changed)
         {
-            private readonly RoutineView owner;
-            private readonly Countdown timer;
-            private readonly Label digits, status;
-            private readonly Button minus, plus, toggle, reset;
-
-            public ClockView(RoutineView owner, SpatialPanel panel, int index)
+            lastSecond = now;
+            bool notify = false;
+            foreach (var clock in clocks)
             {
-                this.owner = owner;
-                timer = owner.state.timers[index];
-                var body = panel.Body;
-                body.AddToClassList("daily");
-                status = Ui.Label(body, "", "eyebrow");
-                digits = Ui.Label(body, "", "digits");
-                var adjust = Ui.Box(body, "options");
-                minus = Ui.Button(adjust, "- 1 min", () => owner.Change(() => timer.Reset(timer.minutes - 1)));
-                plus = Ui.Button(adjust, "+ 1 min", () => owner.Change(() => timer.Reset(timer.minutes + 1)));
-                var row = Ui.Box(body, "options");
-                reset = Ui.Button(row, "", () => owner.Change(() => timer.Reset(timer.minutes)));
-                toggle = Ui.Button(row, "", () => owner.Change(() => timer.Toggle(Now)));
-                toggle.AddToClassList("primary");
-                toggle.name = "toggle";
+                if (changed) clock.Changed(now);
+                else notify |= clock.Refresh(now);
             }
-
-            public void Refresh(long now)
-            {
-                int seconds = timer.Seconds(now);
-                bool ready = !timer.Running && seconds == timer.minutes * 60;
-                digits.text = $"{seconds / 60:00}:{seconds % 60:00}";
-                digits.EnableInClassList("elapsed", seconds == 0);
-                status.text = seconds == 0 ? owner.T("TIME'S UP", "TIEMPO") : timer.Running ?
-                    owner.T("RUNNING", "EN MARCHA") : ready ? owner.T("READY", "LISTO") : owner.T("PAUSED", "EN PAUSA");
-                toggle.text = seconds == 0 ? "OK" : timer.Running ? owner.T("Pause", "Pausa") :
-                    ready ? owner.T("Start", "Iniciar") : owner.T("Resume", "Seguir");
-                minus.SetEnabled(ready && timer.minutes > 1);
-                plus.SetEnabled(ready && timer.minutes < 99);
-                reset.text = owner.T("Reset", "Reiniciar");
-            }
+            if (notify && !state.muted) environment.Notify();
+            UpdateStepClock(now);
+            UpdateDock();
         }
+
+        private void Page(string name, Action back = null)
+        {
+            backAction = back;
+            stepClock = null;
+            header.Clear();
+            body.Clear();
+            center.InvalidateButtons();
+            Ui.Box(header, "handle").pickingMode = PickingMode.Ignore;
+            body.name = name;
+            if (back != null)
+                new Control(header, "back", Mark.Back, "", back, "round").tooltip = T("Back", "Volver");
+        }
+
+        private void Heading(string title)
+        {
+            Ui.Label(header, title, "page-title");
+        }
+
+        private void ShowGuide()
+        {
+            Page("guide");
+            header.Add(new OrbitIcon(Mark.Orbit));
+            Ui.Label(header, "Orbit", "wordmark");
+            new Control(header, "library", Mark.Library, T("Routines", "Rutinas"), () => Library(state.selected / 4));
+            new Control(header, "language", Mark.None, T("ES", "EN"), () =>
+            {
+                ChangeGuide(() => state.spanish = !state.spanish);
+                BuildDock(hud, focus);
+            }, "language").tooltip = T("Español", "English");
+            new Control(header, "settings", Mark.Sliders, "", Settings, "round").tooltip = T("Settings", "Ajustes");
+            var list = state.Active;
+            int current = state.Current;
+            var hero = Ui.Box(body, "hero");
+            var art = Ui.Box(hero, "artwork");
+            art.style.backgroundImage = Art(list);
+            var context = Ui.Box(hero, "context");
+            var eyebrow = Ui.Label(context, state.Complete ? T("COMPLETE", "COMPLETADO") :
+                T("STEP ", "PASO ") + (current + 1) + " / " + state.StepCount, "eyebrow");
+            eyebrow.EnableInClassList("finished", state.Complete);
+            var title = Ui.Label(context, list.Title(state.spanish), "routine-title");
+            if (title.text.Length > 15) title.AddToClassList("long-title");
+            var track = Ui.Box(context, "track");
+            for (int i = 0; i < state.StepCount; i++)
+            {
+                var segment = Ui.Box(track, "segment");
+                segment.EnableInClassList("filled", state.Done(i));
+                segment.EnableInClassList("current", i == current);
+            }
+
+            var detail = Ui.Box(body, "detail");
+            var instruction = Ui.Label(detail, state.Complete ? T("All done!", "¡Todo listo!") :
+                list.steps[current].Text(state.spanish), "instruction");
+            if (instruction.text.Length > 50) instruction.AddToClassList("long-text");
+            if (!state.Complete && list.steps[current].minutes > 0)
+            {
+                stepClock = new Control(detail, "step-timer", Mark.Clock, "", () =>
+                    Change(() => state.ToggleStepClock(Now)), "step-timer");
+                UpdateStepClock(Now);
+            }
+
+            int next = state.PendingFrom(current + 1);
+            var peek = Ui.Box(body, "peek");
+            peek.Add(new OrbitIcon(next < state.StepCount ? Mark.Arrow : Mark.Check));
+            string preview;
+            if (state.Complete) preview = T("Every step is checked.", "Has completado todos los pasos.");
+            else if (next == state.StepCount) preview = T("Last step", "Último paso");
+            else preview = T("Next  ·  ", "Después  ·  ") + list.steps[next].Text(state.spanish);
+            Ui.Label(peek, preview, "preview");
+
+            var actions = Ui.Box(body, "row");
+            var previous = new Control(actions, "previous", Mark.Back, "", () => ChangeGuide(state.Back), "round");
+            previous.SetEnabled(current > 0);
+            previous.tooltip = T("Undo previous step", "Deshacer el paso anterior");
+            new Control(actions, "steps", Mark.List, T("Steps", "Pasos"), () => Checklist(Math.Min(current, state.StepCount - 1) / 4));
+            new Control(actions, "advance", state.Complete ? Mark.Reset : Mark.Check,
+                state.Complete ? T("Start again", "Repetir") : T("Done", "Hecho"),
+                () => ChangeGuide(state.Advance), "primary");
+        }
+
+        private void UpdateStepClock(long now)
+        {
+            if (stepClock == null || state.Complete) return;
+            int i = state.ClockForStep();
+            stepClock.SetEnabled(i >= 0);
+            if (i < 0)
+            {
+                stepClock.Set(Mark.Clock, T("Both timers in use", "Los dos relojes están ocupados"));
+                return;
+            }
+            var timer = state.timers[i];
+            string id = i == 0 ? "A" : "B";
+            int seconds = timer.Seconds(now);
+            if (timer.Ready)
+                stepClock.Set(Mark.Clock, T("Start ", "Iniciar ") + id + "  ·  " + state.Active.steps[state.Current].minutes + " min");
+            else if (seconds == 0) stepClock.Set(Mark.Check, T("Dismiss ", "Aceptar ") + id);
+            else stepClock.Set(timer.paused ? Mark.Play : Mark.Pause,
+                (timer.paused ? T("Resume ", "Reanudar ") : T("Pause ", "Pausar ")) + id +
+                $"  ·  {seconds / 60:00}:{seconds % 60:00}");
+        }
+
+        private static Texture2D Art(Routine routine)
+        {
+            string key = Array.IndexOf(RoutineLibrary.Originals, routine) >= 0 ? routine.id : "custom";
+            return Resources.Load<Texture2D>("Artwork/" + key);
+        }
+
+        public void Dispose() => environment.Dispose();
     }
 }

@@ -51,7 +51,7 @@ namespace Orbit.Runtime
                     new SpatialPanel(transform, world, style, "Orbit", "O", "DAILY", 0, "Daily"),
                     new SpatialPanel(transform, world, style, "Timer B", "B", "ORBIT", 1, "Daily")
                 };
-                routines = new RoutineView(panels, view);
+                routines = new RoutineView(panels, view, sky, ResetLayout);
             }
 #if UNITY_ANDROID && ENABLE_PICO_XR_SDK && !UNITY_EDITOR
             gameObject.AddComponent<ByteDance.PICO.XR.PXR_Manager>();
@@ -102,11 +102,17 @@ namespace Orbit.Runtime
             hud.styleSheets.Add(style);
             hud.AddToClassList("hud");
             hud.pickingMode = PickingMode.Ignore;
+            if (!developerMode)
+            {
+                hud.styleSheets.Add(Resources.Load<StyleSheet>("Daily"));
+                routines.BuildDock(hud, Focus);
+                return;
+            }
             Ui.Label(hud, "O R B I T   /   WORKSPACE", "brand");
             var dock = Ui.Box(hud, "dock");
-            Ui.Button(dock, developerMode ? "Terminal" : "Timer A", () => Focus(0));
-            Ui.Button(dock, developerMode ? "Editor" : "Orbit", () => Focus(1));
-            Ui.Button(dock, developerMode ? "Assistant" : "Timer B", () => Focus(2));
+            Ui.Button(dock, "Terminal", () => Focus(0));
+            Ui.Button(dock, "Editor", () => Focus(1));
+            Ui.Button(dock, "Assistant", () => Focus(2));
             Ui.Button(dock, "Reset layout", ResetLayout).AddToClassList("reset");
             Ui.Label(hud, "Drag a title bar to move   •   Scroll for depth   •   Click a tool twice to return", "hint");
         }
@@ -115,12 +121,21 @@ namespace Orbit.Runtime
         {
             bool focus = !panels[index].IsFocused;
             for (int i = 0; i < panels.Length; i++)
+            {
                 panels[i].SetFocused(focus && i == index);
+                if (!developerMode) panels[i].SetVisible(!focus || i == index);
+            }
+            routines?.LayoutChanged();
         }
 
         private void ResetLayout()
         {
-            foreach (var panel in panels) panel.Reset();
+            foreach (var panel in panels)
+            {
+                panel.SetVisible(true);
+                panel.Reset();
+            }
+            routines?.LayoutChanged();
             PlayerPrefs.Save();
         }
 
@@ -133,7 +148,8 @@ namespace Orbit.Runtime
         private void FitView()
         {
             aspect = view.aspect;
-            float halfHeight = Mathf.Max(0.5f, 0.85f / Mathf.Max(aspect, 0.1f));
+            float halfHeight = developerMode ? Mathf.Max(.5f, .85f / Mathf.Max(aspect, .1f))
+                : Mathf.Max(.448f, .815f / Mathf.Max(aspect, .1f));
             view.fieldOfView = 2 * Mathf.Rad2Deg * Mathf.Atan(halfHeight);
         }
 
