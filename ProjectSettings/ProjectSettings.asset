@@ -18,3 +18,9 @@ PlayerSettings:
     Standalone: com.atorcam102.orbitworkspace
     Android: com.atorcam102.orbitworkspace
   activeInputHandler: 1
+  AndroidMinSdkVersion: 29
+  AndroidTargetArchitectures: 2
+  scriptingBackend:
+    Android: 1
+  scriptingDefineSymbols:
+    Android: ENABLE_PICO_XR_SDK

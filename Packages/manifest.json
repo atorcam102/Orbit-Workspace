@@ -1,11 +1,23 @@
 {
   "dependencies": {
+    "com.bytedance.pico.xr": "https://github.com/Pico-Developer/PICO-Unity-SDK.git?path=/XR#a4010e79840d27b66e1dc564784217f7a1ea6654",
+    "com.unity.collections": "2.6.2",
     "com.unity.inputsystem": "1.20.2",
+    "com.unity.modules.animation": "1.0.0",
+    "com.unity.modules.imageconversion": "1.0.0",
     "com.unity.modules.imgui": "1.0.0",
     "com.unity.modules.jsonserialize": "1.0.0",
     "com.unity.modules.physics": "1.0.0",
+    "com.unity.modules.tilemap": "1.0.0",
     "com.unity.modules.uielements": "1.0.0",
+    "com.unity.modules.unitywebrequesttexture": "1.0.0",
+    "com.unity.modules.video": "1.0.0",
+    "com.unity.modules.xr": "1.0.0",
     "com.unity.test-framework": "1.4.6",
+    "com.unity.ugui": "2.0.0",
+    "com.unity.xr.hands": "1.6.1",
+    "com.unity.xr.interaction.toolkit": "3.3.2",
+    "com.unity.xr.management": "4.5.4",
     "com.unity.xr.openxr": "1.19.0"
   }
 }

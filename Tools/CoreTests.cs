@@ -51,6 +51,21 @@ internal static class CoreTests
         Check(!DemoTools.Reply("explain", file).Contains("Time.deltaTime"), "Avoid stale demo answer");
     }
 
+    private static void HandInteraction()
+    {
+        var gesture = new PinchGesture();
+        Check(gesture.Sample(true, true) == PinchGesture.Phase.Idle, "No grab on initial closed hand");
+        Check(gesture.Sample(true, false) == PinchGesture.Phase.Idle, "Open hand arms gesture");
+        Check(gesture.Sample(true, true) == PinchGesture.Phase.Begin, "Pinch starts one grab");
+        Check(gesture.Sample(true, true) == PinchGesture.Phase.Hold, "Sustained pinch does not retrigger");
+        Check(gesture.Sample(false, true) == PinchGesture.Phase.Release, "Lost tracking drops grab");
+        Check(gesture.Sample(false, false) == PinchGesture.Phase.Idle, "Tracking loss releases only once");
+        Check(gesture.Sample(true, true) == PinchGesture.Phase.Idle, "Reacquisition cannot steal a panel");
+        gesture.Sample(true, false);
+        Check(gesture.Sample(true, true) == PinchGesture.Phase.Begin, "Fresh pinch after tracking loss");
+        Check(gesture.Sample(true, false) == PinchGesture.Phase.Release, "Open fingers end grab");
+    }
+
     private sealed class FakeHandler : HttpMessageHandler
     {
         public HttpStatusCode Code = HttpStatusCode.OK;
@@ -87,6 +102,7 @@ internal static class CoreTests
         {
             Storage(directory);
             Commands();
+            HandInteraction();
             Transport().GetAwaiter().GetResult();
             Console.WriteLine($"{passed} checks passed");
             return 0;

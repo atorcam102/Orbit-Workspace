@@ -61,6 +61,10 @@ namespace Orbit.Runtime
             DeveloperTools.Editor(panels[1].Body, file, canSave);
             assistant = new AssistantView(panels[2].Body, file, ollamaModel);
             CreateDock(theme);
+#if UNITY_ANDROID && ENABLE_PICO_XR_SDK && !UNITY_EDITOR
+            gameObject.AddComponent<ByteDance.PICO.XR.PXR_Manager>();
+            gameObject.AddComponent<PicoHandInput>().Initialize(view, panels);
+#endif
         }
 
         private void CreateDock(ThemeStyleSheet theme)
@@ -104,7 +108,7 @@ namespace Orbit.Runtime
 
         private void Update()
         {
-            if (!Mathf.Approximately(view.aspect, aspect)) FitView();
+            if (!view.stereoEnabled && !Mathf.Approximately(view.aspect, aspect)) FitView();
         }
 
         private void FitView()

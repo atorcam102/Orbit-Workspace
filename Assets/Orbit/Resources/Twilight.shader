@@ -9,16 +9,30 @@ Shader "Orbit/Twilight"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            #pragma target 3.0
+            #pragma target 3.5
+            #pragma multi_compile_instancing
             #include "UnityCG.cginc"
 
-            struct SkyVertex { float4 position : SV_POSITION; float3 ray : TEXCOORD0; };
+            struct SkyInput
+            {
+                float4 vertex : POSITION;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+            struct SkyVertex
+            {
+                float4 position : SV_POSITION;
+                float3 ray : TEXCOORD0;
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
 
-            SkyVertex vert(float4 vertex : POSITION)
+            SkyVertex vert(SkyInput input)
             {
                 SkyVertex o;
-                o.position = UnityObjectToClipPos(vertex);
-                o.ray = vertex.xyz;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_INITIALIZE_OUTPUT(SkyVertex, o);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+                o.position = UnityObjectToClipPos(input.vertex);
+                o.ray = input.vertex.xyz;
                 return o;
             }
 
@@ -67,6 +81,7 @@ Shader "Orbit/Twilight"
 
             float4 frag(SkyVertex input) : SV_Target
             {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 float3 dir = normalize(input.ray);
                 float3 rgb = landscape(float3(dir.x, abs(dir.y), dir.z));
                 if (dir.y < 0)

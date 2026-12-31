@@ -3,11 +3,13 @@ using UnityEngine.UIElements;
 
 namespace Orbit.Runtime
 {
-    // Pointer input is isolated from the tools. A tracked grab can drive MoveTo directly.
+    // Both desktop drags and tracked hand grabs share movement bounds and storage.
     public sealed class SpatialPanel
     {
         public const float Density = 600f;
         private readonly Transform pose;
+        public Transform Surface => pose;
+        private readonly VisualElement frame;
         private readonly Vector3 home;
         private readonly Quaternion rotation;
         private readonly string layoutKey;
@@ -48,7 +50,7 @@ namespace Orbit.Runtime
 
             VisualElement root = document.rootVisualElement;
             root.styleSheets.Add(style);
-            var frame = Ui.Box(root, "frame");
+            frame = Ui.Box(root, "frame");
             frame.AddToClassList(side == 0 ? "editor" : side < 0 ? "terminal" : "assistant");
             var header = Ui.Box(frame, "header");
             Ui.Label(header, icon, "icon");
@@ -90,6 +92,12 @@ namespace Orbit.Runtime
                 SavePosition();
                 e.StopPropagation();
             });
+        }
+
+        public void SetHandFeedback(bool hover, bool grabbed)
+        {
+            frame.EnableInClassList("aimed", hover);
+            frame.EnableInClassList("moving", grabbed || pointer != -1);
         }
 
         public void MoveTo(Vector3 point)

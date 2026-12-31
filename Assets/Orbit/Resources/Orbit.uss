@@ -10,6 +10,7 @@
     border-radius: 30px;
     overflow: hidden;
 }
+.frame.aimed { border-color: #9de7d1; border-width: 3px; }
 .frame.moving {
     border-color: #93ceff;
     background-color: rgba(26, 34, 52, 0.94);

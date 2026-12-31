@@ -1,12 +1,13 @@
 # Validation
 
-## Checks performed for the initial source
+## Checks performed outside the Unity Editor
 
 | Check | Result |
 | --- | --- |
-| Windows core runner | 22 checks passed, including UTF-8 save/reopen, edit visibility, command isolation, demo responses and a fake HTTP handler for success, failure and cancellation. |
+| Windows core runner | 31 checks passed, including nine checks of pinch transitions, loss of tracking and recovery. Storage, demo tools and HTTP handling are tested independently of the Unity scene. |
 | Roslyn C# 9 | Runtime sources and Play Mode test source compiled with warnings as errors using .NET Standard 2.1 references, UnityEngine.Modules 6000.6.12 from the BepInEx NuGet feed, and Unity's test framework and NUnit sources/references for the test. |
-| Direct3D shader check | Windows SDK FXC compiled the vertex and pixel entry points against Unity 6000.6.12f1's built-in shader includes. This checks HLSL only, outside ShaderLab. |
+| Android conditional code | Roslyn compiled the adapter against the pinned SDK's hand API source and hand data types, with test substitutes for native calls, settings and the manager. This is a signature check only. |
+| Direct3D shader check | Windows SDK FXC compiled the vertex and pixel entry points for mono and stereo instancing against Unity 6000.6.12f1's built-in shader includes. This checks HLSL only, outside ShaderLab. |
 | Unity, Android, PICO, live Ollama | Pending. The development machine lacked a Unity Editor installation, PICO hardware and an Ollama server. |
 
 The external Unity reference package exposes some non-public APIs. The panel settings used by the project were checked against Unity's public documentation. External compilation does not validate Unity's assembly boundaries, serialized assets, player stripping, package resolution or graphics output. The reference DLLs and build products are excluded from the repository.
