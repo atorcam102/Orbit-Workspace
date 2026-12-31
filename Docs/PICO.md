@@ -40,7 +40,9 @@ Orbit requests spatial data access when you choose card tracking. If access is d
 
 ## Rebuild the APK
 
-Select **Orbit → Build PICO APK** in the Android editor. The build checks that PICO XR is selected for startup and writes `Builds/Android/OrbitWorkspace.apk`. The app uses the Android Activity entry point required by PICO, with Vulkan and OpenGL ES 3 as in the [PICO XR template](https://github.com/Pico-Developer/PICO-Unity-Project-Templates/blob/main/PICOXR/ProjectSettings/ProjectSettings.asset). The build includes only Workspace.unity. Daily routines do not use a model or request a connection.
+Select **Orbit → Build PICO APK** in the Android editor. The build requires ARM64, IL2CPP and exactly one PICO XR startup loader. It writes `Builds/Android/OrbitWorkspace.apk`. The app uses the Android Activity entry point required by PICO, with Vulkan and OpenGL ES 3 as in the [PICO XR template](https://github.com/Pico-Developer/PICO-Unity-Project-Templates/blob/main/PICOXR/ProjectSettings/ProjectSettings.asset). The build includes only Workspace.unity. Daily routines do not use a model or request a connection.
+
+A fresh Android import can recreate the PICO resource before Unity has registered the checked-in settings. This happened in the first clean build, which produced an installable APK with several features off. [OrbitPicoSettings](../Assets/Orbit/Editor/OrbitPicoSettings.cs) restores hands-only aiming, local anchors, AR Foundation, passthrough and image tracking before building. It checks the generated manifest after the PICO build callback. On Windows, run `.\\Tools\\Test-PicoApk.ps1` with `UNITY_EDITOR` set to inspect the signature, application ID, Unity activity, native libraries and actual manifest after Gradle packaging. The check rejects the original faulty APK.
 
 For a batch build, close the project in the Editor, set `UNITY_EDITOR` to the full path of Unity.exe and run from the project root in PowerShell.
 
@@ -58,4 +60,4 @@ pico-cli emulator create --avd OrbitWorkspace
 .\Tools\Run-Pico.ps1
 ```
 
-Create the AVD once. The helper starts it if needed and checks its name before installing or replacing the APK. It will not deploy to a connected phone. See [testing notes](Testing.md) for validation limits.
+Create the AVD once. On Windows the installer script also invokes the APK check when the Unity editor or Android SDK is configured. On first launch the system asks for hand tracking access. Review the PICO notice before choosing. The helper starts it if needed and checks its name before installing or replacing the APK. It will not deploy to a connected phone. See [testing notes](Testing.md) for validation limits.

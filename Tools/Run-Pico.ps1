@@ -13,6 +13,9 @@ if (!(Test-Path -LiteralPath $Apk -PathType Leaf)) {
 foreach ($tool in @($PicoCli, $Adb)) {
     if (!(Get-Command $tool -ErrorAction SilentlyContinue)) { throw "Tool not found: $tool" }
 }
+if ($env:OS -eq 'Windows_NT' -and ($env:UNITY_EDITOR -or $env:ANDROID_HOME)) {
+    & (Join-Path $PSScriptRoot 'Test-PicoApk.ps1') -Apk $Apk
+}
 
 # Look up the named AVD. Never deploy to a phone or headset connected over USB.
 function Find-OrbitEmulator {
@@ -22,15 +25,28 @@ function Find-OrbitEmulator {
         if ($line -notmatch '^(emulator-[0-9]+)\s+device\s*$') { continue }
         $serial = $Matches[1]
         $name = & $Adb -s $serial emu avd name
-        if (!$LASTEXITCODE -and ($name -contains $Avd)) { return $serial }
+        if (!$LASTEXITCODE -and ($name -contains $Avd)) {
+            $boot = & $Adb -s $serial shell getprop sys.boot_completed
+            if (!$LASTEXITCODE -and ($boot -contains '1')) { return $serial }
+        }
     }
 }
 
-$device = Find-OrbitEmulator
+function Wait-OrbitEmulator([int]$seconds) {
+    # ADB can briefly list an already running AVD as offline after Unity exits.
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        $serial = Find-OrbitEmulator
+        if ($serial) { return $serial }
+        Start-Sleep -Milliseconds 500
+    } while ($timer.Elapsed.TotalSeconds -lt $seconds)
+}
+
+$device = Wait-OrbitEmulator 5
 if (!$device) {
     & $PicoCli emulator start --avd $Avd
     if ($LASTEXITCODE) { throw "Cannot start $Avd. Create it first with pico-cli emulator create --avd $Avd." }
-    $device = Find-OrbitEmulator
+    $device = Wait-OrbitEmulator 60
 }
 if (!$device) { throw "Could not identify $Avd through ADB. No APK installed." }
 

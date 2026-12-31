@@ -49,10 +49,12 @@ namespace Orbit.Editor
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
                 throw new BuildFailedException("Switch the active build target to Android first.");
 
+            OrbitPicoSettings.Prepare();
             var settings = XRGeneralSettingsPerBuildTarget.XRGeneralSettingsForBuildTarget(BuildTargetGroup.Android);
             if (settings == null || !settings.InitManagerOnStart || settings.Manager == null ||
+                settings.Manager.activeLoaders.Count != 1 ||
                 !settings.Manager.activeLoaders.Any(loader => loader != null && loader.GetType().Name == "PXR_Loader"))
-                throw new BuildFailedException("Enable the PICO XR loader and Initialize XR on Startup for Android.");
+                throw new BuildFailedException("Use only the PICO XR loader and Initialize XR on Startup for Android.");
 
             Directory.CreateDirectory(Path.GetDirectoryName(Apk));
             bool bundle = EditorUserBuildSettings.buildAppBundle;
