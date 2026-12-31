@@ -267,3 +267,25 @@
     -unity-font-definition: url("Inter-SemiBold.ttf"); font-size: 27px; color: #ecfff9;
     flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 }
+
+/* Named points stay independent from the three board slots. */
+.launcher #places .round { margin-left: 12px; }
+.launcher #places .saved-card { min-width: 0; }
+.launcher #new-mark .pair .action { height: 74px; }
+.launcher #new-mark .wide { margin-top: 16px; }
+.launcher #remove-point .pair { margin-top: auto; }
+.launcher.marker .header { height: 82px; padding: 8px 26px 0; }
+.marker .header .handle { top: 8px; }
+.launcher.marker .body { padding: 0 28px 20px; }
+.launcher .mark-tip, .launcher .mark-distance { font-size: 22px; color: #d3def0; -unity-text-align: middle-center; }
+.launcher .mark-distance { margin-bottom: 12px; }
+.mark-row { flex-direction: row; align-items: center; justify-content: space-between; height: 91px; }
+.mark-row > .glyph { width: 70px; height: 70px; color: #96f2d5; }
+.mark-row .action.round { width: 70px; height: 70px; }
+.launcher.marker .action#save-mark { height: 64px; margin-top: auto; }
+.launcher.marker .page-title, .launcher.guidance .page-title { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.launcher.guidance .header { height: 102px; padding: 12px 37px 0; }
+.launcher.guidance .header > .glyph { width: 61px; height: 61px; color: #a4ffdc; }
+.launcher.guidance .guide-range { color: #a4ffdc; font-size: 34px; margin-left: 20px; -unity-font-definition: url("Inter-SemiBold.ttf"); }
+.launcher.guidance .guide-detail { color: #ecf7ff; font-size: 25px; margin-left: 75px; padding-top: 5px; }
+.launcher .range-choice .action.selected { color: #112d2b; background-color: #9af4d6; border-color: #ccffeb; transition-duration: 0s; }

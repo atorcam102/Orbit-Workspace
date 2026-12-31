@@ -27,6 +27,9 @@ namespace Orbit.Tests
                 PlayerPrefs.DeleteKey(key);
             }
             originals.Clear();
+            Backup("Orbit.Places.desktop.v1");
+            Backup("Orbit.Places.desktop.v1.mirror");
+            Backup("Orbit.Places.desktop.v1.unreadable");
             Backup("Orbit.Routines.v1");
             Backup(SaveKey);
             Backup(SaveKey + ".mirror");
@@ -58,6 +61,9 @@ namespace Orbit.Tests
             PlayerPrefs.DeleteKey("Orbit.BoardDraft.v1");
             PlayerPrefs.DeleteKey("Orbit.Board.v1");
             PlayerPrefs.DeleteKey("Orbit.Board.v1.unreadable");
+            PlayerPrefs.DeleteKey("Orbit.Places.desktop.v1");
+            PlayerPrefs.DeleteKey("Orbit.Places.desktop.v1.mirror");
+            PlayerPrefs.DeleteKey("Orbit.Places.desktop.v1.unreadable");
             PlayerPrefs.DeleteKey("Orbit.Routines.v1");
             for (int i = -1; i <= 1; ++i)
             {

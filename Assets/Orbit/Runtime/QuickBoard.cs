@@ -157,6 +157,7 @@ namespace Orbit.Runtime
 
         private void ShowCards()
         {
+            EndSpotView();
             modal = false;
             durationInput = null;
             back = null;
@@ -262,6 +263,7 @@ namespace Orbit.Runtime
             session.Room?.Tick(Array.Exists(placements, p => p != null && p.UsesCard));
             foreach (var place in placements) place?.Tick();
             TickProximity();
+            if (modal) TickSpot();
             if (modal) durationInput?.Invoke();
 #if ENABLE_INPUT_SYSTEM && !UNITY_ANDROID
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
@@ -281,6 +283,8 @@ namespace Orbit.Runtime
 
         public void Dispose()
         {
+            disposed = true;
+            targetLabel?.Dispose();
             proximityNotice?.Dispose();
             foreach (var place in placements) place?.Dispose();
         }

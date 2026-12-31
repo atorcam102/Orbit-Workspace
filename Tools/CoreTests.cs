@@ -418,6 +418,19 @@ internal static class CoreTests
         Check(!gate.Outside && events == 2, "An unresolved reference never triggers a reminder");
     }
 
+    private static void Guidance()
+    {
+        var right = new Bearing(1, 0, 1);
+        Check(right.Degrees == 0 && !right.Centered && !right.Behind, "A rightward mark points right");
+        Check(new Bearing(0, 1, 2).Degrees == -90 && new Bearing(0, -1, 2).Degrees == 90,
+            "Vertical guide arrows use screen orientation");
+        Check(new Bearing(-1, 0, -3).Degrees == 180 && new Bearing(1, 0, -3).Degrees == 0,
+            "Marks behind the user indicate a turn on the correct side");
+        Check(new Bearing(.03f, 0, 1.4f).Centered && !new Bearing(0, 0, -1).Centered, "Point forward only inside the aim cone");
+        Check(new Bearing(0, .3f, .4f).Arrived && !new Bearing(0, .3f, .5f).Arrived,
+            "Arrival accounts for height as well as horizontal distance");
+    }
+
     public static int Main()
     {
         string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString())).FullName;
@@ -431,6 +444,7 @@ internal static class CoreTests
             ClockLinks();
             EverydayBoard();
             Proximity();
+            Guidance();
             ExactTimes();
             Transport().GetAwaiter().GetResult();
             Console.WriteLine($"{passed} checks passed");

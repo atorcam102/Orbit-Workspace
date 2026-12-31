@@ -21,6 +21,8 @@ namespace Orbit.Runtime
         private bool movingByHand;
         private readonly Vector3 home;
         private readonly bool stationary;
+        private bool marker, tray;
+        internal bool IsMarker => marker;
         private Camera desktop;
         internal System.Action HandDrop { get; set; }
         internal System.Func<bool> HandCanMove { get; set; }
@@ -36,12 +38,12 @@ namespace Orbit.Runtime
         public bool IsVisible { get; private set; } = true;
         public bool IsPinned { get; private set; }
         public bool IsGathered { get; private set; }
-        public bool CanMove => IsVisible && !stationary && !IsFocused && options == null &&
+        public bool CanMove => IsVisible && (!stationary || marker) && !IsFocused && options == null &&
             (HandCanMove?.Invoke() ?? !IsPinned);
         internal bool HasOptions => options != null;
         internal Pose RestingPose => IsPinned ? placement : new Pose(position, looseRotation);
         internal const float CompactScale = .62f;
-        internal Vector2 HalfSize => halfSize * (Compact ? CompactScale : 1f);
+        internal Vector2 HalfSize => (marker ? document.worldSpaceSize / (2 * Density) : halfSize) * (Compact ? CompactScale : 1f);
         // A gathered panel still owns an anchor. Its visible copy may be far from that anchor.
         internal Pose LayoutPose => FitLayout(IsPinned && !IsGathered ? placement :
             new Pose(position, looseRotation), HalfSize);
@@ -309,6 +311,53 @@ namespace Orbit.Runtime
             looseRotation = at.rotation;
         }
 
+        // Reuse the launcher collider for mark placement so the same pinch, drag and
+        // depth controls work without occupying or moving a board slot.
+        internal void ShowMarker(Transform eye, bool device)
+        {
+            FaceViewer(eye);
+            marker = true;
+            frame.AddToClassList("marker");
+            document.worldSpaceSize = new Vector2(560, 330);
+            desktop = device ? null : eye.GetComponent<Camera>();
+        }
+
+        internal void ShiftMarker(Transform eye, float change)
+        {
+            if (!marker) return;
+            Vector3 delta = position - eye.localPosition;
+            if (desktop != null) MoveTo(position + Vector3.forward * change);
+            else
+            {
+                var bounded = RoomSpace.InReach(position + delta.normalized * change, eye.localPosition, looseRotation);
+                position = bounded.position;
+                looseRotation = bounded.rotation;
+                Present();
+            }
+        }
+
+        internal void FollowView(Transform eye)
+        {
+            if (!tray)
+            {
+                tray = true;
+                frame.AddToClassList("guidance");
+                document.worldSpaceSize = new Vector2(850, 187);
+            }
+            pose.SetPositionAndRotation(eye.TransformPoint(new Vector3(0, -.26f, 1) * 1.65f), eye.rotation);
+        }
+
+        internal void EndSpecialView(Transform eye)
+        {
+            if (!marker && !tray) return;
+            marker = tray = false;
+            desktop = null;
+            frame.RemoveFromClassList("marker");
+            frame.RemoveFromClassList("guidance");
+            document.worldSpaceSize = fullSize;
+            FaceViewer(eye);
+        }
+
         internal void PlaceNew(Pose relative, Pose view)
         {
             var at = relative.GetTransformedBy(view);
@@ -384,7 +433,7 @@ namespace Orbit.Runtime
 
         public void SavePosition()
         {
-            if (!IsFocused && !IsPinned) StorePosition(position, looseRotation);
+            if (!stationary && !IsFocused && !IsPinned) StorePosition(position, looseRotation);
         }
 
         private void StorePosition(Vector3 at, Quaternion facing)

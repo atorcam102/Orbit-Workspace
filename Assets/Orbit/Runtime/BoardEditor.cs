@@ -70,10 +70,16 @@ namespace Orbit.Runtime
             ShowCards();
         }
 
+        private void ShortName(string title, string hint, string initial, Action cancel, Action<string> accept)
+        {
+            Compose(new QuickCard(), -1, null, title, initial, hint, QuickCard.TitleLength, false,
+                cancel, text => accept(text.Trim()), saveDraft: false);
+        }
+
         private void Compose(QuickCard card, int row, string resume, string title,
             string initial, string hint, int limit, bool allowEmpty,
             Action cancel, Action<string> accept, Action<string> another = null, Action remove = null,
-            bool offerLists = false)
+            bool offerLists = false, bool saveDraft = true)
         {
             string value = resume ?? initial;
             if (resume != null) title = T("Recovered draft", "Borrador recuperado");
@@ -87,7 +93,7 @@ namespace Orbit.Runtime
             void Finish(Action action)
             {
                 flush?.Pause();
-                ClearDraft();
+                if (saveDraft) ClearDraft();
                 action();
             }
             Render();
@@ -117,14 +123,17 @@ namespace Orbit.Runtime
                     if (text != value)
                     {
                         value = text;
-                        flush?.Pause();
-                        if (text == initial || string.IsNullOrWhiteSpace(text)) ClearDraft();
-                        else
+                        if (saveDraft)
                         {
-                            draft.text = value;
-                            PlayerPrefs.SetString(DraftKey, JsonUtility.ToJson(draft));
-                            // Focus loss and app pause also flush PlayerPrefs.
-                            flush = body.schedule.Execute(PlayerPrefs.Save).StartingIn(600);
+                            flush?.Pause();
+                            if (text == initial || string.IsNullOrWhiteSpace(text)) ClearDraft();
+                            else
+                            {
+                                draft.text = value;
+                                PlayerPrefs.SetString(DraftKey, JsonUtility.ToJson(draft));
+                                // Focus loss and app pause also flush PlayerPrefs.
+                                flush = body.schedule.Execute(PlayerPrefs.Save).StartingIn(600);
+                            }
                         }
                     }
                     if (templates != null) templates.style.display = text.Length == 0 ? DisplayStyle.Flex : DisplayStyle.None;

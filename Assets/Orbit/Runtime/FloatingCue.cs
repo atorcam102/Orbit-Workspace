@@ -58,6 +58,18 @@ namespace Orbit.Runtime
             surface.SetPositionAndRotation(eye.TransformPoint(new Vector3(0, offset, 1) * 1.12f), eye.rotation);
         }
 
+        internal void At(Vector3 localPoint, string name)
+        {
+            var eye = camera.transform;
+            var point = eye.parent.TransformPoint(localPoint);
+            var toward = point - eye.position;
+            if (Vector3.Dot(toward, eye.forward) < .15f) { Hide(); return; }
+            Show(name);
+            float scale = Mathf.Clamp(toward.magnitude * .058f, .022f, .19f);
+            surface.localScale = Vector3.one * scale;
+            surface.SetPositionAndRotation(point, eye.rotation);
+        }
+
         public void Hide()
         {
             until = 0;

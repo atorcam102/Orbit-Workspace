@@ -9,6 +9,7 @@ namespace Orbit.Runtime
     {
         private VisualElement Page(string id, string title, Action goBack)
         {
+            EndSpotView();
             if (!modal && Device) launcher.FaceViewer(session.Camera.transform);
             modal = true;
             durationInput = null;
@@ -43,6 +44,7 @@ namespace Orbit.Runtime
         {
             var body = Page("board-home", null, Any ? ShowCards : (Action)null);
             var head = launcher.Header;
+            new Control(head, "find", Mark.Locate, T("Find", "Buscar"), () => FindItems());
             new Control(head, "board-language", Mark.None, T("ES", "EN"), () =>
             {
                 session.State.spanish = !session.State.spanish;

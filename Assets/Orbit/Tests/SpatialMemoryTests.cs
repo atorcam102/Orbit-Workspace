@@ -72,5 +72,65 @@ namespace Orbit.Tests
             Assert.IsFalse(PlayerPrefs.HasKey("Orbit.BoardPlace.v1.desktop.1"));
             CheckHandRay(1, "toggle");
         }
+
+        [UnityTest]
+        public IEnumerator MarkAnItemFollowTheGuideAndDeleteItWithoutTakingAPanelSlot()
+        {
+            yield return OpenBoard();
+            yield return Tap("new-note", "Launcher");
+            yield return Write("Leave this alone");
+            yield return Tap("create", "Panel 1");
+            CheckHandRay(3, "find", "new-note");
+            yield return Tap("find", "Launcher");
+            CaptureWorkspace("MarkItem");
+            CheckHandRay(3, "mark-wallet", "custom-mark");
+            yield return Tap("mark-wallet", "Launcher");
+            CheckHandRay(3, "mark-nearer", "mark-further", "save-mark");
+            var menu = GameObject.Find("Launcher").transform;
+            float z = menu.localPosition.z;
+            yield return Tap("mark-nearer", "Launcher");
+            Assert.Less(menu.localPosition.z, z);
+            CaptureWorkspace("MarkPlace");
+            yield return Tap("save-mark", "Launcher");
+            yield return null;
+            var root = PanelRoot("Launcher");
+            CheckHandRay(3, "go-back");
+            Assert.IsNotNull(root.Q<Label>("guide-description"));
+            var eye = Camera.main.transform;
+            var start = eye.localPosition;
+            eye.localPosition += Vector3.right * .5f;
+            yield return null;
+            yield return null;
+            CaptureWorkspace("Guide");
+            eye.localRotation = Quaternion.Euler(0, 170, 0);
+            yield return null;
+            yield return null;
+            var guidance = root.Q<Label>("guide-description").text;
+            Assert.IsTrue(guidance.Contains("Turn") || guidance.Contains("Gira"), guidance);
+            eye.localPosition = start;
+            eye.localRotation = Quaternion.identity;
+            yield return Tap("go-back", "Launcher");
+            CheckHandRay(3, "guide-0", "move-mark-0", "forget-mark-0");
+            yield return Tap("go-back", "Launcher");
+            yield return Tap("close-home", "Launcher");
+            Assert.AreEqual("Leave this alone", PanelRoot("Panel 1").Q<Label>("note-text").text);
+            yield return OpenBoard();
+            yield return Tap("create", "Panel 1");
+            yield return Tap("find", "Launcher");
+            yield return Tap("move-mark-0", "Launcher");
+            yield return Tap("mark-further", "Launcher");
+            yield return Tap("save-mark", "Launcher");
+            yield return Tap("go-back", "Launcher");
+            Assert.IsNull(PanelRoot("Launcher").Q<Button>("guide-1"));
+            yield return Tap("forget-mark-0", "Launcher");
+            yield return Tap("delete-mark", "Launcher");
+            CheckHandRay(3, "custom-mark");
+            yield return Tap("custom-mark", "Launcher");
+            yield return Write("Bufanda");
+            yield return Tap("save-mark", "Launcher");
+            yield return Tap("go-back", "Launcher");
+            StringAssert.Contains("Bufanda", PlayerPrefs.GetString("Orbit.Places.desktop.v1"));
+            Assert.IsFalse(PlayerPrefs.HasKey("Orbit.BoardDraft.v1"));
+        }
     }
 }
