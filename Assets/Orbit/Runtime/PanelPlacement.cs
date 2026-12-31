@@ -27,6 +27,8 @@ namespace Orbit.Runtime
             public bool card;
             public string id;
             public Vector3 preview;
+            public bool automatic;
+            public Pose offset = Pose.identity;
         }
 
         private readonly SpatialPanel panel;
@@ -41,7 +43,7 @@ namespace Orbit.Runtime
         private PreviewCard preview;
         private Guid anchor;
         private bool located, busy, disposed;
-        private bool linking;
+        private bool linking, failedRemoval;
         private CardTracking lastStatus;
         private string error;
         private float retryAt;
@@ -60,7 +62,12 @@ namespace Orbit.Runtime
             this.leaveFocus = leaveFocus;
             t = translate;
             key = (quick ? "Orbit.BoardPlace.v1." : "Orbit.Place.v1.") + (Device ? "pico." : "desktop.") + index;
-            if (quick && Device) panel.HandDrop = PinHere;
+            if (quick && Device)
+            {
+                panel.HandCanMove = () => !busy && (record == null ||
+                    (record.automatic && !UsesCard && located && !panel.IsGathered));
+                panel.HandDrop = RememberDrop;
+            }
             panel.SetCompact(PlayerPrefs.GetString(key + ".size") == "small");
             if (!PlayerPrefs.HasKey(key)) return;
             try
@@ -69,6 +76,7 @@ namespace Orbit.Runtime
                 if (value == null) return;
                 if (Device && !value.card && (!Guid.TryParse(value.id, out anchor) || anchor == Guid.Empty)) return;
                 if (!Device && SpatialPanel.Constrain(value.preview) != value.preview) return;
+                if (value.automatic && !RoomSpace.Valid(value.offset)) value.offset = Pose.identity;
                 Attach(value);
             }
             catch (ArgumentException) { Debug.LogWarning("Invalid panel placement. Using the movable layout."); }
@@ -83,6 +91,7 @@ namespace Orbit.Runtime
 
         internal void OpenMenu()
         {
+            failedRemoval = false;
             error = null;
             Menu();
         }
@@ -135,7 +144,7 @@ namespace Orbit.Runtime
 
         internal void Tick()
         {
-            if (record == null || busy) return;
+            if (record == null || busy || panel.AdjustingPin) return;
             if (!Device)
             {
                 preview?.SetVisible(panel.IsVisible && !panel.IsFocused && !panel.IsGathered && !panel.HasOptions);
@@ -161,6 +170,7 @@ namespace Orbit.Runtime
             else
             {
                 found = room.TryLocate(anchor, out at);
+                if (found && record.automatic) at = record.offset.GetTransformedBy(at);
                 retryAt = Time.unscaledTime + (found ? .12f : .45f);
             }
             if (found) panel.SetPlacement(at);
@@ -175,7 +185,31 @@ namespace Orbit.Runtime
             else if (panel.HasOptions) Menu();
         }
 
-        private async void PinHere()
+        private void RememberDrop()
+        {
+            if (record == null) { SavePin(true); return; }
+            if (!record.automatic || UsesCard || busy) return;
+
+            // Reuse the local anchor on a second grab. A matching pose in its coordinate
+            // system is enough to remember the new spot, with no extra device records.
+            var target = new Pose(panel.Surface.localPosition, panel.Surface.localRotation);
+            if (!room.TryLocate(anchor, out var reference) || !RoomSpace.Valid(reference))
+            {
+                located = false;
+                error = t("Tracking was lost. The previous place is safe.",
+                    "Se perdió el seguimiento. El lugar anterior sigue guardado.");
+                RefreshPin();
+                Menu();
+                return;
+            }
+            var offset = RoomSpace.ToTracking(target, reference);
+            if (!RoomSpace.Valid(offset)) return;
+            record.offset = offset;
+            panel.SetPlacement(target);
+            Persist();
+        }
+
+        private async void SavePin(bool automatic)
         {
             if (busy || record != null) return;
             busy = true;
@@ -189,7 +223,12 @@ namespace Orbit.Runtime
                     anchor = await room.SaveAsync(pose);
                     if (anchor == Guid.Empty) throw new InvalidOperationException();
                 }
-                var location = new Record { id = Device ? anchor.ToString("N") : "", preview = Device ? Vector3.zero : pose.position };
+                var location = new Record
+                {
+                    automatic = automatic,
+                    id = Device ? anchor.ToString("N") : "",
+                    preview = Device ? Vector3.zero : pose.position
+                };
                 if (disposed) record = location;
                 else Attach(location);
                 Persist();
@@ -236,6 +275,7 @@ namespace Orbit.Runtime
             }
             catch (Exception)
             {
+                failedRemoval = true;
                 error = t("Retry in the original room. Forgetting the link frees this panel but leaves the PICO anchor.",
                     "Reintenta en la sala original. Olvidar el vínculo libera el panel y conserva el anclaje en PICO.");
             }
@@ -276,6 +316,9 @@ namespace Orbit.Runtime
                         "Arrastra la barra y fija el panel. También puedes probar una tarjeta móvil en este PC.");
             if (panel.IsGathered) return t("Your saved place is intact. Return there or release this panel.",
                 "Tu sitio sigue guardado. Vuelve a él o suelta el panel.");
+            if (record.automatic && located)
+                return t("Saved here. Pinch and move again to change its place.",
+                    "Guardado aquí. Vuelve a moverlo con la pinza para cambiarlo de sitio.");
             if (!UsesCard)
                 return !Device ? t("Pinned in this desktop layout. Release to move it.", "Fijado en este escritorio. Suéltalo para moverlo.")
                     : located ? t("Saved in this room on this headset.", "Lugar guardado en estas gafas.")
@@ -312,12 +355,12 @@ namespace Orbit.Runtime
             if (busy) return;
             if (record == null)
             {
-                new Control(root, "pin-here", Mark.Pin, t("Pin here", "Fijar aquí"), PinHere, "accent");
+                new Control(root, "pin-here", Mark.Pin, t("Pin here", "Fijar aquí"), () => SavePin(false), "accent");
                 new Control(root, "link-card", Mark.Card, (Device ? t("Follow card ", "Seguir tarjeta ")
                     : t("Simulate card ", "Simular tarjeta ")) + Code, Link);
                 return;
             }
-            if (Device && !UsesCard && error != null)
+            if (Device && !UsesCard && failedRemoval && error != null)
                 new Control(root, "forget-link", Mark.Close, t("Forget link only", "Olvidar vínculo"), ForgetLink);
             else if (panel.IsGathered)
                 new Control(root, "place-return", Mark.Pin, t("Return to place", "Volver al sitio"), () =>
@@ -363,6 +406,7 @@ namespace Orbit.Runtime
         {
             disposed = true;
             panel.HandDrop = null;
+            panel.HandCanMove = null;
             preview?.Dispose();
         }
     }

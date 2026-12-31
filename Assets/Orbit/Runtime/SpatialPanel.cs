@@ -14,6 +14,8 @@ namespace Orbit.Runtime
         private readonly bool stationary;
         private Camera desktop;
         internal System.Action HandDrop { get; set; }
+        internal System.Func<bool> HandCanMove { get; set; }
+        internal bool AdjustingPin { get; private set; }
         private readonly Quaternion rotation;
         private Quaternion looseRotation;
         private readonly Vector2 halfSize;
@@ -25,7 +27,8 @@ namespace Orbit.Runtime
         public bool IsVisible { get; private set; } = true;
         public bool IsPinned { get; private set; }
         public bool IsGathered { get; private set; }
-        public bool CanMove => IsVisible && !stationary && !IsFocused && !IsPinned && options == null;
+        public bool CanMove => IsVisible && !stationary && !IsFocused && options == null &&
+            (HandCanMove?.Invoke() ?? !IsPinned);
         internal bool HasOptions => options != null;
         internal Pose RestingPose => IsPinned ? placement : new Pose(position, looseRotation);
         internal Vector2 HalfSize => halfSize * (Compact ? .62f : 1f);
@@ -190,17 +193,25 @@ namespace Orbit.Runtime
             if (!CanMove) return;
             var at = RoomSpace.InReach(requested, eyes, looseRotation);
             if (!RoomSpace.Valid(at)) return;
-            position = at.position;
-            looseRotation = at.rotation;
-            pose.SetLocalPositionAndRotation(position, looseRotation);
+            AdjustingPin = IsPinned;
+            if (!AdjustingPin)
+            {
+                position = at.position;
+                looseRotation = at.rotation;
+            }
+            pose.SetLocalPositionAndRotation(at.position, at.rotation);
         }
 
         internal void FinishHandMove(Vector3 start, bool released)
         {
+            bool adjusting = AdjustingPin;
+            AdjustingPin = false;
             if (HandDrop == null) SavePosition();
             // A tracking interruption or a tap on blank space should never write a room anchor.
             else if (released && CanMove && Vector3.Distance(pose.localPosition, start) >= .025f)
                 HandDrop.Invoke();
+            // Show the last committed placement on loss or a cancelled adjustment.
+            if (adjusting) Present();
         }
 
         internal void FaceViewer(Transform eye)

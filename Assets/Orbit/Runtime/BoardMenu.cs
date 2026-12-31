@@ -81,6 +81,10 @@ namespace Orbit.Runtime
             if (full || limit)
                 Ui.Label(body, full ? T("Choose one to put away and free a spot.", "Elige un panel para guardarlo y hacer sitio.") :
                     T("Delete a saved panel to create another.", "Elimina un panel guardado para crear otro."), "board-tip");
+            else
+                Ui.Label(body, Device
+                    ? T("Pinch to move a panel. Let go to save its place.", "Mueve el panel con la pinza y suéltalo para guardar su sitio.")
+                    : T("Drag a panel by its top bar. Orbit remembers its place.", "Arrastra un panel por la barra superior. Orbit recordará su sitio."), "board-tip");
             var bar = Ui.Box(body, "board-footer");
             int count = state.cards.FindAll(c => c.slot < 0).Count;
             if (count > 0)

@@ -294,5 +294,54 @@ namespace Orbit.Tests
             }
             finally { camera.ResetAspect(); }
         }
+
+        [UnityTest]
+        public IEnumerator NewSpaceWorksOfflineInEnglishAndPreservesSavedItems()
+        {
+            yield return OpenBoard();
+            var menu = PanelRoot("Launcher");
+            if (menu.Q<Button>("board-language").Q<Label>().text == "EN")
+                yield return Tap("board-language", "Launcher");
+            CaptureWorkspace("StartEN");
+            yield return Tap("new-list", "Launcher");
+            yield return Write("Sourdough", "another-item");
+            yield return Write("Cherry tomatoes", "another-item");
+            yield return Write("Olive oil", "another-item");
+            yield return Write("Coffee");
+            yield return Tap("item-1", "Panel 1");
+            yield return Tap("actions", "Panel 1");
+            yield return Tap("change-text", "Launcher");
+            yield return Write("Groceries");
+            yield return Tap("create", "Panel 1");
+            yield return Tap("new-note", "Launcher");
+            yield return Write("Take the spare keys when you leave.");
+            yield return Tap("create", "Panel 0");
+            yield return Tap("new-timer", "Launcher");
+            yield return Tap("duration-10", "Panel 2");
+            yield return Tap("actions", "Panel 2");
+            yield return Tap("change-text", "Launcher");
+            yield return Write("Oven");
+            yield return Tap("toggle", "Panel 2");
+            CaptureWorkspace("BoardEN");
+            yield return Tap("actions", "Panel 2");
+            Assert.IsNull(menu.Q<Button>("put-away"));
+            yield return Tap("go-back", "Launcher");
+            yield return Tap("toggle", "Panel 2");
+            yield return Tap("create", "Panel 1");
+            yield return Tap("board-settings", "Launcher");
+            yield return Tap("sky-1", "Launcher");
+            yield return Tap("go-back", "Launcher");
+            yield return Tap("close-home", "Launcher");
+            CaptureWorkspace("DayBoard");
+            yield return Tap("actions", "Panel 0");
+            yield return Tap("put-away", "Launcher");
+            yield return OpenBoard();
+            yield return Tap("create", "Panel 1");
+            yield return Tap("stored", "Launcher");
+            yield return Tap("restore-0", "Launcher");
+            Assert.AreEqual("Take the spare keys when you leave.", PanelRoot("Panel 0").Q<Label>("note-text").text);
+            Assert.AreEqual("Resume", PanelRoot("Panel 2").Q<Button>("toggle").Q<Label>().text);
+            Assert.IsTrue(PanelRoot("Panel 1").Q<Button>("item-1").ClassListContains("checked"));
+        }
     }
 }

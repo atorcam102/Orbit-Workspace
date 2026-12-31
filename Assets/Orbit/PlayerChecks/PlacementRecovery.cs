@@ -15,13 +15,18 @@ namespace Orbit.PlayerChecks
             public Guid saved;
             public bool visible;
             public Vector3 point;
-            public int requests;
+            public int requests, saves;
+            public Quaternion rotation = Quaternion.identity;
             public CardTracking Cards { get; set; }
-            public Task<Guid> SaveAsync(Pose pose) => Task.FromResult(saved);
+            public Task<Guid> SaveAsync(Pose pose)
+            {
+                saves++;
+                return Task.FromResult(saved);
+            }
             public Task<bool> ForgetAsync(Guid id) => Task.FromResult(false);
             public bool TryLocate(Guid id, out Pose pose)
             {
-                pose = new Pose(point, Quaternion.identity);
+                pose = new Pose(point, rotation);
                 return id == saved && visible;
             }
             public void RequestCards() => requests++;
@@ -54,6 +59,8 @@ namespace Orbit.PlayerChecks
                 if (!card.IsPinned || !PlayerPrefs.HasKey(key) || !PlayerPrefs.GetString(key).Contains(room.saved.ToString("N")))
                     throw new InvalidOperationException("Hand drop failed to retain the anchor UUID.");
             }
+            var expectedOffset = Pose.identity;
+            int saves = room.saves;
             var restored = new SpatialPanel(root.transform, settings, Resources.Load<StyleSheet>("Orbit"),
                 "Restored note", "", "", 0, "Quick");
             using (var place = new PanelPlacement(restored, 1, room, Camera.main.transform, (en, es) => en, () => { }, true))
@@ -63,6 +70,39 @@ namespace Orbit.PlayerChecks
                 place.Tick();
                 if (!restored.IsPinned || restored.Surface.position != room.point)
                     throw new InvalidOperationException("Reloaded note missed the simulated room location.");
+                var previous = restored.Surface.localPosition;
+                var target = new Vector3(-.25f, 1.4f, -1.45f);
+                var firstRecord = PlayerPrefs.GetString(key);
+                restored.MoveByHand(target, Vector3.up * 1.5f);
+                place.Tick();
+                if (restored.Surface.localPosition != target)
+                    throw new InvalidOperationException("Anchor tracking fought the user's grab.");
+                restored.FinishHandMove(previous, false);
+                if (restored.Surface.localPosition != previous || PlayerPrefs.GetString(key) != firstRecord)
+                    throw new InvalidOperationException("Losing the hand destroyed a saved location.");
+                restored.MoveByHand(target, Vector3.up * 1.5f);
+                restored.FinishHandMove(previous, true);
+                if (restored.Surface.localPosition != target || room.saves != saves)
+                    throw new InvalidOperationException("Moving the same note allocated another anchor.");
+                expectedOffset = new Pose(target - previous, restored.Surface.localRotation);
+            }
+            var moved = new SpatialPanel(root.transform, settings, Resources.Load<StyleSheet>("Orbit"),
+                "Moved note", "", "", 0, "Quick");
+            using (var place = new PanelPlacement(moved, 1, room, Camera.main.transform, (en, es) => en, () => { }, true))
+            {
+                room.rotation = Quaternion.Euler(0, -65, 0);
+                room.point = new Vector3(.9f, 1.1f, 1.75f);
+                place.Tick();
+                var expected = expectedOffset.GetTransformedBy(new Pose(room.point, room.rotation));
+                if (moved.Surface.localPosition != expected.position ||
+                    Quaternion.Angle(moved.Surface.localRotation, expected.rotation) > .05f)
+                    throw new InvalidOperationException("Moved panel did not follow the saved reference after restart.");
+                var before = PlayerPrefs.GetString(key);
+                moved.MoveByHand(Vector3.forward, Vector3.up * 1.5f);
+                room.visible = false;
+                moved.FinishHandMove(expected.position, true);
+                if (moved.Surface.localPosition != expected.position || PlayerPrefs.GetString(key) != before)
+                    throw new InvalidOperationException("A missing anchor changed the saved panel.");
             }
             PlayerPrefs.DeleteKey(key);
             Debug.Log("Orbit simulated board drop PASS");
