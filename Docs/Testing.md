@@ -7,11 +7,14 @@ Unity **6000.6.12f1** imported the project on Windows and built the Win64 daily 
 | Check | Result and coverage |
 | --- | --- |
 | [Core runner](../Tools/CoreTests.cs) | 78 checks passed. Routine progress, custom lists, covers, deadlines, pause and resume, pinch gestures, storage, developer tools and HTTP handling. |
+| [Print check](../Tools/Artwork/check_cards.py) | Both A4 sheets match the three Unity textures pixel for pixel. Each printed square is 80 mm across at 100% scale. |
 | [Unity Play Mode](../Assets/Orbit/Tests/WorkspaceSmokeTests.cs) | 13 tests passed. Both scenes, virtual mouse, focus, depth, card dragging and restore, compact size, saved layouts, 4:3 through 21:9 dock clearance, reference images, anchor transforms, step timers, list edits and migration from earlier saves. |
 | [Windows player](../Assets/Orbit/PlayerChecks/WindowsSmoke.cs) | Passed at 1600 × 900 and 1280 × 960. The test drives Unity Input System through a virtual mouse and checks the rendered image for missing panels. It starts both timers, changes language, moves and pins panels, drags cards B and O, releases them and uses the cover chooser. |
 | [Simulated device failures](../Assets/Orbit/PlayerChecks/PlacementRecovery.cs) | Passed in the Windows verification player. A test double supplies permission denial, missing tracking, lost and reacquired images, a failed anchor save, a successful anchor lookup and a failed removal. No real device is used by this test. |
 | [Android managed code](../Tools/Test-Pico-Managed.ps1) | Roslyn compiled the Android conditional code against the project's imported Unity, PICO and AR Foundation assemblies with warnings treated as errors. This checks C# API compatibility only. |
 | PICO emulator and headset | The emulator booted with ARM64 support. APK build, app deployment, live hand input, physical anchors, camera tracking and passthrough remain unverified. |
+
+The Windows production build and all four code checks were repeated from a fresh clone of the [runtime revision](https://github.com/atorcam102/Orbit-Workspace/commit/8a17d998b566780d39ae0535cf1ac27cf9323f47). The Windows import logged stripped AR simulation shader variants. The Orbit scene uses its own lake and twilight shaders. All three panels appeared in the camera renders.
 
 ## Reproduce the checks
 

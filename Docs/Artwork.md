@@ -4,6 +4,8 @@ Personal lists get a colored planet with their initials, drawn locally from the 
 
 The three printed targets come from `node Tools/Artwork/tags.cjs`. After changing one, run **Orbit → Refresh tracking cards** in Unity and regenerate both A4 sheets with `python Tools/Artwork/print_cards.py` and ReportLab. The reference images and the printouts must match in content and width. Each target is 600 pixels square and 80 mm across.
 
+Run `python Tools/Artwork/check_cards.py` with Pillow and pypdf installed to compare the decoded RGB pixels of both PDFs to the project's textures. This also checks the page size, placement order, orientation and dimensions. Print at actual size and measure the 50 mm line on the sheet to catch printer scaling.
+
 The scene uses the 2K HDR panoramas [Lakeside Night](https://polyhaven.com/a/lakeside_night) and [Lakeside Dawn](https://polyhaven.com/a/lakeside_dawn) from Poly Haven, photographed by Greg Zaal and processed by Jarod Guest. Both are published under [CC0](https://polyhaven.com/license). The Lake shader handles projection, exposure and colour.
 
 The interface uses the static Medium and SemiBold faces of [Inter 4.1](https://github.com/rsms/inter/releases/tag/v4.1). The [SIL Open Font License](Inter-OFL.txt) is included in this repository. The developer view uses JetBrains Mono under its own Open Font License.
