@@ -7,79 +7,43 @@ namespace Orbit.Runtime
 {
     internal sealed partial class RoutineView : IDisposable
     {
-        private const string Key = "Orbit.Routines.v2";
-        private const string OldKey = "Orbit.Routines.v1";
+        private readonly WorkspaceSession session;
         private readonly RoutineState state;
         private readonly SpatialPanel[] panels;
         private readonly SpatialPanel center;
         private readonly VisualElement body, header;
-        private readonly OrbitEnvironment environment;
         private readonly Action resetLayout;
         private readonly ClockView[] clocks;
         private readonly PanelPlacement[] placements = new PanelPlacement[3];
-        private readonly IRoomTracking room;
         private Control stepClock;
         private long lastSecond;
         private Action backAction;
         private string T(string en, string es) => state.spanish ? es : en;
         private static long Now => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
-        public RoutineView(SpatialPanel[] panels, Camera camera, Material sky, Action resetLayout)
+        public RoutineView(SpatialPanel[] panels, WorkspaceSession session, Action resetLayout)
         {
             this.panels = panels;
             this.resetLayout = resetLayout;
             center = panels[1];
             body = center.Body;
             header = center.Header;
-            state = Restore();
-            environment = new OrbitEnvironment(camera, sky);
-            environment.SetSky(state.environment);
+            this.session = session;
+            state = session.State;
             clocks = new[] { new ClockView(state, panels[0], 0, Change, OpenLinkedStep),
                 new ClockView(state, panels[2], 1, Change, OpenLinkedStep) };
-#if UNITY_ANDROID && ENABLE_PICO_XR_SDK && !UNITY_EDITOR
-            room = new PicoRoomTracking(camera);
-#else
-            room = null;
-#endif
             for (int i = 0; i < placements.Length; i++)
-                placements[i] = new PanelPlacement(panels[i], i, room, camera.transform, T, LeaveFocus);
+                placements[i] = new PanelPlacement(panels[i], i, session.Room, session.Camera.transform, T, LeaveFocus);
             placements[0].InstallPin();
             placements[2].InstallPin();
             ShowGuide();
             Refresh(Now, true);
         }
 
-        private static RoutineState Restore()
-        {
-            bool migrate = !PlayerPrefs.HasKey(Key);
-            string data = PlayerPrefs.GetString(migrate ? OldKey : Key, "");
-            if (data.Length > 0)
-            {
-                try
-                {
-                    var value = JsonUtility.FromJson<RoutineState>(data);
-                    if (value != null && (migrate ? value.UpgradeFromV1() : value.Valid))
-                    {
-                        if (migrate) Store(value);
-                        return value;
-                    }
-                }
-                catch (ArgumentException) { }
-                Debug.LogWarning("Cannot read the saved routine state. Opening the starter routines.");
-            }
-            return new RoutineState { spanish = Application.systemLanguage == SystemLanguage.Spanish };
-        }
-
-        private static void Store(RoutineState state)
-        {
-            PlayerPrefs.SetString(Key, JsonUtility.ToJson(state));
-            PlayerPrefs.Save();
-        }
-
         private void Change(Action change)
         {
             change();
-            Store(state);
+            session.Save();
             Refresh(Now, true);
         }
 
@@ -91,7 +55,7 @@ namespace Orbit.Runtime
 
         public void Tick()
         {
-            room?.Tick(placements[0].UsesCard || placements[1].UsesCard || placements[2].UsesCard);
+            session.Room?.Tick(placements[0].UsesCard || placements[1].UsesCard || placements[2].UsesCard);
             foreach (var placement in placements) placement.Tick();
             long now = Now;
             if (now != lastSecond && (state.timers[0].Running || state.timers[1].Running)) Refresh(now, false);
@@ -115,7 +79,7 @@ namespace Orbit.Runtime
             {
                 notify |= changed ? clock.Changed(now) : clock.Refresh(now, false);
             }
-            if (notify && !state.muted) environment.Notify();
+            if (notify) session.Notify();
             UpdateStepClock(now);
             UpdateDock();
         }
@@ -243,8 +207,6 @@ namespace Orbit.Runtime
         public void Dispose()
         {
             foreach (var placement in placements) placement.Dispose();
-            room?.Dispose();
-            environment.Dispose();
         }
     }
 }

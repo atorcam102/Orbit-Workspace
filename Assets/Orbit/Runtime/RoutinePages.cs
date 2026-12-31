@@ -79,37 +79,7 @@ namespace Orbit.Runtime
         {
             Page("settings-page", ShowGuide);
             Heading(T("Settings", "Ajustes"));
-            Ui.Label(body, T("ENVIRONMENT", "ENTORNO"), "overline");
-            var row = Ui.Box(body, "pair");
-            void EnvironmentChoice(int id, string label, Mark icon)
-            {
-                var choice = new Control(row, "sky-" + id, icon, label, () =>
-                {
-                    environment.SetRoom(false);
-                    Change(() => state.environment = id);
-                    environment.SetSky(id);
-                    Settings();
-                });
-                choice.EnableInClassList("selected", state.environment == id && !environment.Room);
-            }
-            EnvironmentChoice(0, T("Night", "Noche"), Mark.Moon);
-            EnvironmentChoice(1, T("Dawn", "Alba"), Mark.Sun);
-            EnvironmentChoice(2, T("Twilight", "Ocaso"), Mark.Mountain);
-#if UNITY_ANDROID && ENABLE_PICO_XR_SDK && !UNITY_EDITOR
-            var room = new Control(body, "passthrough", Mark.Eye, T("View my room", "Ver mi entorno"), () =>
-            {
-                environment.SetRoom(!environment.Room);
-                Settings();
-            }, "wide");
-            room.EnableInClassList("selected", environment.Room);
-#endif
-            new Control(body, "sound", state.muted ? Mark.Muted : Mark.Volume,
-                state.muted ? T("Timer sound off", "Aviso sonoro desactivado") : T("Timer sound on", "Aviso sonoro activado"), () =>
-                {
-                    Change(() => state.muted = !state.muted);
-                    if (!state.muted) environment.Notify();
-                    Settings();
-                }, "wide");
+            session.AddSettings(body, Settings);
             new Control(body, "restore", Mark.Center, T("Reset panel positions", "Restablecer posiciones"), () =>
             {
                 resetLayout();

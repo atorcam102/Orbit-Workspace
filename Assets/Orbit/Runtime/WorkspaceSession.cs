@@ -1,0 +1,108 @@
+using System;
+using Orbit.Core;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Orbit.Runtime
+{
+    // One session owns the camera environment, local preferences and room tracking.
+    // Switching between cards and routines must not restart any of these services.
+    internal sealed class WorkspaceSession : IDisposable
+    {
+        private const string Key = "Orbit.Routines.v2";
+        private const string OldKey = "Orbit.Routines.v1";
+        public RoutineState State { get; }
+        public OrbitEnvironment Environment { get; }
+        public IRoomTracking Room { get; }
+        public Camera Camera { get; }
+        public string T(string en, string es) => State.spanish ? es : en;
+
+        public WorkspaceSession(Camera camera, Material sky)
+        {
+            Camera = camera;
+            State = Restore();
+            Environment = new OrbitEnvironment(camera, sky);
+            Environment.SetSky(State.environment);
+#if UNITY_ANDROID && ENABLE_PICO_XR_SDK && !UNITY_EDITOR
+            Room = new PicoRoomTracking(camera);
+#endif
+        }
+
+        private static RoutineState Restore()
+        {
+            bool migrate = !PlayerPrefs.HasKey(Key);
+            string data = PlayerPrefs.GetString(migrate ? OldKey : Key, "");
+            if (data.Length > 0)
+            {
+                try
+                {
+                    var value = JsonUtility.FromJson<RoutineState>(data);
+                    if (value != null && (migrate ? value.UpgradeFromV1() : value.Valid))
+                    {
+                        if (migrate) Store(value);
+                        return value;
+                    }
+                }
+                catch (ArgumentException) { }
+                Debug.LogWarning("Cannot read the saved routine state. Opening the starter routines.");
+            }
+            return new RoutineState { spanish = Application.systemLanguage == SystemLanguage.Spanish };
+        }
+
+        public void Save() => Store(State);
+
+        private static void Store(RoutineState state)
+        {
+            PlayerPrefs.SetString(Key, JsonUtility.ToJson(state));
+            PlayerPrefs.Save();
+        }
+
+        public void AddSettings(VisualElement body, Action redraw)
+        {
+            Ui.Label(body, T("ENVIRONMENT", "ENTORNO"), "overline");
+            var row = Ui.Box(body, "pair");
+            void EnvironmentChoice(int id, string label, Mark icon)
+            {
+                var choice = new Control(row, "sky-" + id, icon, label, () =>
+                {
+                    Environment.SetRoom(false);
+                    State.environment = id;
+                    Save();
+                    Environment.SetSky(id);
+                    redraw();
+                });
+                choice.EnableInClassList("selected", State.environment == id && !Environment.Room);
+            }
+            EnvironmentChoice(0, T("Night", "Noche"), Mark.Moon);
+            EnvironmentChoice(1, T("Dawn", "Alba"), Mark.Sun);
+            EnvironmentChoice(2, T("Twilight", "Ocaso"), Mark.Mountain);
+#if UNITY_ANDROID && ENABLE_PICO_XR_SDK && !UNITY_EDITOR
+            var room = new Control(body, "passthrough", Mark.Eye, T("View my room", "Ver mi entorno"), () =>
+            {
+                Environment.SetRoom(!Environment.Room);
+                redraw();
+            }, "wide");
+            room.EnableInClassList("selected", Environment.Room);
+#endif
+            new Control(body, "sound", State.muted ? Mark.Muted : Mark.Volume,
+                State.muted ? T("Timer sound off", "Aviso sonoro desactivado") : T("Timer sound on", "Aviso sonoro activado"), () =>
+                {
+                    State.muted = !State.muted;
+                    Save();
+                    if (!State.muted) Environment.Notify();
+                    redraw();
+                }, "wide");
+        }
+
+        public void Notify()
+        {
+            if (!State.muted) Environment.Notify();
+        }
+
+        public void Dispose()
+        {
+            Room?.Dispose();
+            Environment.Dispose();
+        }
+    }
+}

@@ -200,10 +200,10 @@ namespace Orbit.Runtime
             row.EnableInClassList("multiline", !title);
             new Control(row, title ? "name-keys" : "step-keys", Mark.Keyboard, "", () =>
                 Type(title ? draft.title : draft.steps[cursor].text), "round").tooltip = T("Open keyboard", "Abrir teclado");
-            void Type(string text) => KeyboardPage(title, text, limit, write, text.Length == 0, false);
+            void Type(string text) => KeyboardPage(title, text, limit, write);
         }
 
-        private void KeyboardPage(bool title, string input, int limit, Action<string> write, bool caps, bool symbols)
+        private void KeyboardPage(bool title, string input, int limit, Action<string> write)
         {
             Page("keyboard-page", ShowEditor);
             Heading(title ? T("Routine name", "Nombre de rutina") : T("Step", "Paso") + " " + (cursor + 1));
@@ -214,36 +214,11 @@ namespace Orbit.Runtime
                 ShowEditor();
             }, "accent");
             var line = Ui.Label(body, input + "│", "typing");
-            string[] rows = symbols ? new[] { "1234567890", "áéíóúü¡!¿?", ".,-+:/()" }
-                : new[] { "qwertyuiop", "asdfghjklñ", "zxcvbnm" };
-            foreach (string chars in rows)
+            PanelKeyboard.Add(center, input, limit, T("Space", "Espacio"), value =>
             {
-                var row = Ui.Box(body, "keys");
-                foreach (char ch in chars)
-                {
-                    string key = (caps ? char.ToUpperInvariant(ch) : ch).ToString();
-                    new Control(row, "key-" + ch, Mark.None, key, () => Append(key));
-                }
-            }
-            var last = Ui.Box(body, "keys");
-            new Control(last, "caps", Mark.Up, "", () => Reload(!caps, symbols)).EnableInClassList("selected", caps);
-            new Control(last, "symbols", Mark.None, symbols ? "ABC" : "123", () => Reload(caps, !symbols));
-            new Control(last, "space", Mark.None, T("Space", "Espacio"), () => Append(" "), "space");
-            new Control(last, "erase", Mark.Back, "", () =>
-            {
-                if (input.Length == 0) return;
-                int length = input.Length;
-                input = input.Substring(0, length > 1 && char.IsSurrogatePair(input, length - 2) ? length - 2 : length - 1);
+                input = value;
                 line.text = input + "│";
             });
-            void Append(string character)
-            {
-                if (input.Length >= limit) return;
-                input += character;
-                line.text = input + "│";
-                if (caps) Reload(false, symbols);
-            }
-            void Reload(bool upper, bool numeric) => KeyboardPage(title, input, limit, write, upper, numeric);
         }
     }
 }

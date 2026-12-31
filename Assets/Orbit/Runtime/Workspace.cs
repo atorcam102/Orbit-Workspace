@@ -11,6 +11,7 @@ namespace Orbit.Runtime
         [SerializeField] private string ollamaModel = "qwen2.5-coder:3b";
         [SerializeField] private bool developerMode = false;
         private RoutineView routines;
+        private WorkspaceSession session;
         private Camera view;
         private PanelSettings world, overlay;
         private StyleSheet style;
@@ -50,7 +51,8 @@ namespace Orbit.Runtime
                     new SpatialPanel(transform, world, style, "Orbit", "O", "DAILY", 0, "Daily"),
                     new SpatialPanel(transform, world, style, "Timer B", "B", "ORBIT", 1, "Daily")
                 };
-                routines = new RoutineView(panels, view, sky, ResetLayout);
+                session = new WorkspaceSession(view, sky);
+                routines = new RoutineView(panels, session, ResetLayout);
             }
 #if UNITY_ANDROID && ENABLE_PICO_XR_SDK && !UNITY_EDITOR
             gameObject.AddComponent<ByteDance.PICO.XR.PXR_Manager>();
@@ -165,6 +167,7 @@ namespace Orbit.Runtime
             PlayerPrefs.Save();
             assistant?.Dispose();
             routines?.Dispose();
+            session?.Dispose();
             if (RenderSettings.skybox == sky) RenderSettings.skybox = null;
             Destroy(sky);
             Destroy(world);
