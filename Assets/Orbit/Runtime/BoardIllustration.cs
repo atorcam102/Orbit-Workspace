@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 
 namespace Orbit.Runtime
 {
-    // Three small illustrations drawn at panel resolution, with no external image dependencies.
+    // Small illustrations drawn at panel resolution, with no external image dependencies.
     internal sealed class BoardIllustration : VisualElement
     {
         private readonly CardKind kind;
@@ -87,6 +87,15 @@ namespace Orbit.Runtime
                         else Disk(57, y, 8, Ink(0x83bfaf), 3);
                         Path(Ink(0x43867a), 5, 77,y, i == 2 ? 98 : 111,y);
                     }
+                    break;
+                case CardKind.Voice:
+                    Sheet(22, 31, 119, 111, 32, shade);
+                    Sheet(20, 25, 120, 110, 32, Ink(0xb45366));
+                    Sheet(20, 19, 120, 110, 32, Ink(0xffadb2));
+                    Sheet(27, 24, 106, 96, 27, Ink(0xffd5ce));
+                    int[] heights = {6, 18, 30, 11, 24, 14, 5};
+                    for (int i = 0; i < heights.Length; i++)
+                        Path(Ink(0xa84661), 7, 41+13*i,72-heights[i], 41+13*i,72+heights[i]);
                     break;
                 default:
                     Disk(80, 90, 55, shade);

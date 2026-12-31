@@ -23,7 +23,7 @@ namespace Orbit.Runtime
             body.Clear();
             body.RemoveFromClassList("elapsed");
             if (card == null) return;
-            foreach (var kind in new[] { CardKind.Note, CardKind.List, CardKind.Timer })
+            foreach (CardKind kind in Enum.GetValues(typeof(CardKind)))
                 head.parent.EnableInClassList(kind.ToString(), kind == card.kind);
             Ui.Box(head, "handle").pickingMode = PickingMode.Ignore;
             head.Add(new OrbitIcon(Icon(card.kind)));
@@ -40,6 +40,7 @@ namespace Orbit.Runtime
                 case CardKind.Note: Note(body, card); break;
                 case CardKind.List: Checklist(body, card); break;
                 case CardKind.Timer: Timer(body, card); break;
+                case CardKind.Voice: VoicePanel(body, card); break;
             }
         }
 

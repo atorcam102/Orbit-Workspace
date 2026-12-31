@@ -304,3 +304,24 @@
 .launcher #space-settings .pair { margin-top: 15px; }
 .launcher #space-settings .pair .action { height: 76px; }
 .launcher .header .page-title { min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
+
+/* Private voice notes */
+.launcher .choice.Voice { background-color: rgba(253,137,154,.16); border-color: rgba(255,173,183,.36); }
+.launcher .choice.Voice:hover { background-color: rgba(253,137,154,.26); }
+.saved-card.Voice .glyph, .summary.Voice .glyph, .quick.Voice .header > .glyph, .launcher .board-footer #voice .glyph { color: #ffafb7; }
+.voice-box { justify-content: center; padding: 18px 34px; background-color: rgba(159,79,107,.18); border-radius: 35px; height: 282px; }
+.voice-box.recording { background-color: rgba(185,58,87,.34); }
+.voice-strip { height: 83px; margin: 6px 0; }
+.daily .unity-label.voice-time, .daily .unity-label.voice-status { -unity-text-align: middle-center; }
+.launcher .unity-label.voice-time, .quick .unity-label.voice-time {
+    font-size: 75px;
+    letter-spacing: -3px;
+    -unity-font-definition: url("Inter-SemiBold.ttf");
+    color: #ffe0db;
+}
+.launcher .unity-label.voice-status, .quick .unity-label.voice-status { color: #ffc5c6; font-size: 25px; }
+.launcher #voice-studio .pair, .launcher #voice-studio .record { margin-top: auto; }
+.launcher .action.record, .quick.Voice .action.primary { color: #3a1720; background-color: #ffafb7; height: 77px; }
+.quick.Voice .voice-box { flex-grow: 1; margin: 0 0 20px; }
+.quick.Voice .voice-strip { height: 138px; }
+.quick.Voice .action.primary .glyph { color: #3a1720; }

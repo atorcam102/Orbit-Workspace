@@ -458,6 +458,54 @@ internal static class CoreTests
         Check(Walk(7, float.NaN, -1) == -1 && Walk(6, .9f, 3) == 1, "Ignore invalid positions and rearm after leaving");
     }
 
+    private static void VoiceNotes(string directory)
+    {
+        bool Rejects(Action action)
+        {
+            try { action(); return false; }
+            catch (InvalidDataException) { return true; }
+        }
+        var stereo = new float[16000];
+        for (int i = 0; i < stereo.Length; i += 2)
+        {
+            stereo[i] = .25f;
+            stereo[i + 1] = .75f;
+        }
+        stereo[0] = float.NaN;
+        stereo[1] = -4;
+        var wave = VoiceWave.Capture(8000, 2, stereo);
+        var bytes = wave.Encode();
+        Check(wave.Seconds == 1 && wave.Samples[0] == -.5f && wave.Peaks(8)[7] == .5f,
+            "Downmix the recorded frames and sanitize microphone spikes");
+        Check(Rejects(() => VoiceWave.Capture(8000, 1, new float[1999])) &&
+            Rejects(() => VoiceWave.Capture(8000, 1, new float[240001])) &&
+            Rejects(() => VoiceWave.Capture(8000, 0, stereo)), "Enforce recording length and channel limits");
+        string id = LocalMedia.Write(directory, bytes, true);
+        try
+        {
+            var decoded = VoiceWave.Decode(LocalMedia.Read(directory, id, true, VoiceWave.MaxBytes));
+            Check(decoded.Frequency == 8000 && decoded.Samples.Length == 8000 &&
+                Math.Abs(decoded.Samples[1] - .5f) < .00004f, "Reopen the saved 16-bit mono audio");
+            Check(Rejects(() => LocalMedia.Read(directory, id, true, 44)) &&
+                Rejects(() => LocalMedia.Remove(directory, "../outside", true)), "Bound file reads and reject non-identifiers");
+            var memo = new QuickCard {kind = CardKind.Voice, media = id};
+            var board = new BoardState();
+            for (int i = 0; i < BoardState.Slots; ++i) board.Show(new QuickCard {text = "Existing " + i});
+            Check(board.Keep(memo) && !board.Keep(memo) && board.Exchange(board.At(1), memo) && board.Valid,
+                "A saved voice note can replace a free-standing panel without losing it");
+            Check(!new QuickCard {kind = CardKind.Voice}.Valid && !new QuickCard {text = "Note", media = id}.Valid,
+                "Only a media panel can own a local file");
+            bytes[34] = 8;
+            Check(Rejects(() => VoiceWave.Decode(bytes)) && Rejects(() => VoiceWave.Decode(new byte[8])),
+                "Reject truncated files and unknown audio formats");
+        }
+        finally
+        {
+            LocalMedia.Remove(directory, id, true);
+            Directory.Delete(Path.Combine(directory, "OrbitMedia"));
+        }
+    }
+
     public static int Main()
     {
         string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString())).FullName;
@@ -473,6 +521,7 @@ internal static class CoreTests
             Proximity();
             Guidance();
             Spaces();
+            VoiceNotes(directory);
             ExactTimes();
             Transport().GetAwaiter().GetResult();
             Console.WriteLine($"{passed} checks passed");

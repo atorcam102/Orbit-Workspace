@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Orbit.Core
 {
-    public enum CardKind { Note, List, Timer }
+    public enum CardKind { Note, List, Timer, Voice }
 
     [Serializable]
     public sealed class CheckItem
@@ -20,6 +20,7 @@ namespace Orbit.Core
         // A visible slot owns its room placement. Stored cards have no physical link.
         public int slot = -1;
         public string text = "";
+        public string media = "";
         public List<CheckItem> items = new List<CheckItem>();
         public Countdown clock = new Countdown(5);
 
@@ -61,10 +62,11 @@ namespace Orbit.Core
         {
             get
             {
-                if (kind < CardKind.Note || kind > CardKind.Timer || text == null ||
+                if (kind < CardKind.Note || kind > CardKind.Voice || text == null ||
                     items == null || items.Count > ItemLimit || clock == null || !clock.Valid) return false;
                 if (kind == CardKind.Note ? string.IsNullOrWhiteSpace(text) || text.Length > NoteLength
                                           : text.Length > TitleLength) return false;
+                if (kind == CardKind.Voice ? !LocalMedia.ValidId(media) : !string.IsNullOrEmpty(media)) return false;
                 if (kind != CardKind.List && items.Count != 0) return false;
                 if (kind != CardKind.Timer && !clock.Ready) return false;
                 return items.TrueForAll(item => item != null && !string.IsNullOrWhiteSpace(item.text) &&
@@ -103,6 +105,14 @@ namespace Orbit.Core
                 cards.Add(card);
             }
             card.slot = free;
+            return true;
+        }
+
+        public bool Keep(QuickCard card)
+        {
+            if (card == null || !card.Valid || card.slot != -1 || card.clock.Running ||
+                cards.Contains(card) || cards.Count >= Capacity) return false;
+            cards.Insert(0, card);
             return true;
         }
 

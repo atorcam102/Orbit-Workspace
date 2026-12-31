@@ -9,6 +9,7 @@ namespace Orbit.Runtime
     {
         private VisualElement Page(string id, string title, Action goBack)
         {
+            InterruptAudio();
             EndSpotView();
             if (!modal && Device) launcher.FaceViewer(session.Camera.transform);
             modal = true;
@@ -99,6 +100,7 @@ namespace Orbit.Runtime
             int count = state.cards.FindAll(c => c.slot < 0).Count;
             if (count > 0)
                 new Control(bar, "stored", Mark.Tray, T("Saved", "Guardados") + "  ·  " + count, () => Stored());
+            new Control(bar, "voice", Mark.Mic, T("Voice", "Voz"), () => VoiceStudio()).SetEnabled(!limit);
             new Control(bar, "open-routines", Mark.Library, T("Routines", "Rutinas"), openRoutines, "secondary");
         }
 
@@ -230,6 +232,7 @@ namespace Orbit.Runtime
             var body = Page("board-delete", T("Delete panel?", "¿Eliminar el panel?"), cancel);
             Ui.Label(body, Summary(card), "delete-title");
             Ui.Label(body, card.clock.Running ? T("This will also stop the timer.", "También se detendrá el temporizador.") :
+                !string.IsNullOrEmpty(card.media) ? T("This deletes the local copy, too.", "Se eliminará también la copia local.") :
                 T("This cannot be undone.", "No podrás recuperarlo."), "board-tip");
             var row = Ui.Box(body, "pair");
             new Control(row, "cancel", Mark.None, T("Cancel", "Cancelar"), cancel);

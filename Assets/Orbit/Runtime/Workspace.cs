@@ -200,7 +200,16 @@ namespace Orbit.Runtime
 
         private void OnApplicationFocus(bool focused)
         {
-            if (!focused) PlayerPrefs.Save();
+            if (!focused)
+            {
+                board?.InterruptAudio();
+                PlayerPrefs.Save();
+            }
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) board?.InterruptAudio();
         }
 
         private void OnDestroy()

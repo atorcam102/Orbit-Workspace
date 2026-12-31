@@ -30,9 +30,10 @@ namespace Orbit.Runtime
         private static long Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         private bool Any => state.cards.Exists(c => c.slot >= 0);
         private string Name(CardKind kind) => kind == CardKind.Note ? T("Note", "Nota") :
-            kind == CardKind.List ? T("List", "Lista") : T("Timer", "Temporizador");
+            kind == CardKind.List ? T("List", "Lista") : kind == CardKind.Voice ? T("Voice note", "Nota de voz") :
+            T("Timer", "Temporizador");
         private static Mark Icon(CardKind kind) => kind == CardKind.Note ? Mark.Note :
-            kind == CardKind.List ? Mark.List : Mark.Clock;
+            kind == CardKind.List ? Mark.List : kind == CardKind.Voice ? Mark.Mic : Mark.Clock;
 
         public QuickBoard(Transform parent, PanelSettings settings, StyleSheet style, WorkspaceSession session,
             Action openRoutines)
@@ -75,6 +76,7 @@ namespace Orbit.Runtime
         {
             if (!active)
             {
+                InterruptAudio();
                 proximityNotice?.Hide();
                 foreach (var panel in Panels) panel.SetVisible(false);
                 foreach (var place in placements) place?.HidePreview();
@@ -111,6 +113,48 @@ namespace Orbit.Runtime
             ShowCards();
         }
 
+        // Full boards save new tools first. An exchange never evicts a pin or an active timer.
+        private bool AddTool(QuickCard card)
+        {
+            if (state.cards.Count >= BoardState.Capacity || !card.Valid) return false;
+            if (state.FreeSlot >= 0) { Show(card); return card.slot >= 0; }
+            if (!state.Keep(card)) return false;
+            Save();
+            ChooseSlot(card, 0);
+            return true;
+        }
+
+        private bool AddMedia(QuickCard card, byte[] bytes)
+        {
+            bool voice = card.kind == CardKind.Voice;
+            try
+            {
+                card.media = LocalMedia.Write(Application.persistentDataPath, bytes, voice);
+                if (AddTool(card)) return true;
+                LocalMedia.Remove(Application.persistentDataPath, card.media, voice);
+            }
+            catch (Exception ex) when (LocalMedia.FileError(ex)) { }
+            return false;
+        }
+
+        private bool DeleteMedia(QuickCard card)
+        {
+            if (string.IsNullOrEmpty(card.media)) return true;
+            foreach (var board in boards)
+                if (board != null && board.cards.Exists(c => c != card && c.media == card.media))
+                    return true;
+            try { LocalMedia.Remove(Application.persistentDataPath, card.media, card.kind == CardKind.Voice); }
+            catch (System.IO.DirectoryNotFoundException) { return true; }
+            catch (Exception ex) when (LocalMedia.FileError(ex))
+            {
+                var tip = launcher.Body.Q<Label>(className: "board-tip");
+                if (tip != null) tip.text = T("Could not remove the file. Try again.",
+                    "No se pudo borrar el archivo. Vuelve a intentarlo.");
+                return false;
+            }
+            return true;
+        }
+
         private void Exchange(QuickCard visible, QuickCard saved)
         {
             int i = visible.slot;
@@ -127,10 +171,12 @@ namespace Orbit.Runtime
         private void Remove(QuickCard card, bool delete)
         {
             int i = card.slot;
+            if (!state.cards.Contains(card) || (i >= 0 && (Panels[i].IsPinned || placements[i].Busy ||
+                (!delete && !card.Storable)))) return;
+            if (delete && !DeleteMedia(card)) return;
             if (i >= 0)
             {
                 var place = placements[i];
-                if (Panels[i].IsPinned || place.Busy || (!delete && !card.Storable)) return;
                 place.ResetSlot();
                 place.Dispose();
                 placements[i] = null;
@@ -155,6 +201,7 @@ namespace Orbit.Runtime
 
         private void ShowCards()
         {
+            InterruptAudio();
             EndSpotView();
             modal = false;
             durationInput = null;
@@ -261,6 +308,7 @@ namespace Orbit.Runtime
             if (!active) return;
             session.Room?.Tick(Array.Exists(placements, p => p != null && p.UsesCard));
             foreach (var place in placements) place?.Tick();
+            voiceFrame?.Invoke();
             TickProximity();
             TickSpaces();
             if (modal) TickSpot();
@@ -284,6 +332,7 @@ namespace Orbit.Runtime
         public void Dispose()
         {
             disposed = true;
+            audio.Dispose();
             targetLabel?.Dispose();
             proximityNotice?.Dispose();
             foreach (var place in placements) place?.Dispose();
