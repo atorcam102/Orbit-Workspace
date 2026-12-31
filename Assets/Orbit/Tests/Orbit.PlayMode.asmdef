@@ -1,0 +1,4 @@
+{
+    "name": "Orbit.PlayMode",
+    "optionalUnityReferences": ["TestAssemblies"]
+}

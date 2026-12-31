@@ -1,0 +1,137 @@
+.frame, .hud {
+    color: #eef4ff;
+    font-size: 21px;
+    flex-grow: 1;
+}
+.frame {
+    background-color: rgba(15, 20, 33, 0.96);
+    border-color: rgba(215, 227, 255, 0.32);
+    border-width: 1px;
+    border-radius: 30px;
+    overflow: hidden;
+}
+.frame.moving {
+    border-color: #93ceff;
+    background-color: rgba(26, 34, 52, 0.94);
+}
+.header, .footer, .prompt, .mode, .dock {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+.header {
+    height: 77px;
+    padding: 0 23px;
+    background-color: rgba(146, 172, 216, 0.085);
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(200, 220, 255, 0.14);
+}
+.header:hover { background-color: rgba(170, 192, 230, 0.17); }
+.icon, .code .unity-text-element, .command, .output, .terminal .entry {
+    -unity-font-definition: url("JetBrainsMono-Regular.ttf");
+}
+.icon {
+    color: #98cafe;
+    background-color: rgba(116, 186, 255, 0.15);
+    -unity-text-align: middle-center;
+    font-size: 19px;
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+}
+.terminal .icon { color: #90e7c9; background-color: rgba(112, 220, 177, 0.14); }
+.assistant .icon { color: #d7bcff; background-color: rgba(198, 155, 255, 0.17); }
+.title, .lead {
+    -unity-font-style: bold;
+    font-size: 24px;
+}
+.title { margin-left: 13px; flex-grow: 1; }
+.badge, .grip, .status, .summary, .notice, .hint {
+    color: #a7b6cd;
+    font-size: 17px;
+}
+.badge { letter-spacing: 1.4px; font-size: 15px; }
+.grip { margin-left: 18px; letter-spacing: 2px; }
+.body { flex-grow: 1; min-height: 0; padding: 20px 22px; }
+.history, .code { flex-grow: 1; min-height: 0; flex-basis: 0; }
+.history { margin-bottom: 12px; }
+.history .unity-scroll-view__content-container { align-items: stretch; }
+.history .unity-label {
+    flex-shrink: 0;
+    white-space: normal;
+    margin: 0 4px 16px 0;
+    padding: 0;
+}
+.history .command { color: #94eed2; margin-bottom: 7px; }
+.output, .command { font-size: 19px; }
+.output, .reply { color: #d1d9e8; }
+.history .lead { color: #dbc6ff; margin-top: 6px; }
+.history .question {
+    padding: 12px 16px;
+    border-radius: 16px;
+    background-color: #352e50;
+    color: #f0e7ff;
+}
+.action {
+    background-image: none;
+    background-color: rgba(198, 218, 255, 0.11);
+    color: #e9f1fb;
+    font-size: 19px;
+    border-width: 0;
+    border-radius: 18px;
+    margin: 0;
+    padding: 8px 17px;
+    height: 44px;
+    flex-shrink: 0;
+}
+.action:hover, .action:focus { background-color: #3a4962; }
+.action:active { background-color: #526785; }
+.action.primary { background-color: #b6dafe; color: #142031; }
+.assistant .action.primary { background-color: #d8c5ff; }
+.action.primary:hover { background-color: #f0f7ff; }
+.entry, .code { margin: 0; padding: 0; color: #e0ebff; }
+.entry { flex-grow: 1; min-width: 0; flex-basis: 0; margin-right: 10px; }
+.entry .unity-base-field__input, .code .unity-base-field__input {
+    background-image: none;
+    background-color: #0c111d;
+    border-color: #343e51;
+    border-width: 1px;
+    border-radius: 16px;
+    color: #e0ebff;
+    padding: 8px 14px;
+    margin: 0;
+    font-size: 19px;
+    --unity-cursor-color: #a8d7ff;
+    --unity-selection-color: #405d80;
+}
+.entry .unity-base-field__input { height: 48px; }
+.code .unity-base-field__input {
+    background-color: rgba(0, 0, 0, 0);
+    padding: 9px;
+    font-size: 21px;
+    border-color: rgba(0, 0, 0, 0);
+    white-space: normal;
+    -unity-text-align: upper-left;
+}
+.entry:focus .unity-base-field__input, .code:focus .unity-base-field__input {
+    border-color: #7394c5;
+}
+.footer { margin-top: 12px; }
+.summary { flex-grow: 1; }
+.status { margin-right: 14px; color: #99d3fa; }
+.mode { margin: 0 0 16px 0; }
+.notice { flex-grow: 1; flex-basis: 0; margin-left: 13px; white-space: normal; }
+.hud { align-items: center; padding: 32px 0 26px; }
+.brand { font-size: 18px; letter-spacing: 3px; color: #e4edff; }
+.dock {
+    margin-top: auto;
+    border-radius: 32px;
+    border-width: 1px;
+    border-color: rgba(180, 203, 255, 0.3);
+    background-color: rgba(17, 23, 38, 0.94);
+    padding: 7px;
+}
+.dock .action { margin: 0 3px; background-color: rgba(255, 255, 255, 0); }
+.dock .reset { color: #a8d7ff; background-color: #202e44; }
+.dock .action:hover, .dock .action:focus { background-color: #34445d; }
+.hint { margin-top: 12px; color: #c2cfe7; }

@@ -1,0 +1,102 @@
+using System;
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
+using Orbit.Core;
+
+internal static class CoreTests
+{
+    private static int passed;
+
+    private static void Check(bool condition, string name)
+    {
+        if (!condition) throw new Exception("FAIL " + name);
+        Console.WriteLine("PASS " + name);
+        passed++;
+    }
+
+    private static void Storage(string directory)
+    {
+        var file = new CodeBuffer(directory);
+        Check(file.Dirty && file.Text == CodeBuffer.Sample, "First launch loads unsaved sample");
+        file.Text = "class Café {}\n// todo: revise";
+        file.Save();
+        Check(!file.Dirty && new CodeBuffer(directory).Text == file.Text, "Save and reopen UTF-8");
+        file.Text = "";
+        file.Save();
+        Check(new CodeBuffer(directory).Text == "" && file.Lines == 0, "Replace with blank buffer");
+        file.Text = new string('x', CodeBuffer.Limit + 1);
+        try { file.Save(); throw new Exception("Oversized write succeeded"); }
+        catch (InvalidDataException) { Check(new CodeBuffer(directory).Text == "", "Reject oversized write without data loss"); }
+        File.WriteAllText(Path.Combine(directory, CodeBuffer.FileName), file.Text);
+        try { new CodeBuffer(directory); throw new Exception("Oversized read succeeded"); }
+        catch (InvalidDataException) { Check(true, "Reject oversized read"); }
+    }
+
+    private static void Commands()
+    {
+        var file = new CodeBuffer();
+        Check(DemoTools.Reply("Explain", file).Contains("Time.deltaTime"), "Explain starter code");
+        file.Text = "first\n// todo: test";
+        Check(DemoTools.Command(" CAT Beacon.cs ", file) == file.Text, "Read unsaved edits");
+        Check(DemoTools.Command("stats", file) == "2 lines  /  19 chars", "Live stats");
+        Check(DemoTools.Command("todo", file).StartsWith("Line 2"), "Locate marker");
+        Check(DemoTools.Command("echo Hello", file) == "Hello", "Preserve case");
+        Check(DemoTools.Command("clear", file) == "", "Clear shell");
+        Check(DemoTools.Command("cat ../.env", file).StartsWith("Unknown"), "No arbitrary paths");
+        Check(DemoTools.Command("ls && exit", file).StartsWith("Unknown"), "No command chaining");
+        Check(DemoTools.Reply("review", file).Contains("todo: test"), "Review edited file");
+        Check(!DemoTools.Reply("explain", file).Contains("Time.deltaTime"), "Avoid stale demo answer");
+    }
+
+    private sealed class FakeHandler : HttpMessageHandler
+    {
+        public HttpStatusCode Code = HttpStatusCode.OK;
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            Check(request.RequestUri.AbsoluteUri == "http://127.0.0.1:11434/api/chat"
+                && request.Method == HttpMethod.Post, "Local endpoint and method");
+            Check(await request.Content.ReadAsStringAsync() == "{}"
+                && request.Content.Headers.ContentType.MediaType == "application/json", "JSON body");
+            return new HttpResponseMessage(Code) { Content = new StringContent("reply") };
+        }
+    }
+
+    private static async Task Transport()
+    {
+        var handler = new FakeHandler();
+        using (var client = new LocalAssistant(handler))
+        {
+            Check(await client.PostAsync("{}", CancellationToken.None) == "reply", "Transport returns response");
+            handler.Code = HttpStatusCode.NotFound;
+            try { await client.PostAsync("{}", CancellationToken.None); throw new Exception("Ignored 404"); }
+            catch (HttpRequestException) { Check(true, "HTTP error reaches UI boundary"); }
+            try { await client.PostAsync("{}", new CancellationToken(true)); throw new Exception("Ignored cancel"); }
+            catch (OperationCanceledException) { Check(true, "Cancellation"); }
+        }
+    }
+
+    public static int Main()
+    {
+        string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString())).FullName;
+        try
+        {
+            Storage(directory);
+            Commands();
+            Transport().GetAwaiter().GetResult();
+            Console.WriteLine($"{passed} checks passed");
+            return 0;
+        }
+        catch (Exception ex) { Console.Error.WriteLine(ex); return 1; }
+        finally
+        {
+            File.Delete(Path.Combine(directory, CodeBuffer.FileName));
+            File.Delete(Path.Combine(directory, CodeBuffer.FileName + ".tmp"));
+            Directory.Delete(directory);
+        }
+    }
+}

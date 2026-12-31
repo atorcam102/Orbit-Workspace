@@ -1,0 +1,12 @@
+fileFormatVersion: 2
+guid: 099602570e90428788cfceb189cf02eb
+TrueTypeFontImporter:
+  externalObjects: {}
+  serializedVersion: 4
+  fontSize: 24
+  fontName: JetBrains Mono
+  includeFontData: 1
+  characterSpacing: 0
+  characterPadding: 1
+  fontRenderingMode: 0
+  useLegacyBoundsCalculation: 0

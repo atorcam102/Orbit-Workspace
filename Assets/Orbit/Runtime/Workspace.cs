@@ -1,0 +1,124 @@
+using System;
+using System.IO;
+using Orbit.Core;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Orbit.Runtime
+{
+    public sealed class Workspace : MonoBehaviour
+    {
+        [SerializeField] private string ollamaModel = "qwen2.5-coder:3b";
+        private Camera view;
+        private PanelSettings world, overlay;
+        private StyleSheet style;
+        private Material sky;
+        private SpatialPanel[] panels;
+        private AssistantView assistant;
+        private float aspect;
+
+        private void Start()
+        {
+            var cameraObject = new GameObject("Desktop camera") { tag = "MainCamera" };
+            cameraObject.transform.SetParent(transform, false);
+            cameraObject.transform.localPosition = Vector3.up * 1.5f;
+            view = cameraObject.AddComponent<Camera>();
+            view.nearClipPlane = 0.05f;
+            view.clearFlags = CameraClearFlags.Skybox;
+            sky = new Material(Resources.Load<Shader>("Twilight"));
+            RenderSettings.skybox = sky;
+            FitView();
+
+            var input = gameObject.AddComponent<PanelInputConfiguration>();
+            input.processWorldSpaceInput = true;
+            input.defaultEventCameraIsMainCamera = true;
+            input.interactionLayers = ~0;
+
+            style = Resources.Load<StyleSheet>("Orbit");
+            var theme = Resources.Load<ThemeStyleSheet>("OrbitTheme");
+            world = ScriptableObject.CreateInstance<PanelSettings>();
+            world.themeStyleSheet = theme;
+            world.renderMode = PanelRenderMode.WorldSpace;
+
+            panels = new[]
+            {
+                new SpatialPanel(transform, world, style, "Terminal", ">_", "SIMULATED", -1),
+                new SpatialPanel(transform, world, style, CodeBuffer.FileName, "C#", "EDITOR", 0),
+                new SpatialPanel(transform, world, style, "Orbit", "AI", "ASSISTANT", 1)
+            };
+
+            CodeBuffer file;
+            bool canSave = true;
+            try { file = new CodeBuffer(Application.persistentDataPath); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException ||
+                                       ex is InvalidDataException)
+            {
+                Debug.LogWarning(ex.Message);
+                file = new CodeBuffer();
+                canSave = false;
+            }
+            DeveloperTools.Terminal(panels[0].Body, file);
+            DeveloperTools.Editor(panels[1].Body, file, canSave);
+            assistant = new AssistantView(panels[2].Body, file, ollamaModel);
+            CreateDock(theme);
+        }
+
+        private void CreateDock(ThemeStyleSheet theme)
+        {
+            overlay = ScriptableObject.CreateInstance<PanelSettings>();
+            overlay.themeStyleSheet = theme;
+            overlay.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            overlay.referenceResolution = new Vector2Int(1600, 900);
+            overlay.match = 0.5f;
+            var go = new GameObject("Desktop controls");
+            go.SetActive(false);
+            go.transform.SetParent(transform, false);
+            var doc = go.AddComponent<UIDocument>();
+            doc.panelSettings = overlay;
+            go.SetActive(true);
+            var hud = doc.rootVisualElement;
+            hud.styleSheets.Add(style);
+            hud.AddToClassList("hud");
+            hud.pickingMode = PickingMode.Ignore;
+            Ui.Label(hud, "O R B I T   /   WORKSPACE", "brand");
+            var dock = Ui.Box(hud, "dock");
+            Ui.Button(dock, "Terminal", () => Focus(0));
+            Ui.Button(dock, "Editor", () => Focus(1));
+            Ui.Button(dock, "Assistant", () => Focus(2));
+            Ui.Button(dock, "Reset layout", ResetLayout).AddToClassList("reset");
+            Ui.Label(hud, "Drag a title bar to move   •   Scroll over it to adjust depth", "hint");
+        }
+
+        private void Focus(int index)
+        {
+            ResetLayout();
+            panels[index].Focus();
+        }
+
+        private void ResetLayout()
+        {
+            foreach (var panel in panels) panel.Reset();
+        }
+
+        private void Update()
+        {
+            if (!Mathf.Approximately(view.aspect, aspect)) FitView();
+        }
+
+        private void FitView()
+        {
+            aspect = view.aspect;
+            float halfHeight = Mathf.Max(0.5f, 0.85f / Mathf.Max(aspect, 0.1f));
+            view.fieldOfView = 2 * Mathf.Rad2Deg * Mathf.Atan(halfHeight);
+        }
+
+        private void OnDestroy()
+        {
+            assistant?.Dispose();
+            if (RenderSettings.skybox == sky) RenderSettings.skybox = null;
+            Destroy(sky);
+            Destroy(world);
+            Destroy(overlay);
+        }
+    }
+}
