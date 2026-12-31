@@ -16,6 +16,8 @@ namespace Orbit.Runtime
         private readonly OrbitEnvironment environment;
         private readonly Action resetLayout;
         private readonly ClockView[] clocks;
+        private readonly PanelPlacement[] placements = new PanelPlacement[3];
+        private readonly IRoomTracking room;
         private Control stepClock;
         private long lastSecond;
         private Action backAction;
@@ -34,6 +36,15 @@ namespace Orbit.Runtime
             environment.SetSky(state.environment);
             clocks = new[] { new ClockView(state, panels[0], 0, Change, OpenLinkedStep),
                 new ClockView(state, panels[2], 1, Change, OpenLinkedStep) };
+#if UNITY_ANDROID && ENABLE_PICO_XR_SDK && !UNITY_EDITOR
+            room = new PicoRoomTracking(camera);
+#else
+            room = null;
+#endif
+            for (int i = 0; i < placements.Length; i++)
+                placements[i] = new PanelPlacement(panels[i], i, room, camera.transform, T, LeaveFocus);
+            placements[0].InstallPin();
+            placements[2].InstallPin();
             ShowGuide();
             Refresh(Now, true);
         }
@@ -80,14 +91,17 @@ namespace Orbit.Runtime
 
         public void Tick()
         {
+            room?.Tick(placements[0].UsesCard || placements[1].UsesCard || placements[2].UsesCard);
+            foreach (var placement in placements) placement.Tick();
             long now = Now;
             if (now != lastSecond && (state.timers[0].Running || state.timers[1].Running)) Refresh(now, false);
 #if ENABLE_INPUT_SYSTEM && !UNITY_ANDROID
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
             {
-                int focused = Array.FindIndex(panels, p => p.IsFocused);
-                if (focused >= 0) focus?.Invoke(focused);
+                var open = Array.Find(panels, p => p.HasOptions);
+                if (open != null) open.CloseOptions();
+                else if (Array.Exists(panels, p => p.IsFocused)) LeaveFocus();
                 else backAction?.Invoke();
             }
 #endif
@@ -108,6 +122,7 @@ namespace Orbit.Runtime
 
         private void Page(string name, Action back = null)
         {
+            center.CloseOptions();
             foreach (var clock in clocks) clock.AllowNavigation(draft == null);
             backAction = back;
             stepClock = null;
@@ -120,11 +135,16 @@ namespace Orbit.Runtime
                 new Control(header, "back", Mark.Back, "", back, "round").tooltip = T("Back", "Volver");
         }
 
+        private void LeaveFocus()
+        {
+            int focused = Array.FindIndex(panels, p => p.IsFocused);
+            if (focused >= 0) focus?.Invoke(focused);
+        }
+
         private void OpenLinkedStep(int index)
         {
             if (draft != null || !state.FindStep(state.timers[index], out int list, out int step)) return;
-            int focused = Array.FindIndex(panels, p => p.IsFocused);
-            if (focused >= 0) focus?.Invoke(focused);
+            LeaveFocus();
             if (state.selected != list) Change(() => state.selected = list);
             if (state.Current == step) ShowGuide();
             else Checklist(step / 4, step, index);
@@ -144,9 +164,12 @@ namespace Orbit.Runtime
             new Control(header, "language", Mark.None, T("ES", "EN"), () =>
             {
                 ChangeGuide(() => state.spanish = !state.spanish);
+                foreach (var surface in panels) surface.CloseOptions();
+                foreach (var placement in placements) placement.RefreshPin();
                 BuildDock(hud, focus);
             }, "language").tooltip = T("Español", "English");
             new Control(header, "settings", Mark.Sliders, "", Settings, "round").tooltip = T("Settings", "Ajustes");
+            placements[1].InstallPin();
             var list = state.Active;
             int current = state.Current;
             var hero = Ui.Box(body, "hero");
@@ -223,6 +246,11 @@ namespace Orbit.Runtime
             return Resources.Load<Texture2D>("Artwork/" + key);
         }
 
-        public void Dispose() => environment.Dispose();
+        public void Dispose()
+        {
+            foreach (var placement in placements) placement.Dispose();
+            room?.Dispose();
+            environment.Dispose();
+        }
     }
 }

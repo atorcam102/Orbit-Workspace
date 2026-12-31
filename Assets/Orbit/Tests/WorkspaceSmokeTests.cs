@@ -33,6 +33,7 @@ namespace Orbit.Tests
             {
                 Backup("Orbit.Daily.v1." + i);
                 Backup("Orbit.Panel.v1." + i);
+                Backup("Orbit.Place.v1.desktop." + (i + 1));
             }
         }
 
@@ -45,6 +46,7 @@ namespace Orbit.Tests
             {
                 PlayerPrefs.DeleteKey("Orbit.Daily.v1." + i);
                 PlayerPrefs.DeleteKey("Orbit.Panel.v1." + i);
+                PlayerPrefs.DeleteKey("Orbit.Place.v1.desktop." + (i + 1));
             }
             foreach (var entry in originals) PlayerPrefs.SetString(entry.Key, entry.Value);
             PlayerPrefs.Save();
@@ -239,6 +241,86 @@ namespace Orbit.Tests
             }
         }
 
+        [Test]
+        public void PrintedTargetsHaveDistinctReferencesAndKnownDimensions()
+        {
+            var library = Resources.Load<UnityEngine.XR.ARSubsystems.XRReferenceImageLibrary>("OrbitCards");
+            Assert.IsNotNull(library);
+            Assert.AreEqual(3, library.count);
+            var unique = new HashSet<System.Guid>();
+            for (int i = 0; i < library.count; i++)
+            {
+                var image = library[i];
+                Assert.AreEqual("Orbit-" + "AOB"[i], image.name);
+                Assert.IsTrue(unique.Add(image.guid) && image.guid != System.Guid.Empty);
+                Assert.AreEqual(Vector2.one * .08f, image.size);
+                Assert.AreEqual(600, image.texture.width);
+                Assert.AreEqual(600, image.texture.height);
+                Assert.IsTrue(image.texture.isReadable);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator RoomAnchorSurvivesDifferentStartingPositionAndYaw()
+        {
+            yield return SceneManager.LoadSceneAsync("Workspace");
+            yield return null;
+            var assembly = GameObject.Find("Orbit Workspace").GetComponent("Workspace").GetType().Assembly;
+            var space = assembly.GetType("Orbit.Runtime.RoomSpace");
+            Pose Calibrate(Pose head) => (Pose)space.GetMethod("Calibrate").Invoke(null, new object[] { head.position, head.rotation });
+            Pose Raw(Pose pose, Pose origin) => (Pose)space.GetMethod("ToTracking").Invoke(null, new object[] { pose, origin });
+            var first = new Pose(new Vector3(3.2f, 1.8f, -2f), Quaternion.Euler(12, -48, 0));
+            var second = new Pose(new Vector3(-2, 1.4f, 3f), Quaternion.Euler(-19, 110, 0));
+            var start = Calibrate(first);
+            var next = Calibrate(second);
+            var pin = new Pose(new Vector3(-.84f, 1.2f, 2.15f), Quaternion.Euler(0, -28, 0));
+            var saved = Raw(pin, start);
+            var restored = saved.GetTransformedBy(next);
+            var check = Raw(restored, next);
+            Assert.Less(Vector3.Distance(first.GetTransformedBy(start).position, Vector3.up * 1.5f), .0001f);
+            Assert.Less(Vector3.Distance(check.position, saved.position), .0001f);
+            Assert.Less(Quaternion.Angle(check.rotation, saved.rotation), .1f);
+            Assert.Greater(Vector3.Distance(restored.position, pin.position), 1f);
+        }
+
+        [UnityTest]
+        public IEnumerator PinGatherReloadAndRelease()
+        {
+            const string key = "Orbit.Place.v1.desktop.0";
+            Vector3 start = new Vector3(-1.11f, 1.57f, 2.12f);
+            PlayerPrefs.SetString("Orbit.Daily.v1.-1", JsonUtility.ToJson(start));
+            yield return SceneManager.LoadSceneAsync("Workspace");
+            yield return null;
+            yield return null;
+            yield return Tap("placement", "Timer A");
+            yield return Tap("placement");
+            CaptureWorkspace("Places");
+            yield return Tap("place-close");
+            yield return Tap("pin-here", "Timer A");
+            Assert.IsTrue(PlayerPrefs.HasKey(key));
+            Assert.IsTrue(PanelRoot("Timer A").Q<Button>("placement").ClassListContains("placed"));
+            yield return Tap("reset-layout", "Desktop controls");
+            Assert.That(GameObject.Find("Timer A").transform.localPosition, Is.Not.EqualTo(start));
+            Assert.IsTrue(PlayerPrefs.HasKey(key), "Gather keeps the saved pose");
+            yield return Tap("placement", "Timer A");
+            yield return Tap("place-return", "Timer A");
+            Assert.That(GameObject.Find("Timer A").transform.localPosition, Is.EqualTo(start));
+            yield return SceneManager.LoadSceneAsync("Workspace");
+            yield return null;
+            yield return null;
+            Assert.That(GameObject.Find("Timer A").transform.localPosition, Is.EqualTo(start));
+            yield return Tap("placement", "Timer A");
+            yield return Tap("unpin", "Timer A");
+            Assert.IsFalse(PlayerPrefs.HasKey(key));
+            yield return Tap("placement", "Timer B");
+            yield return Tap("link-card", "Timer B");
+            Assert.IsNotNull(GameObject.Find("Preview card B"));
+            CaptureWorkspace("Card");
+            yield return Tap("placement", "Timer B");
+            yield return Tap("unpin", "Timer B");
+            Assert.IsNull(GameObject.Find("Preview card B"));
+        }
+
         [UnityTest]
         public IEnumerator UpgradeOldListsAndDismissAnExpiredClock()
         {
@@ -358,7 +440,13 @@ namespace Orbit.Tests
                         pixel = new Vector2(point.x * Screen.width / hud.layout.width,
                             (1 - point.y / hud.layout.height) * Screen.height);
                     }
-                    else pixel = Project(center.Q<Button>(id));
+                    else
+                    {
+                        var target = center.Q<Button>(id);
+                        Assert.IsNotNull(target, "Expected clickable " + id + ", got " +
+                            string.Join(", ", center.Query<Button>().ToList().Select(b => b.name)));
+                        pixel = Project(target);
+                    }
                     yield return Point(pixel);
                     yield return Point(pixel, true);
                     yield return Point(pixel);
@@ -391,6 +479,26 @@ namespace Orbit.Tests
                 yield return Click("reset-layout", true);
                 Assert.That(surface.localPosition, Is.EqualTo(home));
                 Assert.That(PlayerPrefs.HasKey("Orbit.Daily.v1.0"), Is.False);
+                yield return new WaitForFixedUpdate();
+                yield return Click("placement");
+                yield return Click("link-card");
+                var tag = GameObject.Find("Preview card O").transform;
+                var marker = (Vector2)Camera.main.WorldToScreenPoint(tag.position);
+                var offset = surface.position - tag.position;
+                yield return Point(marker);
+                yield return Point(marker, true);
+                var to = marker + new Vector2(-21, 22);
+                yield return Point(to, true);
+                yield return Point(to);
+                var attached = surface.localPosition;
+                Assert.Less(attached.x, home.x - .02f, "The panel follows its card");
+                Assert.Less(Vector3.Distance(surface.position - tag.position, offset), .0001f);
+                yield return SceneManager.LoadSceneAsync("Workspace");
+                yield return null;
+                yield return null;
+                var restored = GameObject.Find("Orbit Workspace").transform.Find("Orbit");
+                Assert.Less(Vector3.Distance(attached, restored.localPosition), .0001f);
+                Assert.IsNotNull(GameObject.Find("Preview card O"));
             }
             finally
             {

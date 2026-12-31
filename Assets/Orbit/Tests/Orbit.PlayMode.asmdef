@@ -1,5 +1,5 @@
 {
     "name": "Orbit.PlayMode",
-    "references": ["Unity.InputSystem"],
+    "references": ["Unity.InputSystem", "Unity.XR.ARSubsystems"],
     "optionalUnityReferences": ["TestAssemblies"]
 }

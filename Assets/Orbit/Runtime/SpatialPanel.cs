@@ -14,8 +14,17 @@ namespace Orbit.Runtime
         private readonly Quaternion rotation;
         private readonly string layoutKey;
         private Vector3 position;
+        private Pose placement;
+        private VisualElement options;
         public bool IsFocused { get; private set; }
-        private Vector2 grabPoint;
+        public bool IsVisible { get; private set; } = true;
+        public bool IsPinned { get; private set; }
+        public bool IsGathered { get; private set; }
+        public bool CanMove => !IsFocused && !IsPinned && options == null;
+        internal bool HasOptions => options != null;
+        internal Pose RestingPose => IsPinned ? placement : new Pose(position, rotation);
+        internal float HalfHeight { get; }
+        private readonly PanelDrag drag = new PanelDrag();
         private int pointer = -1;
         public VisualElement Body { get; }
 
@@ -47,6 +56,7 @@ namespace Orbit.Runtime
             document.worldSpaceSize = daily
                 ? (side == 0 ? new Vector2(752, 692) : new Vector2(420, 562))
                 : (side == 0 ? new Vector2(684, 608) : new Vector2(456, 528));
+            HalfHeight = document.worldSpaceSize.y / (2 * Density);
             document.pivotReferenceSize = PivotReferenceSize.Layout;
             document.pivot = Pivot.Center;
             go.SetActive(true);
@@ -75,19 +85,16 @@ namespace Orbit.Runtime
 
             header.RegisterCallback<PointerDownEvent>(e =>
             {
-                if (e.button != 0 || pointer != -1 || e.target is Button || IsFocused) return;
+                if (e.button != 0 || pointer != -1 || e.target is Button || !CanMove) return;
                 pointer = e.pointerId;
-                grabPoint = e.localPosition;
+                drag.Begin(pose, e.localPosition, pointer);
                 header.CapturePointer(pointer);
                 frame.AddToClassList("moving");
             });
             header.RegisterCallback<PointerMoveEvent>(e =>
             {
-                if (pointer != e.pointerId || !header.HasPointerCapture(pointer)) return;
-                // Because the header moves beneath the pointer, each delta is relative
-                // to the original point on the moving surface, not the previous event.
-                Vector2 delta = (Vector2)e.localPosition - grabPoint;
-                MoveTo(pose.localPosition + pose.localRotation * new Vector3(delta.x, -delta.y, 0) / Density);
+                if (!CanMove || pointer != e.pointerId || !header.HasPointerCapture(pointer)) return;
+                if (drag.Delta(pose, e.localPosition, out var delta)) MoveTo(pose.localPosition + delta);
             });
             header.RegisterCallback<PointerUpEvent>(e =>
             {
@@ -102,7 +109,7 @@ namespace Orbit.Runtime
             });
             header.RegisterCallback<WheelEvent>(e =>
             {
-                if (IsFocused) return;
+                if (!CanMove) return;
                 MoveTo(pose.localPosition + Vector3.forward * Mathf.Sign(e.delta.y) * 0.09f);
                 SavePosition();
                 e.StopPropagation();
@@ -115,7 +122,7 @@ namespace Orbit.Runtime
         {
             var local = pose.InverseTransformPoint(hit);
             var pixel = frame.contentRect.center + new Vector2(local.x, -local.y) * 100f;
-            buttons ??= frame.Query<Button>(className: "action").ToList();
+            buttons ??= (options ?? frame).Query<Button>(className: "action").ToList();
             foreach (var target in buttons)
                 if (target.panel != null && target.resolvedStyle.display != DisplayStyle.None &&
                     target.visible && target.ContainsPoint(frame.ChangeCoordinatesTo(target, pixel)))
@@ -125,6 +132,24 @@ namespace Orbit.Runtime
 
         private System.Collections.Generic.List<Button> buttons;
 
+        internal VisualElement OpenOptions()
+        {
+            CloseOptions();
+            Header.style.display = Body.style.display = DisplayStyle.None;
+            options = Ui.Box(frame, "placement");
+            InvalidateButtons();
+            return options;
+        }
+
+        internal void CloseOptions()
+        {
+            if (options == null) return;
+            options.RemoveFromHierarchy();
+            options = null;
+            Header.style.display = Body.style.display = StyleKeyword.Null;
+            InvalidateButtons();
+        }
+
         public void SetHandFeedback(bool hover, bool grabbed)
         {
             frame.EnableInClassList("aimed", hover);
@@ -133,10 +158,12 @@ namespace Orbit.Runtime
 
         public void MoveTo(Vector3 point)
         {
-            pose.localPosition = new Vector3(Mathf.Clamp(point.x, -1.65f, 1.65f),
-                Mathf.Clamp(point.y, 0.9f, 2.1f), Mathf.Clamp(point.z, 1.38f, 3.2f));
-            if (!IsFocused) position = pose.localPosition;
+            if (IsFocused || IsPinned || !(point.sqrMagnitude < 10000f)) return;
+            pose.localPosition = position = Constrain(point);
         }
+
+        internal static Vector3 Constrain(Vector3 point) => new Vector3(Mathf.Clamp(point.x, -1.65f, 1.65f),
+            Mathf.Clamp(point.y, 0.9f, 2.1f), Mathf.Clamp(point.z, 1.38f, 3.2f));
 
         private static bool IsValid(Vector3 value) =>
             Mathf.Abs(value.x) <= 1.65f && value.y >= 0.9f && value.y <= 2.1f &&
@@ -144,11 +171,37 @@ namespace Orbit.Runtime
 
         public void SavePosition()
         {
-            if (!IsFocused) PlayerPrefs.SetString(layoutKey, JsonUtility.ToJson(position));
+            if (!IsFocused && !IsPinned) PlayerPrefs.SetString(layoutKey, JsonUtility.ToJson(position));
+        }
+
+        // A room anchor is already in tracking space. Clamping it to desktop bounds
+        // would move the panel away from its real position after the viewer walks.
+        internal void SetPlacement(Pose location)
+        {
+            if (!RoomSpace.Valid(location)) return;
+            placement = location;
+            IsPinned = true;
+            if (!IsFocused && !IsGathered) pose.SetLocalPositionAndRotation(location.position, location.rotation);
+        }
+
+        internal void ReleasePlacement()
+        {
+            position = IsGathered ? home : IsValid(placement.position) ? placement.position : home;
+            IsGathered = IsPinned = false;
+            SetFocused(false);
+            SavePosition();
+        }
+
+        internal void ReturnToPlacement()
+        {
+            IsGathered = false;
+            SetFocused(false);
         }
 
         public void Reset()
         {
+            CloseOptions();
+            IsGathered = IsPinned;
             position = home;
             SetFocused(false);
             PlayerPrefs.DeleteKey(layoutKey);
@@ -158,11 +211,13 @@ namespace Orbit.Runtime
         {
             IsFocused = focused;
             if (focused) pose.SetLocalPositionAndRotation(new Vector3(0, 1.5f, 1.68f), Quaternion.identity);
+            else if (IsPinned && !IsGathered) pose.SetLocalPositionAndRotation(placement.position, placement.rotation);
             else pose.SetLocalPositionAndRotation(position, rotation);
         }
 
         public void SetVisible(bool visible)
         {
+            IsVisible = visible;
             frame.style.visibility = visible ? Visibility.Visible : Visibility.Hidden;
             var collider = pose.GetComponent<Collider>();
             if (collider != null) collider.enabled = visible;

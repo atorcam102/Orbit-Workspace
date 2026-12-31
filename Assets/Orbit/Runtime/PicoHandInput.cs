@@ -17,20 +17,26 @@ namespace Orbit.Runtime
         private SpatialPanel[] panels;
         private SpatialPanel grabbed;
         private Button aimed, pressed;
-        private Vector3 originOffset, grabOffset;
+        private Vector3 grabOffset, initialHand;
+        private System.Action gather;
+        private float lastEmptyPinch = -2f;
+        public Pose Origin { get; private set; } = Pose.identity;
+        public bool Tracked { get; private set; }
         private bool calibrated;
         private float distance;
         private HandAimState aim;
 
-        public void Initialize(Camera camera, SpatialPanel[] targets)
+        public void Initialize(Camera camera, SpatialPanel[] targets, System.Action gather)
         {
             view = camera;
             panels = targets;
+            this.gather = gather;
         }
 
         private void Update()
         {
-            if (view == null || !view.stereoEnabled || !TrackView() ||
+            Tracked = view != null && view.stereoEnabled && TrackView();
+            if (!Tracked ||
                 !PXR_HandTracking.GetAimState(HandType.HandRight, ref aim) ||
                 (aim.aimStatus & Required) != Required)
             {
@@ -39,8 +45,8 @@ namespace Orbit.Runtime
             }
 
             var pose = aim.aimRayPose;
-            var ray = new Ray(transform.TransformPoint(originOffset + pose.Position.ToVector3()),
-                transform.TransformDirection(pose.Orientation.ToQuat() * Vector3.forward));
+            var ray = new Ray(transform.TransformPoint(Origin.position + Origin.rotation * pose.Position.ToVector3()),
+                transform.TransformDirection(Origin.rotation * pose.Orientation.ToQuat() * Vector3.forward));
             var phase = pinch.Sample(true, (aim.aimStatus & HandAimStatus.AimIndexPinching) != 0);
 
             SpatialPanel hovered = null;
@@ -54,12 +60,24 @@ namespace Orbit.Runtime
                 bool overControl = button != null;
                 if (overControl && !button.enabledInHierarchy) button = null;
                 if (phase == PinchGesture.Phase.Begin) pressed = button;
-                if (hovered != null && !overControl && phase == PinchGesture.Phase.Begin)
+                if (hovered != null && hovered.CanMove && !overControl && phase == PinchGesture.Phase.Begin)
                 {
                     grabbed = hovered;
                     distance = hit.distance;
+                    initialHand = ray.origin;
                     grabOffset = grabbed.Surface.position - hit.point;
                 }
+            }
+            if (phase == PinchGesture.Phase.Begin)
+            {
+                if (hovered == null && Time.unscaledTime - lastEmptyPinch < .65f)
+                {
+                    // Recover panels left outside the field of view, retaining each anchor.
+                    calibrated = false;
+                    gather();
+                    lastEmptyPinch = -2f;
+                }
+                else lastEmptyPinch = hovered == null ? Time.unscaledTime : -2f;
             }
 
             if (button != aimed)
@@ -82,7 +100,11 @@ namespace Orbit.Runtime
             if (grabbed != null)
             {
                 if (phase == PinchGesture.Phase.Release) Drop();
-                else grabbed.MoveTo(transform.InverseTransformPoint(ray.GetPoint(distance) + grabOffset));
+                else
+                {
+                    float reach = Vector3.Dot(ray.origin - initialHand, ray.direction);
+                    grabbed.MoveTo(transform.InverseTransformPoint(ray.GetPoint(distance + 2f * reach) + grabOffset));
+                }
             }
 
             foreach (var panel in panels)
@@ -99,10 +121,11 @@ namespace Orbit.Runtime
             // Normalize floor- and device-relative origins to the same initial eye height.
             if (!calibrated)
             {
-                originOffset = Vector3.up * 1.5f - position;
+                Origin = RoomSpace.Calibrate(position, rotation);
                 calibrated = true;
             }
-            view.transform.SetLocalPositionAndRotation(originOffset + position, rotation);
+            var headPose = new Pose(position, rotation).GetTransformedBy(Origin);
+            view.transform.SetLocalPositionAndRotation(headPose.position, headPose.rotation);
             return true;
         }
 
@@ -114,6 +137,7 @@ namespace Orbit.Runtime
 
         private void ReleaseTracking()
         {
+            lastEmptyPinch = -2f;
             pinch.Sample(false, false);
             aimed?.RemoveFromClassList("targeted");
             aimed = pressed = null;
@@ -127,6 +151,7 @@ namespace Orbit.Runtime
         private void OnApplicationPause(bool paused)
         {
             if (!paused) return;
+            Tracked = false;
             ReleaseTracking();
             calibrated = false;
             PlayerPrefs.Save();

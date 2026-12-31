@@ -152,6 +152,7 @@ namespace Orbit.Runtime
 
         public void LayoutChanged()
         {
+            foreach (var placement in placements) placement.RefreshPin();
             if (shortcuts == null) return;
             for (int i = 0; i < shortcuts.Length; i++)
             {

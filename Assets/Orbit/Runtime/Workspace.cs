@@ -55,7 +55,7 @@ namespace Orbit.Runtime
             }
 #if UNITY_ANDROID && ENABLE_PICO_XR_SDK && !UNITY_EDITOR
             gameObject.AddComponent<ByteDance.PICO.XR.PXR_Manager>();
-            gameObject.AddComponent<PicoHandInput>().Initialize(view, panels);
+            gameObject.AddComponent<PicoHandInput>().Initialize(view, panels, ResetLayout);
 #else
 #if ENABLE_INPUT_SYSTEM
             // Use one explicit desktop event system for the dock and all 3D surfaces.

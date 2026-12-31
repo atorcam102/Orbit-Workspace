@@ -270,3 +270,24 @@
 .shelf .action#focus-a .glyph { color: #97efd6; }
 .shelf .action#focus-b .glyph { color: #cfbcff; }
 .shelf .action.alarm { color: #ffcf8e; background-color: rgba(249, 172, 103, .16); }
+
+.daily .action#placement.placed { color: #a0ffdb; background-color: rgba(81,226,194,.18); border-color: rgba(135,242,219,.4); }
+.daily .action#placement.waiting { color: #ffcd8b; background-color: rgba(251,187,94,.18); border-color: rgba(255,221,158,.43); }
+.placement { padding: 27px 28px 30px; flex-grow: 1; }
+.place-top, .place-info, .preview-card { flex-direction: row; align-items: center; }
+.place-info { flex-direction: column; flex-grow: 1; justify-content: center; }
+.place-info > .glyph { width: 58px; height: 58px; color: #a0f4dc; margin-bottom: 16px; }
+.daily .place-description { white-space: normal; font-size: 23px; max-width: 470px; width: 100%; color: #d3def0; -unity-text-align: middle-center; }
+.placement > .action { margin-top: 12px; }
+.daily.preview-card {
+    flex-grow: 1;
+    padding: 8px 12px;
+    background-color: rgba(24,37,59,.98);
+    border-width: 2px;
+    border-radius: 22px;
+    border-color: #9fb6cf;
+}
+.preview-card:hover, .preview-card.dragging { border-color: #93ebe7; background-color: #25414c; }
+.print { width: 74px; height: 74px; border-radius: 8px; margin-right: 14px; }
+.daily .card-tag { font-size: 16px; color: #9befd8; -unity-font-definition: url("Inter-SemiBold.ttf"); }
+.daily .card-caption { font-size: 22px; color: #f0f7ff; margin-top: 3px; }
