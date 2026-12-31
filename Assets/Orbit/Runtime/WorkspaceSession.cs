@@ -17,6 +17,7 @@ namespace Orbit.Runtime
         public OrbitEnvironment Environment { get; }
         public IRoomTracking Room { get; }
         public Camera Camera { get; }
+        internal PanelSettings Spatial => spatial;
         public string T(string en, string es) => State.spanish ? es : en;
 
         public WorkspaceSession(Camera camera, Material sky, PanelSettings spatial)

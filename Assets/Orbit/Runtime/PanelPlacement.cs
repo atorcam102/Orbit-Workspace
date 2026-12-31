@@ -28,6 +28,7 @@ namespace Orbit.Runtime
             public string id;
             public Vector3 preview;
             public bool automatic;
+            public int radiusCm;
             public Pose offset = Pose.identity;
             // Relative to the user's upright view, never passed to the PICO anchor API.
             public Pose nearby;
@@ -51,6 +52,21 @@ namespace Orbit.Runtime
         private float retryAt;
         private bool Device => room != null;
         internal bool Busy => busy;
+        internal bool Located => record != null && located && !busy;
+        internal int RadiusCm => record?.radiusCm ?? 0;
+
+        internal void RemindAt(int cm)
+        {
+            if (busy || (cm != 0 && cm != 100 && cm != 200 && cm != 300)) return;
+            if (record == null)
+            {
+                if (cm != 0) SavePin(false, cm);
+                return;
+            }
+            record.radiusCm = cm;
+            Persist();
+            RefreshPin();
+        }
         private bool WaitingForRoom => Device && record != null && !UsesCard && !resolvedThisSession;
         internal bool UsesCard => record != null && record.card;
         internal string Code => index == 0 ? "A" : index == 1 ? "O" : "B";
@@ -87,6 +103,7 @@ namespace Orbit.Runtime
                 if (value == null) return;
                 if (Device && !value.card && (!Guid.TryParse(value.id, out anchor) || anchor == Guid.Empty)) return;
                 if (!Device && SpatialPanel.Constrain(value.preview) != value.preview) return;
+                if (value.radiusCm != 100 && value.radiusCm != 200 && value.radiusCm != 300) value.radiusCm = 0;
                 if (value.automatic && !RoomSpace.Valid(value.offset)) value.offset = Pose.identity;
                 Attach(value, true);
             }
@@ -110,7 +127,7 @@ namespace Orbit.Runtime
         internal void RefreshPin()
         {
             if (pin == null) return;
-            pin.Set(UsesCard ? Mark.Card : Mark.Pin, "");
+            pin.Set(RadiusCm > 0 ? Mark.Bell : UsesCard ? Mark.Card : Mark.Pin, "");
             pin.EnableInClassList("placed", record != null && located && !panel.IsGathered);
             pin.EnableInClassList("waiting", busy || (record != null && (!located || panel.IsGathered)));
             pin.tooltip = record == null ? t("Place this panel", "Colocar panel")
@@ -247,7 +264,7 @@ namespace Orbit.Runtime
             Persist();
         }
 
-        private async void SavePin(bool automatic)
+        private async void SavePin(bool automatic, int radiusCm = 0)
         {
             if (busy || record != null) return;
             busy = true;
@@ -265,6 +282,7 @@ namespace Orbit.Runtime
                 var location = new Record
                 {
                     automatic = automatic,
+                    radiusCm = radiusCm,
                     id = Device ? anchor.ToString("N") : "",
                     nearby = nearby,
                     preview = Device ? Vector3.zero : pose.position

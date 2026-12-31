@@ -183,6 +183,9 @@ namespace Orbit.Runtime
             int i = card.slot;
             var body = Page("board-actions", Name(card.kind), ShowCards);
             var panel = Panels[i];
+            var cm = placements[i].RadiusCm;
+            new Control(launcher.Header, "proximity", Mark.Bell, cm == 0 ? T("Remind me", "Avísame") :
+                cm / 100 + " m", () => Proximity(card)).SetEnabled(!placements[i].Busy);
             var preview = Ui.Box(body, "summary");
             preview.AddToClassList(card.kind.ToString());
             preview.Add(new OrbitIcon(Icon(card.kind)));

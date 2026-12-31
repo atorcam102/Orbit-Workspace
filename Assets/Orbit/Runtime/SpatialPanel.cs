@@ -10,6 +10,15 @@ namespace Orbit.Runtime
         private readonly Transform pose;
         public Transform Surface => pose;
         private readonly VisualElement frame;
+        private readonly UIDocument document;
+        private Control folded;
+        private Label detail;
+        private Vector2 fullSize;
+        internal bool IsFolded => folded != null;
+        internal bool HandOver { get; private set; }
+        internal bool MouseOver { get; private set; }
+        internal bool InUse => HasOptions || IsFocused || AdjustingPin || pointer != -1 || movingByHand;
+        private bool movingByHand;
         private readonly Vector3 home;
         private readonly bool stationary;
         private Camera desktop;
@@ -79,14 +88,15 @@ namespace Orbit.Runtime
             pose.localRotation = looseRotation;
             MoveTo(!stationary && IsValid(restored) ? restored : home);
 
-            var document = go.AddComponent<UIDocument>();
+            document = go.AddComponent<UIDocument>();
             document.panelSettings = settings;
             document.worldSpaceSizeMode = WorldSpaceSizeMode.Fixed;
             document.worldSpaceSize = daily
                 ? (side == 0 ? new Vector2(752, 692) : new Vector2(420, 562))
                 : (side == 0 ? new Vector2(684, 608) : new Vector2(456, 528));
             if (quick) document.worldSpaceSize = stationary ? new Vector2(888, 610) : new Vector2(536, 578);
-            halfSize = document.worldSpaceSize / (2 * Density);
+            fullSize = document.worldSpaceSize;
+            halfSize = fullSize / (2 * Density);
             document.pivotReferenceSize = PivotReferenceSize.Layout;
             document.pivot = Pivot.Center;
             go.SetActive(true);
@@ -118,6 +128,8 @@ namespace Orbit.Runtime
             Header = header;
             Body = Ui.Box(frame, "body");
 
+            frame.RegisterCallback<PointerEnterEvent>(e => MouseOver = true);
+            frame.RegisterCallback<PointerLeaveEvent>(e => MouseOver = false);
             header.RegisterCallback<PointerDownEvent>(e =>
             {
                 if (e.button != 0 || pointer != -1 || e.target is Button || !CanMove) return;
@@ -163,6 +175,7 @@ namespace Orbit.Runtime
         {
             if (!IsVisible) return null;
             var pixel = PanelPoint(hit);
+            if (folded != null) return folded;
             buttons ??= (options ?? frame).Query<Button>(className: "action").ToList();
             foreach (var target in buttons)
                 if (target.panel != null && target.resolvedStyle.display != DisplayStyle.None &&
@@ -173,8 +186,41 @@ namespace Orbit.Runtime
 
         private System.Collections.Generic.List<Button> buttons;
 
+        // Keep the collider and the rendered surface the same height. A folded
+        // reminder must not swallow a pinch meant for the panel behind it.
+        internal void Fold(Mark icon, string title, string line, System.Action expand)
+        {
+            if (folded != null)
+            {
+                if (detail.text != line) detail.text = line;
+                return;
+            }
+            if (InUse) return;
+            Header.style.display = Body.style.display = DisplayStyle.None;
+            document.worldSpaceSize = new Vector2(fullSize.x, 138);
+            folded = new Control(frame, "expand", icon, "", expand, "folded");
+            var words = Ui.Box(folded, "fold-text");
+            words.pickingMode = PickingMode.Ignore;
+            Ui.Label(words, title, "fold-title");
+            detail = Ui.Label(words, line, "fold-detail");
+            folded.Add(new OrbitIcon(Mark.Forward));
+            InvalidateButtons();
+        }
+
+        internal void Unfold()
+        {
+            if (folded == null) return;
+            folded.RemoveFromHierarchy();
+            folded = null;
+            detail = null;
+            document.worldSpaceSize = fullSize;
+            Header.style.display = Body.style.display = StyleKeyword.Null;
+            InvalidateButtons();
+        }
+
         internal VisualElement OpenOptions()
         {
+            Unfold();
             CloseOptions();
             Header.style.display = Body.style.display = DisplayStyle.None;
             options = Ui.Box(frame, "placement");
@@ -195,6 +241,8 @@ namespace Orbit.Runtime
 
         public void SetHandFeedback(bool hover, bool grabbed, Vector3 hit = default, bool pressed = false)
         {
+            HandOver = hover;
+            movingByHand = grabbed;
             frame.EnableInClassList("aimed", hover);
             frame.EnableInClassList("moving", grabbed || pointer != -1);
             if (!IsVisible || !hover || grabbed)
@@ -391,6 +439,7 @@ namespace Orbit.Runtime
 
         public void SetFocused(bool focused)
         {
+            if (focused) Unfold();
             IsFocused = focused;
             SetCompact(Compact);
             if (focused) pose.SetLocalPositionAndRotation(new Vector3(0, 1.5f, 1.68f), Quaternion.identity);
@@ -400,7 +449,7 @@ namespace Orbit.Runtime
         public void SetVisible(bool visible)
         {
             IsVisible = visible;
-            if (!visible) SetHandFeedback(false, false);
+            if (!visible) { MouseOver = false; SetHandFeedback(false, false); }
             frame.style.visibility = visible ? Visibility.Visible : Visibility.Hidden;
             SyncCollider(pose, visible);
         }

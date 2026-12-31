@@ -68,6 +68,7 @@ namespace Orbit.Runtime
 
         private void InstallPlacement(int i, bool newSlot = false)
         {
+            arrivals[i].Reset();
             placements[i] = new PanelPlacement(Panels[i], i, session.Room, session.Camera.transform, T,
                 () => Focus(-1), true, newSlot);
         }
@@ -76,6 +77,7 @@ namespace Orbit.Runtime
         {
             if (!active)
             {
+                proximityNotice?.Hide();
                 foreach (var panel in Panels) panel.SetVisible(false);
                 foreach (var place in placements) place?.HidePreview();
                 desktop = null;
@@ -259,6 +261,7 @@ namespace Orbit.Runtime
             if (!active) return;
             session.Room?.Tick(Array.Exists(placements, p => p != null && p.UsesCard));
             foreach (var place in placements) place?.Tick();
+            TickProximity();
             if (modal) durationInput?.Invoke();
 #if ENABLE_INPUT_SYSTEM && !UNITY_ANDROID
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
@@ -278,6 +281,7 @@ namespace Orbit.Runtime
 
         public void Dispose()
         {
+            proximityNotice?.Dispose();
             foreach (var place in placements) place?.Dispose();
         }
     }

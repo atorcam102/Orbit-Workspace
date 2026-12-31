@@ -382,6 +382,42 @@ internal static class CoreTests
             singles.cards.Count == BoardState.Capacity && singles.Valid, "Swap at full capacity");
     }
 
+    private static void Proximity()
+    {
+        var gate = new ArrivalGate();
+        int events = 0;
+        void Wait(float distance, int samples = 6, bool valid = true)
+        {
+            for (int i = 0; i < samples; i++)
+                if (gate.Sample(valid, distance, 2, .1f)) events++;
+        }
+        Wait(1);
+        Check(!gate.Outside && events == 0, "Opening beside a reminder stays quiet");
+        Wait(2.2f);
+        Check(!gate.Outside, "The outer radius filters drift");
+        Wait(2.7f, 4);
+        Wait(1);
+        Check(!gate.Outside && events == 0, "A moment outside cannot rearm the alert");
+        Wait(3);
+        Check(gate.Outside, "Leaving folds a distant panel");
+        Wait(1, 2);
+        Wait(1, 8, false);
+        Wait(float.NaN);
+        Wait(1, 2);
+        Check(gate.Outside && events == 0, "Untracked samples interrupt the approach");
+        Wait(1);
+        Wait(1, 6, false);
+        Wait(1);
+        Check(events == 1 && !gate.Outside, "One arrival even after tracking is reacquired");
+        Wait(3);
+        Check(!gate.Sample(true, 1, 2, 60), "Resuming is not a long dwell");
+        Wait(1);
+        Check(events == 2, "Walking back after leaving triggers a second arrival");
+        gate.Reset();
+        Wait(0, 7, false);
+        Check(!gate.Outside && events == 2, "An unresolved reference never triggers a reminder");
+    }
+
     public static int Main()
     {
         string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString())).FullName;
@@ -394,6 +430,7 @@ internal static class CoreTests
             EverydayTasks();
             ClockLinks();
             EverydayBoard();
+            Proximity();
             ExactTimes();
             Transport().GetAwaiter().GetResult();
             Console.WriteLine($"{passed} checks passed");

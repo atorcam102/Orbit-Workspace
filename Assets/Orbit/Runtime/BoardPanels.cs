@@ -16,6 +16,7 @@ namespace Orbit.Runtime
             var panel = Panels[i];
             var head = panel.Header;
             var body = panel.Body;
+            panel.Unfold();
             panel.InvalidateButtons();
             clocks[i] = null;
             head.Clear();

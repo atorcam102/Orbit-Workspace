@@ -239,3 +239,31 @@
     text-overflow: ellipsis;
 }
 .shelf .board-shortcut .unity-label.caption { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Compact cards and arrival notices share the same sea-glass accent. */
+.quick .action.folded {
+    height: 134px; justify-content: flex-start; padding: 0 25px; border-width: 2px;
+    background-color: rgba(15,35,49,.55); border-color: rgba(125,245,226,.36);
+}
+.quick .folded.targeted, .quick .folded:hover { border-color: #9af9df; }
+.quick .folded > .glyph { color: #97edcf; width: 39px; height: 39px; margin-right: 0; }
+.quick .fold-text { flex-grow: 1; flex-shrink: 1; min-width: 0; margin: 0 20px; }
+.quick .fold-title, .quick .fold-detail { overflow: hidden; text-overflow: ellipsis; }
+.quick .fold-title { font-size: 30px; -unity-font-definition: url("Inter-SemiBold.ttf"); }
+.quick .fold-detail { color: #a7dacc; margin-top: 6px; font-size: 22px; }
+.near-hero { height: 155px; justify-content: center; align-items: center; }
+.near-hero .glyph { width: 54px; height: 54px; color: #93ebd4; }
+.launcher .near-title { font-size: 29px; margin-top: 14px; max-width: 740px; overflow: hidden; text-overflow: ellipsis; }
+.launcher .near-description { font-size: 23px; color: #cedcf0; white-space: normal; -unity-text-align: middle-center; margin: 0 26px 26px; }
+.launcher #nearby-page .row { margin-top: auto; }
+.launcher #nearby-page .row .action { font-size: 24px; }
+.launcher .range-choice .action { height: 72px; }
+.near-notice {
+    background-color: #163d40; border-radius: 37px; border-width: 2px; border-color: #94f3ca;
+    align-items: center; flex-direction: row; padding: 0 28px; height: 86px; align-self: center; max-width: 762px;
+}
+.near-notice .glyph { color: #88f2cc; width: 38px; height: 38px; margin-right: 15px; }
+.near-notice .near-message {
+    -unity-font-definition: url("Inter-SemiBold.ttf"); font-size: 27px; color: #ecfff9;
+    flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+}
