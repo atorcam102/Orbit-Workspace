@@ -23,6 +23,8 @@ The first panel starts in the center, the second on the left and the third on th
 
 ## Give each panel a place
 
+New and retrieved panels try the clearest available position in front of you. Existing panels keep their places. If the view is too full, move a panel or use **Gather**.
+
 | Goal | Windows and Unity Editor | PICO XR player |
 | --- | --- | --- |
 | Move and remember | Drag the top bar. Orbit saves the position locally. | Pinch with either hand and move. Releasing after a deliberate move requests a local anchor. Move again with the same gesture. |

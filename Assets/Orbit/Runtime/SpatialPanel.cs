@@ -48,8 +48,9 @@ namespace Orbit.Runtime
             rotation = Quaternion.Euler(0, side * (daily ? 24 : 20), 0);
             if (quick)
             {
-                home = new Vector3(side * 1.005f, 1.5f, stationary ? 1.85f : side == 0 ? 2f : 2.08f);
-                rotation = Quaternion.Euler(0, side * 23, 0);
+                var lane = PanelSpacing.Lane(side);
+                home = stationary ? new Vector3(0, 1.5f, 1.85f) : lane.position + Vector3.up * 1.5f;
+                rotation = lane.rotation;
             }
             var go = new GameObject(title);
             go.SetActive(false);
@@ -59,12 +60,19 @@ namespace Orbit.Runtime
             pose.localScale = Vector3.one * (100f / Density);
             layoutKey = $"Orbit.{layout}.v1.{side}";
             Vector3 restored = home;
+            looseRotation = rotation;
             if (PlayerPrefs.HasKey(layoutKey))
             {
-                try { restored = JsonUtility.FromJson<Vector3>(PlayerPrefs.GetString(layoutKey)); }
+                try
+                {
+                    var saved = JsonUtility.FromJson<SavedPosition>(PlayerPrefs.GetString(layoutKey));
+                    restored = new Vector3(saved.x, saved.y, saved.z);
+                    if (quick && !stationary && saved.oriented && IsValid(restored) && Mathf.Abs(saved.yaw) <= 180)
+                        looseRotation = Quaternion.Euler(0, saved.yaw, 0);
+                }
                 catch (System.ArgumentException) { restored = home; }
             }
-            pose.localRotation = looseRotation = rotation;
+            pose.localRotation = looseRotation;
             MoveTo(!stationary && IsValid(restored) ? restored : home);
 
             var document = go.AddComponent<UIDocument>();
@@ -243,12 +251,22 @@ namespace Orbit.Runtime
         internal void FaceViewer(Transform eye)
         {
             // Menus and new cards open where the user is looking, even after walking away.
-            var forward = Vector3.ProjectOnPlane(eye.localRotation * Vector3.forward, Vector3.up);
-            var yaw = forward.sqrMagnitude > .0001f ? Quaternion.LookRotation(forward) : Quaternion.identity;
-            var offset = home - Vector3.up * 1.5f;
-            pose.SetLocalPositionAndRotation(eye.localPosition + yaw * offset, yaw * rotation);
-            position = pose.localPosition;
-            looseRotation = pose.localRotation;
+            var at = new Pose(home - Vector3.up * 1.5f, rotation).GetTransformedBy(PanelSpacing.View(eye));
+            pose.SetLocalPositionAndRotation(at.position, at.rotation);
+            position = at.position;
+            looseRotation = at.rotation;
+        }
+
+        internal void PlaceNew(Pose relative, Pose view)
+        {
+            var at = relative.GetTransformedBy(view);
+            position = at.position;
+            looseRotation = at.rotation;
+            Present();
+            // The initial arrangement is relative to the viewer until the user
+            // moves the card and the headset can save a real room anchor.
+            var start = relative.position + Vector3.up * 1.5f;
+            if (start != home) StorePosition(start, relative.rotation);
         }
 
         internal void SetDesktop(Camera camera)
@@ -299,11 +317,28 @@ namespace Orbit.Runtime
             Mathf.Abs(value.x) <= 1.65f && value.y >= 0.9f && value.y <= 2.1f &&
             value.z >= 1.38f && value.z <= 3.2f;
 
+        // Older versions stored a Vector3. Preserve those fields for old layouts.
+        [System.Serializable]
+        private struct SavedPosition
+        {
+            public float x, y, z, yaw;
+            public bool oriented;
+        }
+
         public void SavePosition()
         {
-            if (IsFocused || IsPinned) return;
-            if (IsValid(position)) PlayerPrefs.SetString(layoutKey, JsonUtility.ToJson(position));
-            else PlayerPrefs.DeleteKey(layoutKey);
+            if (!IsFocused && !IsPinned) StorePosition(position, looseRotation);
+        }
+
+        private void StorePosition(Vector3 at, Quaternion facing)
+        {
+            if (!IsValid(at)) { PlayerPrefs.DeleteKey(layoutKey); return; }
+            var saved = new SavedPosition
+            {
+                x = at.x, y = at.y, z = at.z,
+                oriented = true, yaw = Mathf.DeltaAngle(0, facing.eulerAngles.y)
+            };
+            PlayerPrefs.SetString(layoutKey, JsonUtility.ToJson(saved));
         }
 
         // A room anchor is already in tracking space. Clamping it to desktop bounds

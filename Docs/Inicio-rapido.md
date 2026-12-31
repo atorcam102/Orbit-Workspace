@@ -8,6 +8,8 @@ Orbit guarda una segunda copia local del tablero y de las rutinas. Si se daña u
 
 ## Prueba los tres paneles
 
+Al crear o recuperar un panel, Orbit busca un hueco libre. Los demás se quedan donde los colocaste. Si has acercado mucho dos paneles y no cabe un tercero, puedes separarlos o pulsar **Reunir**.
+
 1. **Lista.** Escribe «Pan», pulsa **Otro**, escribe «Tomates» y pulsa **Listo**. Toca una fila para marcarla y el lápiz para corregirla o quitarla. En **… → Cambiar nombre** puedes llamar a la lista «La compra». Si prefieres empezar sin escribir, pulsa **Lista → Plantillas**. Puedes elegir «La compra», «Antes de salir» o «Para el viaje». Al terminar, **Repetir lista** desmarca las casillas y mantiene tus cambios y la ubicación.
 2. **Nota.** Pulsa **+ → Nota** y escribe «Acuérdate de llevar las llaves». Pulsa Intro o **Listo**. Puedes volver a escribirla con **Editar nota**. El icono del teclado abre las teclas en pantalla.
 3. **Temporizador.** Pulsa **+ → Temporizador**, elige 5, 10 o 25 minutos y pulsa **Iniciar**. Pulsa las cifras del reloj para elegir una duración exacta. Marca **30** para medio minuto o **230** para dos minutos y medio. Puedes guardar el tiempo, iniciar la cuenta atrás desde ahí, ponerla en pausa y añadir un minuto en marcha. La duración puede ir de 1 segundo a 99 minutos y 59 segundos. Al terminar aparece el nombre del temporizador arriba, incluso en silencio o mientras escribes. Los avisos requieren que Orbit esté abierto. Al volver a entrar, Orbit calcula cuánto tiempo queda.

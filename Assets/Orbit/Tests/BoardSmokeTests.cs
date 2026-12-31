@@ -203,6 +203,52 @@ namespace Orbit.Tests
         }
 
         [UnityTest]
+        public IEnumerator NewCardsLeaveTheMovedShoppingListVisibleAcrossReloads()
+        {
+            yield return OpenBoard();
+            yield return Tap("new-list", "Launcher");
+            yield return Tap("list-templates", "Launcher");
+            yield return Tap("template-groceries", "Launcher");
+            var moved = new Vector3(-1.005f, 1.5f, 2.08f);
+            // Old Vector3-only layouts must still load.
+            PlayerPrefs.SetString("Orbit.Quick.v1.0", JsonUtility.ToJson(moved));
+            yield return OpenBoard();
+            yield return Tap("placement", "Panel 1");
+            yield return Tap("pin-here", "Panel 1");
+            const string key = "Orbit.BoardPlace.v1.desktop.1";
+            string saved = PlayerPrefs.GetString(key);
+            Assert.IsNotEmpty(saved);
+            yield return Tap("create", "Panel 1");
+            yield return Tap("new-note", "Launcher");
+            yield return Write("Té");
+            yield return Tap("create", "Panel 0");
+            yield return Tap("new-timer", "Launcher");
+
+            var poses = new Pose[3];
+            for (int pass = 0; pass < 2; pass++)
+            {
+                var app = GameObject.Find("Orbit Workspace").transform;
+                Assert.AreEqual(moved, app.Find("Panel 1").localPosition);
+                Assert.AreEqual(saved, PlayerPrefs.GetString(key));
+                for (int i = 0; i < 3; i++)
+                {
+                    var panel = app.Find("Panel " + i);
+                    if (pass == 0) poses[i] = new Pose(panel.localPosition, panel.localRotation);
+                    else
+                    {
+                        Assert.Less(Vector3.Distance(poses[i].position, panel.localPosition), .001f);
+                        Assert.Less(Quaternion.Angle(poses[i].rotation, panel.localRotation), .1f);
+                    }
+                }
+                CheckHandRay(1, "item-0", "item-3", "placement", "create");
+                CheckHandRay(0, "edit-note", "actions", "placement", "create");
+                CheckHandRay(2, "toggle", "plus", "actions", "placement");
+                if (pass == 0) yield return OpenBoard();
+            }
+            CaptureWorkspace("OpenSpace");
+        }
+
+        [UnityTest]
         public IEnumerator QuickPlacementsSurviveGatherAndNeverOverwriteRoutines()
         {
             const string quick = "Orbit.BoardPlace.v1.desktop.1", daily = "Orbit.Place.v1.desktop.1";

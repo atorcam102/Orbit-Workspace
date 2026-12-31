@@ -99,7 +99,9 @@ namespace Orbit.Runtime
             if (!Panels[i].IsPinned)
             {
                 placements[i].ResetSlot();
-                if (Device) Panels[i].FaceViewer(session.Camera.transform);
+                var view = PanelSpacing.View(session.Camera.transform);
+                var occupied = Array.ConvertAll(placements, p => p != null);
+                Panels[i].PlaceNew(PanelSpacing.Choose(i - 1, view, Panels, occupied), view);
             }
             Save();
             RefreshSlots();
