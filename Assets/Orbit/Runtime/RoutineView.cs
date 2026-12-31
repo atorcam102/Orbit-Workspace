@@ -174,7 +174,7 @@ namespace Orbit.Runtime
             int current = state.Current;
             var hero = Ui.Box(body, "hero");
             var art = Ui.Box(hero, "artwork");
-            art.style.backgroundImage = Art(list);
+            CoverArt.Draw(art, list.cover, list.Title(state.spanish), false);
             var context = Ui.Box(hero, "context");
             var eyebrow = Ui.Label(context, state.Complete ? T("COMPLETE", "COMPLETADO") :
                 T("STEP ", "PASO ") + (current + 1) + " / " + state.StepCount, "eyebrow");
@@ -238,12 +238,6 @@ namespace Orbit.Runtime
             else stepClock.Set(timer.paused ? Mark.Play : Mark.Pause,
                 (timer.paused ? T("Resume ", "Reanudar ") : T("Pause ", "Pausar ")) + id +
                 $"  ·  {seconds / 60:00}:{seconds % 60:00}");
-        }
-
-        private static Texture2D Art(Routine routine)
-        {
-            string key = Array.IndexOf(RoutineLibrary.Originals, routine) >= 0 ? routine.id : "custom";
-            return Resources.Load<Texture2D>("Artwork/" + key);
         }
 
         public void Dispose()

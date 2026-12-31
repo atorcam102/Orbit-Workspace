@@ -174,6 +174,10 @@ internal static class CoreTests
         Check(s.Count == 3 && !s.Save(s.Active.Draft(true), true), "Keep built-ins immutable");
 
         var copy = s.Active.Draft(true);
+        Check(copy.cover == 1 && copy.Valid, "A new copy inherits its illustration");
+        copy.cover = Routine.CoverCount;
+        Check(!copy.Valid, "Reject unknown cover references");
+        copy.cover = 0;
         Check(s.Save(copy, false) && s.Current == 0 && s.IsPersonal && s.Count == 4 &&
             s.Active.steps[0].text == "Pon una bolsita de té en la taza.", "Copy a template in the chosen language");
         Check(!s.Save(copy, false) && s.Valid, "Reject duplicate identifiers");

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="340" height="248" viewBox="0 0 340 248">
+ <defs>
+  <radialGradient id="shadow"><stop stop-color="#000212" stop-opacity=".85"/><stop offset="1" stop-color="#00031a" stop-opacity="0"/></radialGradient>
+  <radialGradient id="bloom"><stop stop-color="#ffd78d" stop-opacity=".24"/><stop offset="1" stop-color="#ffb157" stop-opacity="0"/></radialGradient>
+  <path id="star" d="M0-11Q1-1 10 0Q1 1 0 11Q-1 1-10 0Q-1-1 0-11" fill="#ffffec"/>
+  <linearGradient id="ceramic" x2=".28" y2="1"><stop stop-color="#ffffed"/><stop offset=".5" stop-color="#fff5df"/><stop offset="1" stop-color="#b5accc"/></linearGradient>
+  <linearGradient id="mug" x1="0" x2="1" y2=".25"><stop stop-color="#ff965f"/><stop offset=".35" stop-color="#ffb266"/><stop offset=".8" stop-color="#e06940"/><stop offset="1" stop-color="#b64534"/></linearGradient>
+  <linearGradient id="steam" x1="0" x2="0" y2="1"><stop stop-color="#fff0db" stop-opacity="0"/><stop offset=".54" stop-color="#fff8e4" stop-opacity=".85"/><stop offset="1" stop-color="#ffeee0" stop-opacity="0"/></linearGradient>
+  <radialGradient id="latte"><stop stop-color="#b45f30"/><stop offset=".8" stop-color="#b55b2a"/><stop offset=".95" stop-color="#fab669"/><stop offset="1" stop-color="#b9652a"/></radialGradient>
+ </defs>
+ <ellipse cx="176" cy="127" rx="157" ry="118" fill="url(#bloom)"/>
+ <ellipse cx="170" cy="220" rx="130" ry="19" fill="url(#shadow)"/>
+ <ellipse cx="169" cy="191" rx="120" ry="35" fill="#9388a0"/>
+ <ellipse cx="169" cy="186" rx="122" ry="35" fill="url(#ceramic)" stroke="#fffdf3" stroke-width="2"/>
+ <ellipse cx="169" cy="184" rx="97" ry="25" fill="#e1cee1" stroke="#fff9ef" stroke-width="2.5"/>
+ <ellipse cx="172" cy="183" rx="68" ry="22" fill="#664262" opacity=".45"/>
+ <path d="M213 111C289 62 295 165 210 166" stroke="#bf5836" stroke-width="19" fill="none"/>
+ <path d="M213 105C290 55 295 157 210 160" stroke="#ffb176" stroke-width="16" fill="none"/>
+ <path d="M223 99C253 82 275 97 268 122" stroke="#ffdb9d" stroke-width="4" stroke-linecap="round" fill="none"/>
+ <path d="M75 100C75 148 87 194 155 194S236 143 236 100" fill="url(#mug)"/>
+ <path d="M83 116Q87 168 126 180Q99 159 99 124" fill="#ffeac3" opacity=".48"/>
+ <ellipse cx="155.5" cy="100" rx="80.5" ry="33" fill="#fffdf2"/>
+ <ellipse cx="155.5" cy="100" rx="73" ry="27.5" fill="#ffe0bd"/>
+ <ellipse cx="155.5" cy="102" rx="72" ry="25" fill="url(#latte)"/>
+ <g fill="#fff3cf">
+  <path d="M156 120C137 108 95 108 111 92C124 79 150 86 156 94C161 86 192 82 202 92C218 106 174 108 156 120"/>
+  <path d="M156 115C148 106 113 104 119 95C126 85 149 92 156 100C165 90 188 85 193 96C198 105 165 106 156 115" fill="#c37840"/>
+  <path d="M156 111C150 106 125 102 130 96C134 92 153 97 156 102C164 96 181 92 183 97C186 103 162 107 156 111"/>
+ </g>
+ <path d="M124 75C154 55 106 48 137 19M160 75C188 53 130 38 172 4M192 77C210 56 169 57 198 30" stroke="url(#steam)" stroke-width="8" fill="none" stroke-linecap="round"/>
+ <use xlink:href="#star" transform="translate(69 72) scale(.9 1.15)"/><use xlink:href="#star" transform="translate(231 47) scale(.85)"/><use xlink:href="#star" transform="translate(247 65) scale(.45)"/>
+</svg>

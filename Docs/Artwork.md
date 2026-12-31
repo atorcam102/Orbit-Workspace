@@ -1,6 +1,8 @@
 # Artwork and credits
 
-The four routine illustrations and the glass surface are drawn in [Tools/Artwork](../Tools/Artwork). The PNG files in `Assets/Orbit/Resources/Artwork` are ready to use in Unity. To change one, edit its SVG, make `@resvg/resvg-js` version 2.6.2 available to Node and run `node Tools/Artwork/render.cjs` at the repository root. Building the app requires neither Node nor a network connection for the artwork.
+Personal lists get a colored planet with their initials, drawn locally from the title. Six optional illustrations and the glass surface are drawn in [Tools/Artwork](../Tools/Artwork). The PNG files in `Assets/Orbit/Resources/Artwork` are ready to use in Unity. To change one, edit its SVG, make `@resvg/resvg-js` version 2.6.2 available to Node and run `node Tools/Artwork/render.cjs` at the repository root. Building the app requires neither Node nor a network connection for the artwork.
+
+The three printed targets come from `node Tools/Artwork/tags.cjs`. After changing one, run **Orbit → Refresh tracking cards** in Unity and regenerate both A4 sheets with `python Tools/Artwork/print_cards.py` and ReportLab. The reference images and the printouts must match in content and width. Each target is 600 pixels square and 80 mm across.
 
 The scene uses the 2K HDR panoramas [Lakeside Night](https://polyhaven.com/a/lakeside_night) and [Lakeside Dawn](https://polyhaven.com/a/lakeside_dawn) from Poly Haven, photographed by Greg Zaal and processed by Jarod Guest. Both are published under [CC0](https://polyhaven.com/license). The Lake shader handles projection, exposure and colour.
 

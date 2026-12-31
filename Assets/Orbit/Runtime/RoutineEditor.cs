@@ -72,6 +72,7 @@ namespace Orbit.Runtime
         {
             Page("editor-page", CancelEditor);
             Heading(replacing ? T("Edit routine", "Editar rutina") : T("New routine", "Nueva rutina"));
+            new Control(header, "cover", Mark.Smiley, T("Cover", "Portada"), ChooseCover);
             if (replacing)
                 new Control(header, "delete-list", Mark.Delete, "", () =>
                     Confirm(T("Delete this routine?", "¿Eliminar esta rutina?"), draft.title,
@@ -142,6 +143,33 @@ namespace Orbit.Runtime
                 cursor += offset;
                 draft.steps[cursor] = item;
                 ShowEditor();
+            }
+        }
+
+        private void ChooseCover()
+        {
+            Page("covers", ShowEditor);
+            Heading(T("Choose a cover", "Elige una portada"));
+            string[] labels = { T("Automatic initials", "Iniciales automáticas"), T("Tea", "Té"),
+                T("Travel", "Viaje"), T("Home", "Hogar"), T("Coffee", "Café"),
+                T("Exercise", "Ejercicio"), T("Tasks", "Tareas") };
+            string title = string.IsNullOrWhiteSpace(draft.title) ? T("My routine", "Mi rutina") : draft.title;
+            VisualElement row = body;
+            for (int i = 0; i < Routine.CoverCount; ++i)
+            {
+                if (i % 3 == 1) row = Ui.Box(body, "cover-options");
+                int id = i;
+                var button = new Control(row, "cover-" + id, Mark.None, "", () =>
+                {
+                    dirty |= draft.cover != id;
+                    draft.cover = id;
+                    ShowEditor();
+                }, id == 0 ? "auto-cover" : "cover-choice");
+                button.EnableInClassList("selected", id == draft.cover);
+                var picture = Ui.Box(button, "cover-preview");
+                picture.pickingMode = PickingMode.Ignore;
+                CoverArt.Draw(picture, id, title, true);
+                Ui.Label(button, labels[id], "cover-name");
             }
         }
 

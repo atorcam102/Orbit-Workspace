@@ -32,7 +32,7 @@ namespace Orbit.Runtime
                 var tile = new Control(body, "routine-" + i, Mark.None, "", () => ChangeGuide(() => state.selected = index), "tile");
                 tile.EnableInClassList("selected", i == state.selected);
                 var thumbnail = Ui.Box(tile, "thumbnail");
-                thumbnail.style.backgroundImage = Art(item);
+                CoverArt.Draw(thumbnail, item.cover, item.Title(state.spanish), true);
                 thumbnail.pickingMode = PickingMode.Ignore;
                 Ui.Label(tile, item.Title(state.spanish), "item-title");
                 int done = state.CheckedCount(i);

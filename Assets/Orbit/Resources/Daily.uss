@@ -291,3 +291,19 @@
 .print { width: 74px; height: 74px; border-radius: 8px; margin-right: 14px; }
 .daily .card-tag { font-size: 16px; color: #9befd8; -unity-font-definition: url("Inter-SemiBold.ttf"); }
 .daily .card-caption { font-size: 22px; color: #f0f7ff; margin-top: 3px; }
+
+.daily .initials { align-items: center; justify-content: center; }
+.daily .initials-small, .daily .initials-large {
+    -unity-font-definition: url("Inter-SemiBold.ttf");
+    -unity-text-align: middle-center;
+    color: #141d34;
+    letter-spacing: -1px;
+}
+.daily .initials-small { font-size: 23px; margin-bottom: 5px; }
+.daily .initials-large { font-size: 58px; margin-bottom: 17px; }
+.daily .cover-options { flex-direction: row; margin: 18px -8px 0; }
+.daily .action.auto-cover { height: 110px; border-radius: 26px; }
+.daily .action.cover-choice { margin: 0 8px; height: 192px; flex-basis: 0; flex-grow: 1; flex-direction: column; border-radius: 26px; }
+.daily .cover-preview { width: 176px; height: 136px; -unity-background-scale-mode: scale-to-fit; }
+.daily .auto-cover .cover-preview { width: 93px; height: 84px; margin-right: 17px; }
+.daily .cover-name { font-size: 23px; -unity-font-definition: url("Inter-SemiBold.ttf"); }

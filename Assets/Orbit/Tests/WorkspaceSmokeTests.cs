@@ -117,6 +117,9 @@ namespace Orbit.Tests
             yield return Tap("create");
             center.Q<TextField>("name").value = "Mañana";
             center.Q<TextField>("step").value = "Prepara el desayuno";
+            yield return Tap("cover");
+            CaptureWorkspace("Covers");
+            yield return Tap("cover-4");
             yield return Tap("duration-5");
             CaptureWorkspace("Editor");
             yield return Tap("add-step");
@@ -130,6 +133,8 @@ namespace Orbit.Tests
             yield return Tap("move-up");
             yield return Tap("save");
             Assert.That(center.Q<Label>(className: "routine-title").text, Is.EqualTo("Mañana"));
+            Assert.AreEqual("coffee", center.Q(className: "artwork").resolvedStyle.backgroundImage.texture.name);
+            CaptureWorkspace("Coffee");
             Assert.That(center.Q<Label>(className: "instruction").text, Is.EqualTo("Té"));
             yield return Tap("advance");
             yield return Tap("step-timer");
@@ -145,6 +150,14 @@ namespace Orbit.Tests
             center = PanelRoot("Orbit");
             Assert.That(center.Q<Label>(className: "routine-title").text, Is.EqualTo("Mañana"));
             Assert.IsTrue(center.Q<Label>(className: "eyebrow").ClassListContains("finished"));
+            yield return Tap("steps");
+            yield return Tap("edit");
+            yield return Tap("cover");
+            Assert.IsTrue(center.Q<Button>("cover-4").ClassListContains("selected"));
+            yield return Tap("cover-0");
+            yield return Tap("save");
+            Assert.AreEqual("M", center.Q<Label>(className: "initials-large").text);
+            CaptureWorkspace("Auto");
             yield return Tap("steps");
             yield return Tap("edit");
             yield return Tap("delete-list");
