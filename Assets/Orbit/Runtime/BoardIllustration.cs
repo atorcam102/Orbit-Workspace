@@ -1,0 +1,111 @@
+using Orbit.Core;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Orbit.Runtime
+{
+    // Three small illustrations drawn at panel resolution, with no external image dependencies.
+    internal sealed class BoardIllustration : VisualElement
+    {
+        private readonly CardKind kind;
+
+        public BoardIllustration(CardKind kind)
+        {
+            this.kind = kind;
+            pickingMode = PickingMode.Ignore;
+            AddToClassList("choice-art");
+            generateVisualContent += Draw;
+        }
+
+        private void Draw(MeshGenerationContext ctx)
+        {
+            float s = Mathf.Min(contentRect.width, contentRect.height) / 160f;
+            if (s <= 0) return;
+            var p = ctx.painter2D;
+            p.lineJoin = LineJoin.Round;
+            p.lineCap = LineCap.Round;
+            Vector2 Point(float x, float y) => contentRect.center + new Vector2(x - 80, y - 80) * s;
+            Color Ink(int hex, byte a = 255) => new Color32((byte)(hex >> 16), (byte)(hex >> 8), (byte)hex, a);
+            void Path(Color color, float weight, params float[] xy)
+            {
+                p.BeginPath();
+                p.MoveTo(Point(xy[0], xy[1]));
+                for (int i = 2; i < xy.Length; i += 2) p.LineTo(Point(xy[i], xy[i + 1]));
+                if (weight == 0) { p.ClosePath(); p.fillColor = color; p.Fill(); }
+                else { p.lineWidth = s * weight; p.strokeColor = color; p.Stroke(); }
+            }
+            void Disk(float x, float y, float radius, Color color, float width = 0)
+            {
+                p.BeginPath();
+                p.Arc(Point(x, y), radius * s, 0, 360);
+                if (width > 0) { p.lineWidth = width * s; p.strokeColor = color; p.Stroke(); }
+                else { p.fillColor = color; p.Fill(); }
+            }
+            void Sheet(float x, float y, float w, float h, float radius, Color color)
+            {
+                p.fillColor = color;
+                p.BeginPath();
+                p.MoveTo(Point(x + radius, y));
+                p.ArcTo(Point(x+w, y), Point(x+w, y+h), radius*s);
+                p.ArcTo(Point(x+w, y+h), Point(x, y+h), radius*s);
+                p.ArcTo(Point(x, y+h), Point(x, y), radius*s);
+                p.ArcTo(Point(x, y), Point(x+w, y), radius*s);
+                p.ClosePath();
+                p.Fill();
+            }
+            var shade = Ink(0x101324, 76);
+            switch (kind)
+            {
+                case CardKind.Note:
+                    Sheet(22, 33, 113, 109, 16, shade);
+                    Sheet(20, 28, 110, 108, 15, Ink(0xd69142));
+                    Sheet(28, 21, 112, 108, 15, Ink(0xffdf8d));
+                    Sheet(28, 21, 112, 106, 15, Ink(0xffedb5));
+                    Path(Ink(0xffdf8d), 0, 28,61, 140,61, 140,90, 103,129, 42,129, 31,122, 28,114);
+                    Path(Ink(0xeeb458), 0, 104,129, 140,90, 140,114, 136,124, 127,129);
+                    Path(Ink(0xb87534,90), 0, 92,129, 103,92, 140,90, 104,129);
+                    Path(Ink(0xfff4ce), 0, 102,128, 102,103, 105,95, 112,90, 140,90);
+                    Path(Ink(0xb4782d), 6, 48,76, 80,76);
+                    Path(Ink(0xb4782d), 6, 48,94, 70,94);
+                    Sheet(66, 11, 35, 18, 5, Ink(0xf7a272,220));
+                    break;
+                case CardKind.List:
+                    Sheet(32, 27, 105, 121, 17, shade);
+                    Sheet(29, 21, 105, 121, 17, Ink(0x359a8e));
+                    Sheet(29, 16, 105, 120, 17, Ink(0x9aecd5));
+                    Sheet(37, 23, 89, 104, 12, Ink(0xe8fff5));
+                    Sheet(58, 10, 47, 21, 8, Ink(0x269889));
+                    Sheet(61, 10, 41, 15, 6, Ink(0x49c7ab));
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float y = 51 + i * 27;
+                        if (i < 2)
+                        {
+                            Disk(57, y, 10, Ink(0x219780));
+                            Path(Color.white, 3, 52,y, 56,y+4, 62,y-4);
+                        }
+                        else Disk(57, y, 8, Ink(0x83bfaf), 3);
+                        Path(Ink(0x43867a), 5, 77,y, i == 2 ? 98 : 111,y);
+                    }
+                    break;
+                default:
+                    Disk(80, 90, 55, shade);
+                    Path(Ink(0x9684db), 12, 80,16, 80,35);
+                    Path(Ink(0xe6dfff), 13, 69,15, 91,15);
+                    Path(Ink(0xaca1f5), 10, 120,36, 127,43);
+                    Disk(80, 86, 56, Ink(0x8977c9));
+                    Disk(80, 82, 56, Ink(0xc9bbff));
+                    Disk(80, 82, 46, Ink(0x443b72));
+                    Disk(80, 82, 44, Ink(0x352e58));
+                    for (int j = 0; j < 12; ++j)
+                    {
+                        float x = Mathf.Sin(j * Mathf.PI / 6), y = Mathf.Cos(j * Mathf.PI / 6);
+                        Path(Ink(0xe5daff), 3, 80+35*x,82+35*y, 80+39*x,82+39*y);
+                    }
+                    Path(Ink(0xf4eeff), 6, 80,56, 80,82, 100,94);
+                    Disk(80, 82, 6, Ink(0xe3d7ff));
+                    break;
+            }
+        }
+    }
+}

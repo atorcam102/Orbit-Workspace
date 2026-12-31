@@ -8,7 +8,7 @@ namespace Orbit.Runtime
     {
         None, Orbit, Library, Sliders, Check, Back, Forward, Down, Up, Play, Pause, Reset, List,
         Clock, Edit, Plus, Minus, Delete, Close, Copy, Volume, Muted, Eye, Center, Keyboard,
-        Sun, Moon, Mountain, Save, Smiley, Arrow, Hand, Pin, Card
+        Sun, Moon, Mountain, Save, Smiley, Arrow, Hand, Pin, Card, More, Note, Tray
     }
 
     // All icons use the same 24-unit coordinates. They follow the control's foreground color.
@@ -98,6 +98,15 @@ namespace Orbit.Runtime
                     for (int j = 5; j <= 19; j += 7) { Circle(4,j,1.35f,true); Line(9,j,21,j); }
                     break;
                 case Mark.Clock: Circle(12,12,9); Line(12,6,12,12,16,14); break;
+                case Mark.Note:
+                    Line(4,3,20,3,20,14,13,21,4,21,4,3);
+                    Line(13,21,13,14,20,14); Line(8,8,16,8); break;
+                case Mark.Tray:
+                    Line(3,10,6,4,18,4,21,10,21,20,3,20,3,10);
+                    Line(3,11,8,11,9,14,15,14,16,11,21,11); break;
+                case Mark.More:
+                    for (int i = 5; i <= 19; i += 7) Circle(i,12,1.8f,true);
+                    break;
                 case Mark.Pin:
                     Line(13,2,22,11,19,12,14,16,14,20,4,10,8,10,12,5,13,2);
                     Line(9,15,3,21); break;

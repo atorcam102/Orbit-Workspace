@@ -46,11 +46,12 @@ namespace Orbit.Runtime
         private string error;
         private float retryAt;
         private bool Device => room != null;
+        internal bool Busy => busy;
         internal bool UsesCard => record != null && record.card;
         internal string Code => index == 0 ? "A" : index == 1 ? "O" : "B";
 
         public PanelPlacement(SpatialPanel panel, int index, IRoomTracking room, Transform eye,
-            Func<string, string, string> translate, Action leaveFocus)
+            Func<string, string, string> translate, Action leaveFocus, bool quick = false)
         {
             this.panel = panel;
             this.index = index;
@@ -58,7 +59,8 @@ namespace Orbit.Runtime
             this.eye = eye;
             this.leaveFocus = leaveFocus;
             t = translate;
-            key = "Orbit.Place.v1." + (Device ? "pico." : "desktop.") + index;
+            key = (quick ? "Orbit.BoardPlace.v1." : "Orbit.Place.v1.") + (Device ? "pico." : "desktop.") + index;
+            if (quick && Device) panel.HandDrop = PinHere;
             panel.SetCompact(PlayerPrefs.GetString(key + ".size") == "small");
             if (!PlayerPrefs.HasKey(key)) return;
             try
@@ -74,13 +76,15 @@ namespace Orbit.Runtime
 
         internal void InstallPin()
         {
-            pin = new Control(panel.Header, "placement", Mark.Pin, "", () =>
-            {
-                error = null;
-                Menu();
-            }, "round");
+            pin = new Control(panel.Header, "placement", Mark.Pin, "", OpenMenu, "round");
             panel.InvalidateButtons();
             RefreshPin();
+        }
+
+        internal void OpenMenu()
+        {
+            error = null;
+            Menu();
         }
 
         internal void RefreshPin()
@@ -126,6 +130,8 @@ namespace Orbit.Runtime
             else PlayerPrefs.SetString(key, JsonUtility.ToJson(record));
             PlayerPrefs.Save();
         }
+
+        internal void HidePreview() => preview?.SetVisible(false);
 
         internal void Tick()
         {
@@ -327,6 +333,15 @@ namespace Orbit.Runtime
             new Control(root, "unpin", Mark.Close, t("Release panel", "Soltar panel"), Unpin);
         }
 
+        internal void ResetSlot()
+        {
+            if (busy || record != null) throw new InvalidOperationException("Release a place before clearing its slot.");
+            PlayerPrefs.DeleteKey(key);
+            PlayerPrefs.DeleteKey(key + ".size");
+            panel.SetCompact(false);
+            panel.Reset();
+        }
+
         private void Resize()
         {
             float previous = panel.HalfHeight;
@@ -347,6 +362,7 @@ namespace Orbit.Runtime
         public void Dispose()
         {
             disposed = true;
+            panel.HandDrop = null;
             preview?.Dispose();
         }
     }

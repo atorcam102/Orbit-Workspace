@@ -34,6 +34,40 @@ namespace Orbit.PlayerChecks
             public void Dispose() { }
         }
 
+        private static void CheckBoardDrop(PanelSettings settings, GameObject root, Room room)
+        {
+            const string key = "Orbit.BoardPlace.v1.pico.1";
+            PlayerPrefs.DeleteKey(key);
+            var card = new SpatialPanel(root.transform, settings, Resources.Load<StyleSheet>("Orbit"),
+                "Moving note", "", "", 0, "Quick");
+            using (var place = new PanelPlacement(card, 1, room, Camera.main.transform, (en, es) => en, () => { }, true))
+            {
+                place.InstallPin();
+                room.saved = Guid.NewGuid();
+                var start = card.Surface.localPosition;
+                card.FinishHandMove(start, true);
+                if (card.IsPinned || PlayerPrefs.HasKey(key)) throw new InvalidOperationException("A tap saved a room anchor.");
+                card.MoveByHand(new Vector3(1.2f, 1.5f, -1), Vector3.up * 1.5f);
+                card.FinishHandMove(start, false);
+                if (card.IsPinned || PlayerPrefs.HasKey(key)) throw new InvalidOperationException("Lost tracking saved a room anchor.");
+                card.FinishHandMove(start, true);
+                if (!card.IsPinned || !PlayerPrefs.HasKey(key) || !PlayerPrefs.GetString(key).Contains(room.saved.ToString("N")))
+                    throw new InvalidOperationException("Hand drop failed to retain the anchor UUID.");
+            }
+            var restored = new SpatialPanel(root.transform, settings, Resources.Load<StyleSheet>("Orbit"),
+                "Restored note", "", "", 0, "Quick");
+            using (var place = new PanelPlacement(restored, 1, room, Camera.main.transform, (en, es) => en, () => { }, true))
+            {
+                room.visible = true;
+                room.point = new Vector3(-1.3f, 1.8f, -1.7f);
+                place.Tick();
+                if (!restored.IsPinned || restored.Surface.position != room.point)
+                    throw new InvalidOperationException("Reloaded note missed the simulated room location.");
+            }
+            PlayerPrefs.DeleteKey(key);
+            Debug.Log("Orbit simulated board drop PASS");
+        }
+
         public static void Check(PanelSettings settings)
         {
             const string key = "Orbit.Place.v1.pico.1";
@@ -106,6 +140,7 @@ namespace Orbit.PlayerChecks
                 Expect(panel.IsPinned && PlayerPrefs.HasKey(key), "preserve after device error");
                 Press("forget-link");
                 Expect(panel.CanMove && !PlayerPrefs.HasKey(key), "forget local link");
+                CheckBoardDrop(settings, root, room);
                 Debug.Log("Orbit simulated device recovery PASS");
             }
             finally

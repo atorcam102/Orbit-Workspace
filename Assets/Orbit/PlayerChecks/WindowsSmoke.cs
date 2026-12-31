@@ -32,9 +32,13 @@ namespace Orbit.PlayerChecks
             };
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             PlayerPrefs.SetString("Orbit.Routines.v2", JsonUtility.ToJson(new RoutineState { spanish = true }));
+            PlayerPrefs.DeleteKey("Orbit.Board.v1");
             for (int i = 0; i < 3; i++)
             {
                 PlayerPrefs.DeleteKey("Orbit.Daily.v1." + (i - 1));
+                PlayerPrefs.DeleteKey("Orbit.Quick.v1." + (i - 1));
+                PlayerPrefs.DeleteKey("Orbit.BoardPlace.v1.desktop." + i);
+                PlayerPrefs.DeleteKey("Orbit.BoardPlace.v1.desktop." + i + ".size");
                 var key = "Orbit.Place.v1.desktop." + i;
                 PlayerPrefs.DeleteKey(key);
                 PlayerPrefs.DeleteKey(key + ".size");
@@ -118,7 +122,7 @@ namespace Orbit.PlayerChecks
                 var logs = Path.GetFullPath(Path.Combine(Application.dataPath, "../../../Logs"));
                 Directory.CreateDirectory(logs);
                 File.WriteAllBytes(Path.Combine(logs, $"Orbit-Win-{width}x{height}-{label}.png"), image.EncodeToPNG());
-                if (label == "Home")
+                if (label == "Home" || label == "Board")
                 {
                     // In the default night scene only the UI has bright white text in every third.
                     var pixels = image.GetPixels32();
@@ -143,6 +147,105 @@ namespace Orbit.PlayerChecks
             yield return null;
         }
 
+        private IEnumerator BoardInteraction()
+        {
+            const string Menu = "Launcher", Center = "Panel 1", Left = "Panel 0", Right = "Panel 2";
+            // Send keyboard events to the actual focused element in this hidden window.
+            // A virtual InputSystem device alone does not provide window text events.
+            void TypeKey(VisualElement target, char character, KeyCode key = KeyCode.None)
+            {
+                var raw = new Event {type = EventType.KeyDown, character = character, keyCode = key};
+                using (var down = KeyDownEvent.GetPooled(raw))
+                {
+                    down.target = target;
+                    target.SendEvent(down);
+                }
+            }
+            IEnumerator TypeLine(string text, string button = "save-text")
+            {
+                yield return null;
+                var field = Root(Menu).Q<TextField>("board-input");
+                Check(field != null, "Missing input for " + text);
+                var focused = field.focusController.focusedElement as VisualElement;
+                Check(focused != null && (focused == field || field.Contains(focused)),
+                    "Editor did not focus the text field. Focus is " + focused);
+                var editor = field.textEdition as VisualElement;
+                Check(editor != null && field.Contains(editor), "No editable text element.");
+                foreach (var ch in text) TypeKey(editor, ch);
+                yield return null;
+                yield return null;
+                Check(field.value == text, "Typing failed for " + text + " (received " + field.value + ").");
+                if (button != null) yield return Click(button, Menu);
+                else
+                {
+                    TypeKey(editor, '\n', KeyCode.Return);
+                    yield return null;
+                    yield return null;
+                }
+            }
+
+            yield return Capture("Start");
+            yield return Click("new-list", Menu);
+            yield return TypeLine("Pan de masa madre", "another-item");
+            yield return TypeLine("Tomates", "another-item");
+            yield return TypeLine("Aceite de oliva", "another-item");
+            yield return TypeLine("Café", null);
+            yield return Click("item-1", Center);
+            Check(Root(Center).Q<Button>("item-1").ClassListContains("checked"), "List toggle failed.");
+            yield return Click("actions", Center);
+            yield return Click("change-text", Menu);
+            yield return TypeLine("La compra");
+            yield return Click("new-panel", Dock);
+            yield return Click("new-note", Menu);
+            yield return TypeLine("Acuérdate de llevar las llaves.", null);
+            Check(Root(Left).Q<Label>("note-text")?.text == "Acuérdate de llevar las llaves.", "Note entry failed.");
+            yield return Click("create", Left);
+            yield return Click("new-timer", Menu);
+            yield return Click("duration-10", Right);
+            yield return Click("actions", Right);
+            yield return Click("change-text", Menu);
+            yield return TypeLine("Horno");
+            yield return Click("toggle", Right);
+            Check(Root(Right).Q<Button>("toggle").Q<Label>().text == "Pausa", "Timer did not start.");
+            yield return Point(Vector2.zero);
+            yield return Capture("Board");
+            var panel = workspace.Find(Left);
+            var home = panel.localPosition;
+            var title = Root(Left).Q<Label>(className: "panel-title");
+            yield return Drag(Project(title, Left), new Vector2(30, 55));
+            Check(panel.localPosition.y > home.y + .01f, "Note did not move.");
+            yield return Point(Project(title, Left), false, 120);
+            Check(PlayerPrefs.HasKey("Orbit.Quick.v1.-1") && Mathf.Abs(home.z - panel.localPosition.z) > .01f,
+                "Note position and depth not saved.");
+            yield return Click("placement", Left);
+            yield return Click("pin-here", Left);
+            Check(PlayerPrefs.HasKey("Orbit.BoardPlace.v1.desktop.0"), "Note pin missing.");
+            yield return Click("show-1", Dock);
+            Check(!Root(Right).Q(className: "frame").visible, "Card focus failed.");
+            yield return Click("show-1", Dock);
+            yield return Click("gather", Dock);
+            yield return Click("placement", Left);
+            yield return Click("place-return", Left);
+            Check(panel.localPosition.y > home.y + .01f, "Gather lost the note placement.");
+            yield return Click("placement", Left);
+            yield return Click("unpin", Left);
+            yield return Click("toggle", Right);
+            yield return Click("actions", Right);
+            yield return Click("put-away", Menu);
+            yield return Click("new-panel", Dock);
+            yield return Click("stored", Menu);
+            yield return Click("restore-0", Menu);
+            Check(Root(Right).Q<Button>("toggle").Q<Label>().text == "Seguir", "Stored timer did not resume paused.");
+            yield return Click("new-panel", Dock);
+            yield return Click("board-language", Menu);
+            yield return Click("close-home", Menu);
+            yield return Click("gather", Dock);
+            yield return Point(Vector2.zero);
+            yield return Capture("English");
+            yield return Click("new-panel", Dock);
+            yield return Click("board-language", Menu);
+        }
+
         private IEnumerator Start()
         {
             QualitySettings.vSyncCount = 0;
@@ -150,6 +253,8 @@ namespace Orbit.PlayerChecks
             workspace = GameObject.Find("Orbit Workspace").transform;
             yield return new WaitForSecondsRealtime(.6f);
             mouse = InputSystem.AddDevice<Mouse>();
+            yield return BoardInteraction();
+            yield return Click("open-routines", "Launcher");
             var center = Root("Orbit");
             var guide = workspace.Find("Orbit");
             var home = guide.localPosition;

@@ -12,7 +12,7 @@ namespace Orbit.Runtime
         private readonly SpatialPanel[] panels;
         private readonly SpatialPanel center;
         private readonly VisualElement body, header;
-        private readonly Action resetLayout;
+        private readonly Action resetLayout, openBoard;
         private readonly ClockView[] clocks;
         private readonly PanelPlacement[] placements = new PanelPlacement[3];
         private Control stepClock;
@@ -21,10 +21,11 @@ namespace Orbit.Runtime
         private string T(string en, string es) => state.spanish ? es : en;
         private static long Now => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
-        public RoutineView(SpatialPanel[] panels, WorkspaceSession session, Action resetLayout)
+        public RoutineView(SpatialPanel[] panels, WorkspaceSession session, Action resetLayout, Action openBoard)
         {
             this.panels = panels;
             this.resetLayout = resetLayout;
+            this.openBoard = openBoard;
             center = panels[1];
             body = center.Body;
             header = center.Header;
@@ -53,12 +54,29 @@ namespace Orbit.Runtime
             ShowGuide();
         }
 
-        public void Tick()
+        public void SetActive(bool active)
         {
-            session.Room?.Tick(placements[0].UsesCard || placements[1].UsesCard || placements[2].UsesCard);
-            foreach (var placement in placements) placement.Tick();
+            foreach (var panel in panels)
+            {
+                panel.CloseOptions();
+                panel.SetFocused(false);
+                panel.SetVisible(active);
+            }
+            if (active)
+            {
+                ShowGuide();
+                Refresh(Now, true);
+            }
+            else foreach (var placement in placements) placement.HidePreview();
+        }
+
+        public void Tick(bool active)
+        {
             long now = Now;
             if (now != lastSecond && (state.timers[0].Running || state.timers[1].Running)) Refresh(now, false);
+            if (!active) return;
+            session.Room?.Tick(placements[0].UsesCard || placements[1].UsesCard || placements[2].UsesCard);
+            foreach (var placement in placements) placement.Tick();
 #if ENABLE_INPUT_SYSTEM && !UNITY_ANDROID
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
@@ -66,7 +84,8 @@ namespace Orbit.Runtime
                 var open = Array.Find(panels, p => p.HasOptions);
                 if (open != null) open.CloseOptions();
                 else if (Array.Exists(panels, p => p.IsFocused)) LeaveFocus();
-                else backAction?.Invoke();
+                else if (backAction != null) backAction();
+                else openBoard();
             }
 #endif
         }
@@ -122,7 +141,8 @@ namespace Orbit.Runtime
         private void ShowGuide()
         {
             Page("guide");
-            header.Add(new OrbitIcon(Mark.Orbit));
+            new Control(header, "return-board", Mark.Back, "", openBoard, "round").tooltip =
+                T("Back to my space", "Volver a mi espacio");
             Ui.Label(header, "Orbit", "wordmark");
             new Control(header, "library", Mark.Library, T("Routines", "Rutinas"), () => Library(state.selected / 4));
             new Control(header, "language", Mark.None, T("ES", "EN"), () =>

@@ -13,7 +13,7 @@ using System.Linq;
 
 namespace Orbit.Tests
 {
-    public class WorkspaceSmokeTests
+    public partial class WorkspaceSmokeTests
     {
         private const string SaveKey = "Orbit.Routines.v2";
         private readonly Dictionary<string, string> originals = new Dictionary<string, string>();
@@ -29,9 +29,14 @@ namespace Orbit.Tests
             originals.Clear();
             Backup("Orbit.Routines.v1");
             Backup(SaveKey);
+            Backup("Orbit.Board.v1");
+            Backup("Orbit.Board.v1.unreadable");
             for (int i = -1; i <= 1; ++i)
             {
                 Backup("Orbit.Daily.v1." + i);
+                Backup("Orbit.Quick.v1." + i);
+                Backup("Orbit.BoardPlace.v1.desktop." + (i + 1));
+                Backup("Orbit.BoardPlace.v1.desktop." + (i + 1) + ".size");
                 Backup("Orbit.Panel.v1." + i);
                 Backup("Orbit.Place.v1.desktop." + (i + 1));
                 Backup("Orbit.Place.v1.desktop." + (i + 1) + ".size");
@@ -42,10 +47,15 @@ namespace Orbit.Tests
         public void RestoreLocalState()
         {
             PlayerPrefs.DeleteKey(SaveKey);
+            PlayerPrefs.DeleteKey("Orbit.Board.v1");
+            PlayerPrefs.DeleteKey("Orbit.Board.v1.unreadable");
             PlayerPrefs.DeleteKey("Orbit.Routines.v1");
             for (int i = -1; i <= 1; ++i)
             {
                 PlayerPrefs.DeleteKey("Orbit.Daily.v1." + i);
+                PlayerPrefs.DeleteKey("Orbit.Quick.v1." + i);
+                PlayerPrefs.DeleteKey("Orbit.BoardPlace.v1.desktop." + (i + 1));
+                PlayerPrefs.DeleteKey("Orbit.BoardPlace.v1.desktop." + (i + 1) + ".size");
                 PlayerPrefs.DeleteKey("Orbit.Panel.v1." + i);
                 PlayerPrefs.DeleteKey("Orbit.Place.v1.desktop." + (i + 1));
                 PlayerPrefs.DeleteKey("Orbit.Place.v1.desktop." + (i + 1) + ".size");
@@ -109,7 +119,7 @@ namespace Orbit.Tests
         [UnityTest]
         public IEnumerator CreateReorderAndRecoverAPersonalRoutine()
         {
-            yield return SceneManager.LoadSceneAsync("Workspace");
+            yield return OpenRoutines();
             yield return null;
             yield return null;
             var center = PanelRoot("Orbit");
@@ -146,7 +156,7 @@ namespace Orbit.Tests
             yield return Tap("check-1");
             yield return Tap("back");
             Assert.IsTrue(center.Q<Label>(className: "eyebrow").ClassListContains("finished"));
-            yield return SceneManager.LoadSceneAsync("Workspace");
+            yield return OpenRoutines();
             yield return null;
             yield return null;
             center = PanelRoot("Orbit");
@@ -172,7 +182,7 @@ namespace Orbit.Tests
         [UnityTest]
         public IEnumerator PresetsSettingsAndTaskSwitches()
         {
-            yield return SceneManager.LoadSceneAsync("Workspace");
+            yield return OpenRoutines();
             yield return null;
             yield return null;
             yield return Tap("presets", "Timer A");
@@ -209,7 +219,7 @@ namespace Orbit.Tests
         [UnityTest]
         public IEnumerator ResumeStepAndTimerAfterReload()
         {
-            yield return SceneManager.LoadSceneAsync("Workspace");
+            yield return OpenRoutines();
             yield return null;
             yield return null;
             var center = PanelRoot("Orbit");
@@ -233,7 +243,7 @@ namespace Orbit.Tests
             Press(center.Q<Button>("routine-1"));
             yield return null;
             Assert.That(center.Q<Label>(className: "eyebrow").text, Does.Contain("1 / 5"));
-            yield return SceneManager.LoadSceneAsync("Workspace");
+            yield return OpenRoutines();
             yield return null;
             yield return null;
             center = PanelRoot("Orbit");
@@ -278,7 +288,7 @@ namespace Orbit.Tests
         [UnityTest]
         public IEnumerator RoomAnchorSurvivesDifferentStartingPositionAndYaw()
         {
-            yield return SceneManager.LoadSceneAsync("Workspace");
+            yield return OpenRoutines();
             yield return null;
             var assembly = GameObject.Find("Orbit Workspace").GetComponent("Workspace").GetType().Assembly;
             var space = assembly.GetType("Orbit.Runtime.RoomSpace");
@@ -308,7 +318,7 @@ namespace Orbit.Tests
             const string key = "Orbit.Place.v1.desktop.0";
             Vector3 start = new Vector3(-1.11f, 1.57f, 2.12f);
             PlayerPrefs.SetString("Orbit.Daily.v1.-1", JsonUtility.ToJson(start));
-            yield return SceneManager.LoadSceneAsync("Workspace");
+            yield return OpenRoutines();
             yield return null;
             yield return null;
             yield return Tap("placement", "Timer A");
@@ -329,7 +339,7 @@ namespace Orbit.Tests
             yield return Tap("placement", "Timer A");
             yield return Tap("place-return", "Timer A");
             Assert.That(GameObject.Find("Timer A").transform.localPosition, Is.EqualTo(start));
-            yield return SceneManager.LoadSceneAsync("Workspace");
+            yield return OpenRoutines();
             yield return null;
             yield return null;
             Assert.That(GameObject.Find("Timer A").transform.localPosition, Is.EqualTo(start));
@@ -350,7 +360,7 @@ namespace Orbit.Tests
         public IEnumerator MovingCardStaysAboveDockAtMinimumDepthAndAfterResize()
         {
             PlayerPrefs.SetString("Orbit.Daily.v1.0", JsonUtility.ToJson(new Vector3(1.65f, .9f, 1.38f)));
-            yield return SceneManager.LoadSceneAsync("Workspace");
+            yield return OpenRoutines();
             yield return null;
             yield return null;
             var camera = Camera.main;
@@ -391,7 +401,7 @@ namespace Orbit.Tests
             const string previous = "{\"selected\":0,\"progress\":[1,5,0],\"spanish\":true," +
                 "\"timers\":[{\"minutes\":3,\"remaining\":180,\"due\":1},{\"minutes\":10,\"remaining\":90,\"due\":0}]}";
             PlayerPrefs.SetString(oldKey, previous);
-            yield return SceneManager.LoadSceneAsync("Workspace");
+            yield return OpenRoutines();
             yield return null;
             yield return null;
             Assert.AreEqual(previous, PlayerPrefs.GetString(oldKey));
@@ -416,7 +426,7 @@ namespace Orbit.Tests
         [UnityTest]
         public IEnumerator ReturnFromTimerWithoutLosingEditsOrProgress()
         {
-            yield return SceneManager.LoadSceneAsync("Workspace");
+            yield return OpenRoutines();
             yield return null;
             yield return null;
             var center = PanelRoot("Orbit");
@@ -463,7 +473,7 @@ namespace Orbit.Tests
         [UnityTest]
         public IEnumerator MouseCanUseMoveAndRestoreWorldPanels()
         {
-            yield return SceneManager.LoadSceneAsync("Workspace");
+            yield return OpenRoutines();
             yield return null;
             yield return null;
             // In batch mode there is no focused Game view. Route the virtual mouse
@@ -556,7 +566,7 @@ namespace Orbit.Tests
                 var attached = surface.localPosition;
                 Assert.Less(attached.x, home.x - .02f, "The panel follows its card");
                 Assert.Less(Vector3.Distance(surface.position - tag.position, offset), .0001f);
-                yield return SceneManager.LoadSceneAsync("Workspace");
+                yield return OpenRoutines();
                 yield return null;
                 yield return null;
                 var restored = GameObject.Find("Orbit Workspace").transform.Find("Orbit");
@@ -575,7 +585,7 @@ namespace Orbit.Tests
         [UnityTest]
         public IEnumerator RayCanReachEachPrimaryButton()
         {
-            yield return SceneManager.LoadSceneAsync("Workspace");
+            yield return OpenRoutines();
             yield return null;
             yield return null;
             var workspace = GameObject.Find("Orbit Workspace");
@@ -630,7 +640,7 @@ namespace Orbit.Tests
         [UnityTest]
         public IEnumerator DesktopSceneCreatesThreeInteractiveWorldPanels()
         {
-            yield return SceneManager.LoadSceneAsync("Workspace");
+            yield return OpenRoutines();
             yield return null;
             yield return null;
 
@@ -642,8 +652,13 @@ namespace Orbit.Tests
             foreach (var document in workspace.GetComponentsInChildren<UIDocument>())
             {
                 if (document.panelSettings.renderMode != PanelRenderMode.WorldSpace) continue;
-                worldPanels++;
                 var root = document.rootVisualElement;
+                if (!root.Q(className: "frame").visible)
+                {
+                    Assert.That(document.GetComponent<Collider>()?.enabled, Is.Not.True, document.name);
+                    continue;
+                }
+                worldPanels++;
                 Assert.That(root.Q<Button>(), Is.Not.Null, document.name);
                 Assert.That(root.Q(className: "header").layout.height, Is.GreaterThan(0f));
                 Assert.That(document.GetComponent<Collider>(), Is.Not.Null, document.name);

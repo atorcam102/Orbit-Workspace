@@ -1,0 +1,262 @@
+using System;
+using Orbit.Core;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Orbit.Runtime
+{
+    // Only the three physical slots have tracking links. The launcher can always be summoned again.
+    internal sealed partial class QuickBoard : IDisposable
+    {
+        private const string Key = "Orbit.Board.v1";
+        private readonly WorkspaceSession session;
+        private readonly Action openRoutines;
+        private readonly BoardState state;
+        private readonly PanelPlacement[] placements = new PanelPlacement[BoardState.Slots];
+        private readonly int[] pages = new int[BoardState.Slots];
+        private readonly bool[] counting = new bool[BoardState.Slots];
+        private readonly Action<long>[] clocks = new Action<long>[BoardState.Slots];
+        private readonly Control[] shortcuts = new Control[BoardState.Slots];
+        private readonly SpatialPanel launcher;
+        private VisualElement desktop;
+        private Action back;
+        private int focused = -1;
+        private long second = -1;
+        private bool modal;
+        public SpatialPanel[] Panels { get; } = new SpatialPanel[BoardState.Slots + 1];
+
+        private bool Device => session.Room != null;
+        private string T(string en, string es) => session.T(en, es);
+        private static long Now => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        private bool Any => state.cards.Exists(c => c.slot >= 0);
+        private string Name(CardKind kind) => kind == CardKind.Note ? T("Note", "Nota") :
+            kind == CardKind.List ? T("List", "Lista") : T("Timer", "Temporizador");
+        private static Mark Icon(CardKind kind) => kind == CardKind.Note ? Mark.Note :
+            kind == CardKind.List ? Mark.List : Mark.Clock;
+
+        public QuickBoard(Transform parent, PanelSettings settings, StyleSheet style, WorkspaceSession session,
+            Action openRoutines)
+        {
+            this.session = session;
+            this.openRoutines = openRoutines;
+            state = Restore();
+            for (int i = 0; i < BoardState.Slots; i++)
+            {
+                var panel = new SpatialPanel(parent, settings, style, "Panel " + i, "", "", i - 1, "Quick");
+                Panels[i] = panel;
+                if (state.At(i) != null) InstallPlacement(i);
+            }
+            launcher = new SpatialPanel(parent, settings, style, "Launcher", "", "", 0, "Launcher");
+            Panels[BoardState.Slots] = launcher;
+        }
+
+        private BoardState Restore()
+        {
+            var json = PlayerPrefs.GetString(Key, "");
+            if (json.Length == 0) return new BoardState();
+            try
+            {
+                var loaded = JsonUtility.FromJson<BoardState>(json);
+                if (loaded != null && loaded.Valid) return loaded;
+            }
+            catch (ArgumentException) { }
+            PlayerPrefs.SetString(Key + ".unreadable", json);
+            Debug.LogWarning("Cannot read the saved board. Preserved a local copy and opened an empty board.");
+            return new BoardState();
+        }
+
+        private void Save()
+        {
+            PlayerPrefs.SetString(Key, JsonUtility.ToJson(state));
+            PlayerPrefs.Save();
+        }
+
+        private void InstallPlacement(int i)
+        {
+            placements[i] = new PanelPlacement(Panels[i], i, session.Room, session.Camera.transform, T,
+                () => Focus(-1), true);
+        }
+
+        public void SetActive(bool active)
+        {
+            if (!active)
+            {
+                foreach (var panel in Panels) panel.SetVisible(false);
+                foreach (var place in placements) place?.HidePreview();
+                desktop = null;
+                return;
+            }
+            RefreshSlots();
+            if (Any) ShowCards();
+            else Home();
+        }
+
+        private void Show(QuickCard card)
+        {
+            if (!state.Show(card)) return;
+            int i = card.slot;
+            InstallPlacement(i);
+            if (!Panels[i].IsPinned)
+            {
+                placements[i].ResetSlot();
+                if (Device) Panels[i].FaceViewer(session.Camera.transform);
+            }
+            Save();
+            RefreshSlots();
+            focused = -1;
+            ShowCards();
+        }
+
+        private void Remove(QuickCard card, bool delete)
+        {
+            int i = card.slot;
+            if (i >= 0)
+            {
+                var place = placements[i];
+                if (Panels[i].IsPinned || place.Busy || (!delete && !card.Storable)) return;
+                place.ResetSlot();
+                place.Dispose();
+                placements[i] = null;
+                pages[i] = 0;
+                counting[i] = false;
+                clocks[i] = null;
+            }
+            if (delete) state.cards.Remove(card);
+            else state.Store(card);
+            Save();
+            if (i < 0) { Stored(); return; }
+            RefreshSlots();
+            focused = -1;
+            if (Any) ShowCards();
+            else Home();
+        }
+
+        private void RefreshSlots()
+        {
+            for (int i = 0; i < BoardState.Slots; i++) Draw(i);
+        }
+
+        private void ShowCards()
+        {
+            modal = false;
+            back = null;
+            launcher.SetVisible(false);
+            launcher.Header.Clear();
+            launcher.Body.Clear();
+            Focus(focused);
+        }
+
+        private void Focus(int index)
+        {
+            focused = index;
+            for (int i = 0; i < BoardState.Slots; i++)
+            {
+                var panel = Panels[i];
+                panel.SetFocused(i == focused);
+                panel.SetVisible(!modal && state.At(i) != null && (focused < 0 || focused == i));
+                placements[i]?.RefreshPin();
+            }
+            BuildDock(desktop);
+        }
+
+        public void Gather()
+        {
+            for (int i = 0; i < BoardState.Slots; i++) Panels[i].Reset();
+            PlayerPrefs.Save();
+            if (modal)
+            {
+                // A double pinch can bring a draft back into view without discarding it.
+                launcher.Reset();
+                if (launcher.Body.name != "board-settings") return;
+            }
+            focused = -1;
+            if (Any) ShowCards();
+            else Home();
+        }
+
+        public void BuildDock(VisualElement overlay)
+        {
+            if (overlay == null) return;
+            desktop = overlay;
+            desktop.Clear();
+            Array.Clear(shortcuts, 0, shortcuts.Length);
+            if (modal) return;
+            desktop.AddToClassList("daily-hud");
+            var dock = Ui.Box(desktop, "shelf");
+            new Control(dock, "new-panel", state.FreeSlot >= 0 ? Mark.Plus : Mark.Orbit, state.FreeSlot >= 0 ? T("New", "Crear") : T("Home", "Inicio"), Home);
+            Ui.Box(dock, "divider");
+            for (int i = 0; i < BoardState.Slots; i++)
+            {
+                int slot = i;
+                var card = state.At(i);
+                if (card == null) continue;
+                var button = new Control(dock, "show-" + i, Icon(card.kind), Name(card.kind),
+                    () => Focus(focused == slot ? -1 : slot));
+                button.AddToClassList(card.kind.ToString());
+                button.EnableInClassList("selected", focused == i);
+                button.tooltip = focused == i ? T("Show all panels", "Mostrar todos") :
+                    card.text.Length == 0 ? T("Focus", "Acercar") : card.text;
+                shortcuts[i] = button;
+                UpdateShortcut(i, card, Now);
+            }
+            Ui.Box(dock, "divider");
+            new Control(dock, "gather", Mark.Center, T("Gather", "Reunir"), Gather);
+        }
+
+        private void UpdateShortcut(int i, QuickCard card, long now)
+        {
+            var button = shortcuts[i];
+            if (button == null || card.kind != CardKind.Timer) return;
+            var clock = card.clock;
+            int seconds = clock.Seconds(now);
+            button.EnableInClassList("alarm", seconds == 0);
+            if (seconds == 0) button.Set(Mark.Check, T("Done", "Listo"));
+            else if (!clock.Ready) button.Set(clock.paused ? Mark.Pause : Mark.Clock, FormatTime(seconds));
+            else button.Set(Mark.Clock, Name(card.kind));
+        }
+
+        private void UpdateClocks(long now)
+        {
+            second = now;
+            bool notify = false;
+            for (int i = 0; i < BoardState.Slots; i++)
+            {
+                var card = state.At(i);
+                if (card == null || card.kind != CardKind.Timer) continue;
+                notify |= counting[i] && card.clock.Seconds(now) == 0;
+                counting[i] = card.clock.Running && card.clock.Seconds(now) > 0;
+                clocks[i]?.Invoke(now);
+                UpdateShortcut(i, card, now);
+            }
+            if (notify) session.Notify();
+        }
+
+        public void Tick(bool active)
+        {
+            long now = Now;
+            if (now != second) UpdateClocks(now);
+            if (!active) return;
+            session.Room?.Tick(Array.Exists(placements, p => p != null && p.UsesCard));
+            foreach (var place in placements) place?.Tick();
+#if ENABLE_INPUT_SYSTEM && !UNITY_ANDROID
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+            {
+                if (modal) back?.Invoke();
+                else
+                {
+                    var open = Array.Find(Panels, p => p.IsVisible && p.HasOptions);
+                    if (open != null) open.CloseOptions();
+                    else if (focused >= 0) Focus(-1);
+                    else Home();
+                }
+            }
+#endif
+        }
+
+        public void Dispose()
+        {
+            foreach (var place in placements) place?.Dispose();
+        }
+    }
+}

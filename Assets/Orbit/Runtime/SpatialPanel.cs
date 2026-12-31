@@ -11,6 +11,8 @@ namespace Orbit.Runtime
         public Transform Surface => pose;
         private readonly VisualElement frame;
         private readonly Vector3 home;
+        private readonly bool stationary;
+        internal System.Action HandDrop { get; set; }
         private readonly Quaternion rotation;
         private Quaternion looseRotation;
         private readonly Vector2 halfSize;
@@ -22,7 +24,7 @@ namespace Orbit.Runtime
         public bool IsVisible { get; private set; } = true;
         public bool IsPinned { get; private set; }
         public bool IsGathered { get; private set; }
-        public bool CanMove => !IsFocused && !IsPinned && options == null;
+        public bool CanMove => IsVisible && !stationary && !IsFocused && !IsPinned && options == null;
         internal bool HasOptions => options != null;
         internal Pose RestingPose => IsPinned ? placement : new Pose(position, looseRotation);
         internal Vector2 HalfSize => halfSize * (Compact ? .62f : 1f);
@@ -35,9 +37,16 @@ namespace Orbit.Runtime
         public SpatialPanel(Transform parent, PanelSettings settings, StyleSheet style,
             string title, string icon, string badge, int side, string layout = "Panel")
         {
-            bool daily = layout == "Daily";
+            stationary = layout == "Launcher";
+            bool quick = layout == "Quick" || stationary;
+            bool daily = layout == "Daily" || quick;
             home = new Vector3(side * (daily ? 1.045f : 0.99f), 1.5f, side == 0 ? 2f : daily ? 1.99f : 1.91f);
             rotation = Quaternion.Euler(0, side * (daily ? 24 : 20), 0);
+            if (quick)
+            {
+                home = new Vector3(side * 1.005f, 1.5f, stationary ? 1.85f : side == 0 ? 2f : 2.08f);
+                rotation = Quaternion.Euler(0, side * 23, 0);
+            }
             var go = new GameObject(title);
             go.SetActive(false);
             pose = go.transform;
@@ -52,7 +61,7 @@ namespace Orbit.Runtime
                 catch (System.ArgumentException) { restored = home; }
             }
             pose.localRotation = looseRotation = rotation;
-            MoveTo(IsValid(restored) ? restored : home);
+            MoveTo(!stationary && IsValid(restored) ? restored : home);
 
             var document = go.AddComponent<UIDocument>();
             document.panelSettings = settings;
@@ -60,6 +69,7 @@ namespace Orbit.Runtime
             document.worldSpaceSize = daily
                 ? (side == 0 ? new Vector2(752, 692) : new Vector2(420, 562))
                 : (side == 0 ? new Vector2(684, 608) : new Vector2(456, 528));
+            if (quick) document.worldSpaceSize = stationary ? new Vector2(888, 610) : new Vector2(536, 578);
             halfSize = document.worldSpaceSize / (2 * Density);
             document.pivotReferenceSize = PivotReferenceSize.Layout;
             document.pivot = Pivot.Center;
@@ -72,7 +82,12 @@ namespace Orbit.Runtime
             {
                 root.styleSheets.Add(Resources.Load<StyleSheet>("Daily"));
                 frame.AddToClassList("daily");
-                frame.AddToClassList(side == 0 ? "guide" : side < 0 ? "left-clock" : "right-clock");
+                if (quick)
+                {
+                    root.styleSheets.Add(Resources.Load<StyleSheet>("Board"));
+                    frame.AddToClassList(stationary ? "launcher" : "quick");
+                }
+                else frame.AddToClassList(side == 0 ? "guide" : side < 0 ? "left-clock" : "right-clock");
             }
             else frame.AddToClassList(side == 0 ? "editor" : side < 0 ? "terminal" : "assistant");
             var header = Ui.Box(frame, "header");
@@ -124,6 +139,7 @@ namespace Orbit.Runtime
         public void InvalidateButtons() => buttons = null;
         public Button ButtonAt(Vector3 hit)
         {
+            if (!IsVisible) return null;
             var local = pose.InverseTransformPoint(hit);
             var pixel = frame.contentRect.center + new Vector2(local.x, -local.y) * 100f;
             buttons ??= (options ?? frame).Query<Button>(className: "action").ToList();
@@ -174,6 +190,25 @@ namespace Orbit.Runtime
             position = at.position;
             looseRotation = at.rotation;
             pose.SetLocalPositionAndRotation(position, looseRotation);
+        }
+
+        internal void FinishHandMove(Vector3 start, bool released)
+        {
+            if (HandDrop == null) SavePosition();
+            // A tracking interruption or a tap on blank space should never write a room anchor.
+            else if (released && CanMove && Vector3.Distance(pose.localPosition, start) >= .025f)
+                HandDrop.Invoke();
+        }
+
+        internal void FaceViewer(Transform eye)
+        {
+            // Menus and new cards open where the user is looking, even after walking away.
+            var forward = Vector3.ProjectOnPlane(eye.localRotation * Vector3.forward, Vector3.up);
+            var yaw = forward.sqrMagnitude > .0001f ? Quaternion.LookRotation(forward) : Quaternion.identity;
+            var offset = home - Vector3.up * 1.5f;
+            pose.SetLocalPositionAndRotation(eye.localPosition + yaw * offset, yaw * rotation);
+            position = pose.localPosition;
+            looseRotation = pose.localRotation;
         }
 
         internal void SetCompact(bool compact)

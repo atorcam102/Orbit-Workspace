@@ -17,7 +17,7 @@ namespace Orbit.Runtime
         private SpatialPanel[] panels;
         private SpatialPanel grabbed;
         private Button aimed, pressed;
-        private Vector3 grabOffset, initialHand;
+        private Vector3 grabOffset, initialHand, initialPanel;
         private System.Action gather;
         private float lastEmptyPinch = -2f;
         public Pose Origin { get; private set; } = Pose.identity;
@@ -28,6 +28,7 @@ namespace Orbit.Runtime
 
         public void Initialize(Camera camera, SpatialPanel[] targets, System.Action gather)
         {
+            if (panels != targets) ReleaseTracking();
             view = camera;
             panels = targets;
             this.gather = gather;
@@ -54,7 +55,7 @@ namespace Orbit.Runtime
             if (grabbed == null && Physics.Raycast(ray, out var hit, 6f, ~0, QueryTriggerInteraction.Collide))
             {
                 foreach (var panel in panels)
-                    if (hit.transform == panel.Surface) hovered = panel;
+                    if (panel.IsVisible && hit.transform == panel.Surface) hovered = panel;
 
                 button = hovered?.ButtonAt(hit.point);
                 bool overControl = button != null;
@@ -65,6 +66,7 @@ namespace Orbit.Runtime
                     grabbed = hovered;
                     distance = hit.distance;
                     initialHand = ray.origin;
+                    initialPanel = grabbed.Surface.localPosition;
                     grabOffset = grabbed.Surface.position - hit.point;
                 }
             }
@@ -99,7 +101,7 @@ namespace Orbit.Runtime
 
             if (grabbed != null)
             {
-                if (phase == PinchGesture.Phase.Release) Drop();
+                if (phase == PinchGesture.Phase.Release) Drop(true);
                 else
                 {
                     float reach = Vector3.Dot(ray.origin - initialHand, ray.direction);
@@ -130,10 +132,11 @@ namespace Orbit.Runtime
             return true;
         }
 
-        private void Drop()
+        private void Drop(bool released)
         {
-            grabbed?.SavePosition();
+            var panel = grabbed;
             grabbed = null;
+            panel?.FinishHandMove(initialPanel, released);
         }
 
         private void ReleaseTracking()
@@ -142,7 +145,7 @@ namespace Orbit.Runtime
             pinch.Sample(false, false);
             aimed?.RemoveFromClassList("targeted");
             aimed = pressed = null;
-            Drop();
+            Drop(false);
             if (panels == null) return;
             foreach (var panel in panels) panel.SetHandFeedback(false, false);
         }

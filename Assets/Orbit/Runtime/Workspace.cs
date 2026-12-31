@@ -12,6 +12,10 @@ namespace Orbit.Runtime
         [SerializeField] private bool developerMode = false;
         private RoutineView routines;
         private WorkspaceSession session;
+        private QuickBoard board;
+        private VisualElement desktop;
+        private SpatialPanel[] routinePanels;
+        private bool inRoutines;
         private Camera view;
         private PanelSettings world, overlay;
         private StyleSheet style;
@@ -45,14 +49,16 @@ namespace Orbit.Runtime
             if (developerMode) CreateDeveloperTools();
             else
             {
-                panels = new[]
+                routinePanels = new[]
                 {
                     new SpatialPanel(transform, world, style, "Timer A", "A", "ORBIT", -1, "Daily"),
                     new SpatialPanel(transform, world, style, "Orbit", "O", "DAILY", 0, "Daily"),
                     new SpatialPanel(transform, world, style, "Timer B", "B", "ORBIT", 1, "Daily")
                 };
                 session = new WorkspaceSession(view, sky);
-                routines = new RoutineView(panels, session, ResetLayout);
+                routines = new RoutineView(routinePanels, session, ResetLayout, () => SwitchView(false));
+                board = new QuickBoard(transform, world, style, session, () => SwitchView(true));
+                SwitchView(false);
             }
 #if UNITY_ANDROID && ENABLE_PICO_XR_SDK && !UNITY_EDITOR
             gameObject.AddComponent<ByteDance.PICO.XR.PXR_Manager>();
@@ -68,6 +74,25 @@ namespace Orbit.Runtime
 #endif
             CreateDock(theme);
 #endif
+        }
+
+        private void SwitchView(bool showRoutines)
+        {
+            inRoutines = showRoutines;
+            panels = showRoutines ? routinePanels : board.Panels;
+            routines.SetActive(showRoutines);
+            board.SetActive(!showRoutines);
+            UpdateDock();
+#if UNITY_ANDROID && ENABLE_PICO_XR_SDK && !UNITY_EDITOR
+            GetComponent<PicoHandInput>()?.Initialize(view, panels, ResetLayout);
+#endif
+        }
+
+        private void UpdateDock()
+        {
+            if (desktop == null) return;
+            if (inRoutines) routines.BuildDock(desktop, Focus);
+            else board.BuildDock(desktop);
         }
 
         private void CreateDeveloperTools()
@@ -114,7 +139,9 @@ namespace Orbit.Runtime
             if (!developerMode)
             {
                 hud.styleSheets.Add(Resources.Load<StyleSheet>("Daily"));
-                routines.BuildDock(hud, Focus);
+                hud.styleSheets.Add(Resources.Load<StyleSheet>("Board"));
+                desktop = hud;
+                UpdateDock();
                 return;
             }
             Ui.Label(hud, "O R B I T   /   WORKSPACE", "brand");
@@ -139,6 +166,11 @@ namespace Orbit.Runtime
 
         private void ResetLayout()
         {
+            if (!developerMode && !inRoutines)
+            {
+                board.Gather();
+                return;
+            }
             foreach (var panel in panels)
             {
                 panel.SetVisible(true);
@@ -151,7 +183,8 @@ namespace Orbit.Runtime
         private void Update()
         {
             if (!view.stereoEnabled && !Mathf.Approximately(view.aspect, aspect)) FitView();
-            routines?.Tick();
+            routines?.Tick(inRoutines);
+            board?.Tick(!inRoutines);
         }
 
         private void FitView()
@@ -166,6 +199,7 @@ namespace Orbit.Runtime
         {
             PlayerPrefs.Save();
             assistant?.Dispose();
+            board?.Dispose();
             routines?.Dispose();
             session?.Dispose();
             if (RenderSettings.skybox == sky) RenderSettings.skybox = null;
