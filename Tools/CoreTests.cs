@@ -431,6 +431,33 @@ internal static class CoreTests
             "Arrival accounts for height as well as horizontal distance");
     }
 
+    private static void Spaces()
+    {
+        var gate = new SpaceVisits();
+        int Walk(int samples, float kitchen, float desk, int current = 0)
+        {
+            int visited = -1;
+            for (int i = 0; i < samples; i++)
+            {
+                int next = gate.Step(new[] {-1f, kitchen, desk}, current, .2f);
+                if (next != -1) visited = next;
+            }
+            return visited;
+        }
+        Check(Walk(8, .8f, 4) == -1, "Do not switch on startup inside a space");
+        Walk(1, 3, 5);
+        Check(Walk(2, 1, 3) == -1, "Walking past cannot switch the board");
+        gate.Pause();
+        Check(Walk(3, 1, 3) == -1, "Opening a menu interrupts a pending visit");
+        Check(Walk(3, 1, 3) == 1, "Activate the space on a sustained visit");
+        Check(Walk(7, -1, 3) == -1 && Walk(7, .8f, 4) == -1,
+            "Tracking loss does not cancel a manual override");
+        Walk(1, 4, 4);
+        Check(Walk(6, 1, .6f) == 2 && Walk(10, .6f, .8f, 2) == -1, "Nearby spaces cannot oscillate");
+        Walk(1, 4, 4);
+        Check(Walk(7, float.NaN, -1) == -1 && Walk(6, .9f, 3) == 1, "Ignore invalid positions and rearm after leaving");
+    }
+
     public static int Main()
     {
         string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString())).FullName;
@@ -445,6 +472,7 @@ internal static class CoreTests
             EverydayBoard();
             Proximity();
             Guidance();
+            Spaces();
             ExactTimes();
             Transport().GetAwaiter().GetResult();
             Console.WriteLine($"{passed} checks passed");

@@ -32,6 +32,8 @@ namespace Orbit.PlayerChecks
             };
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             PlayerPrefs.SetString("Orbit.Routines.v2", JsonUtility.ToJson(new RoutineState { spanish = true }));
+            PlayerPrefs.DeleteKey("Orbit.Spaces.desktop.v1");
+            PlayerPrefs.DeleteKey("Orbit.Spaces.desktop.v1.mirror");
             PlayerPrefs.DeleteKey("Orbit.Board.v1");
             PlayerPrefs.DeleteKey("Orbit.Board.v1.mirror");
             PlayerPrefs.DeleteKey("Orbit.BoardDraft.v1");

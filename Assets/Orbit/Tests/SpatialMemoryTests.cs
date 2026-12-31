@@ -132,5 +132,93 @@ namespace Orbit.Tests
             StringAssert.Contains("Bufanda", PlayerPrefs.GetString("Orbit.Places.desktop.v1"));
             Assert.IsFalse(PlayerPrefs.HasKey("Orbit.BoardDraft.v1"));
         }
+
+        [UnityTest]
+        public IEnumerator SpacesKeepTheirOwnPinsAndNotifyWhileAway()
+        {
+            yield return OpenBoard();
+            yield return Tap("new-note", "Launcher");
+            yield return Write("Never replace this");
+            yield return Tap("placement", "Panel 1");
+            yield return Tap("pin-here", "Panel 1");
+            var homePin = PlayerPrefs.GetString("Orbit.BoardPlace.v1.desktop.1");
+            yield return Tap("create", "Panel 1");
+            CheckHandRay(3, "spaces", "find", "board-settings", "close-home");
+            yield return Tap("spaces", "Launcher");
+            CaptureWorkspace("Spaces");
+            CheckHandRay(3, "open-space-1", "edit-space-3", "create-space");
+            yield return Tap("open-space-1", "Launcher");
+            CheckHandRay(1, "item-0");
+            Assert.IsFalse(PanelRoot("Panel 1").Q<Button>("placement").ClassListContains("placed"));
+            yield return Tap("item-1", "Panel 1");
+            yield return Tap("placement", "Panel 1");
+            yield return Tap("pin-here", "Panel 1");
+            Assert.IsTrue(PlayerPrefs.HasKey("Orbit.BoardPlace.v1.desktop.1.space1"));
+            Assert.AreEqual(homePin, PlayerPrefs.GetString("Orbit.BoardPlace.v1.desktop.1"));
+            CaptureWorkspace("Kitchen");
+            yield return Tap("set-duration", "Panel 0");
+            yield return Tap("num-3", "Launcher");
+            yield return Tap("duration-play", "Launcher");
+            yield return Tap("create", "Panel 1");
+            yield return Tap("spaces", "Launcher");
+            yield return Tap("open-space-0", "Launcher");
+            Assert.AreEqual("Never replace this", PanelRoot("Panel 1").Q<Label>("note-text").text);
+            Assert.IsTrue(PanelRoot("Panel 1").Q<Button>("placement").ClassListContains("placed"));
+            yield return new WaitForSecondsRealtime(3.35f);
+            var alert = PanelRoot("Timer notice").Q<Label>("timer-message");
+            Assert.That(alert.text.Contains("Kitchen") || alert.text.Contains("Cocina"), alert.text);
+            yield return Tap("create", "Panel 1");
+            yield return Tap("spaces", "Launcher");
+            yield return Tap("open-space-1", "Launcher");
+            yield return OpenBoard();
+            Assert.IsTrue(PanelRoot("Panel 1").Q<Button>("item-1").ClassListContains("checked"));
+            Assert.IsTrue(PanelRoot("Panel 1").Q<Button>("placement").ClassListContains("placed"));
+            yield return Tap("create", "Panel 1");
+            yield return Tap("spaces", "Launcher");
+            yield return Tap("create-space", "Launcher");
+            yield return Write("Taller");
+            yield return Tap("new-note", "Launcher");
+            yield return Write("Prueba");
+            yield return Tap("create", "Panel 1");
+            yield return Tap("spaces", "Launcher");
+            yield return Tap("edit-space-4", "Launcher");
+            yield return Tap("rename-space", "Launcher");
+            yield return Write("Garaje");
+            yield return Tap("visit-space", "Launcher");
+            yield return OpenBoard();
+            Assert.AreEqual("Prueba", PanelRoot("Panel 1").Q<Label>("note-text").text);
+            StringAssert.Contains("Garaje", PlayerPrefs.GetString("Orbit.Spaces.desktop.v1"));
+        }
+
+        [UnityTest]
+        public IEnumerator SpaceSwitchesOnlyOnReturnAndRespectsAnEditor()
+        {
+            yield return OpenBoard();
+            yield return Tap("spaces", "Launcher");
+            yield return Tap("edit-space-2", "Launcher");
+            yield return Tap("space-link", "Launcher");
+            CaptureWorkspace("SpaceLink");
+            yield return Tap("go-back", "Launcher");
+            yield return Tap("go-back", "Launcher");
+            yield return Tap("new-note", "Launcher");
+            yield return Write("Home note");
+            var eye = Camera.main.transform;
+            var start = eye.localPosition;
+            yield return new WaitForSecondsRealtime(.42f);
+            eye.localPosition += Vector3.right * 2.8f;
+            yield return new WaitForSecondsRealtime(.52f);
+            yield return Tap("edit-note", "Panel 1");
+            eye.localPosition = start;
+            yield return new WaitForSecondsRealtime(1.3f);
+            Assert.IsNotNull(PanelRoot("Launcher").Q<TextField>("board-input"));
+            yield return Write("Still here");
+            yield return new WaitForSecondsRealtime(1.55f);
+            CheckHandRay(1, "item-0");
+            yield return Tap("create", "Panel 1");
+            yield return Tap("spaces", "Launcher");
+            yield return Tap("open-space-0", "Launcher");
+            yield return new WaitForSecondsRealtime(1.25f);
+            Assert.AreEqual("Still here", PanelRoot("Panel 1").Q<Label>("note-text").text);
+        }
     }
 }

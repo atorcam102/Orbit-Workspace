@@ -72,7 +72,7 @@ namespace Orbit.Runtime
         internal string Code => index == 0 ? "A" : index == 1 ? "O" : "B";
 
         public PanelPlacement(SpatialPanel panel, int index, IRoomTracking room, Transform eye,
-            Func<string, string, string> translate, Action leaveFocus, bool quick = false, bool newSlot = false)
+            Func<string, string, string> translate, Action leaveFocus, bool quick = false, bool newSlot = false, string scope = "")
         {
             this.panel = panel;
             this.index = index;
@@ -80,7 +80,7 @@ namespace Orbit.Runtime
             this.eye = eye;
             this.leaveFocus = leaveFocus;
             t = translate;
-            key = (quick ? "Orbit.BoardPlace.v1." : "Orbit.Place.v1.") + (Device ? "pico." : "desktop.") + index;
+            key = (quick ? "Orbit.BoardPlace.v1." : "Orbit.Place.v1.") + (Device ? "pico." : "desktop.") + index + scope;
             if (quick && Device)
             {
                 panel.HandCanMove = () => !busy && (record == null ||

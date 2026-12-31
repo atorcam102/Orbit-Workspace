@@ -289,3 +289,18 @@
 .launcher.guidance .guide-range { color: #a4ffdc; font-size: 34px; margin-left: 20px; -unity-font-definition: url("Inter-SemiBold.ttf"); }
 .launcher.guidance .guide-detail { color: #ecf7ff; font-size: 25px; margin-left: 75px; padding-top: 5px; }
 .launcher .range-choice .action.selected { color: #112d2b; background-color: #9af4d6; border-color: #ccffeb; transition-duration: 0s; }
+
+/* Spaces. */
+.launcher .header .space-name { font-size: 27px; min-width: 0; flex-shrink: 1; text-overflow: ellipsis; overflow: hidden; }
+.launcher .header #spaces, .launcher .header #find { padding: 0 17px; }
+.space-entry { height: 94px; flex-direction: row; align-items: center; }
+.space-entry .space-action { flex-grow: 1; min-width: 0; margin-right: 14px; justify-content: flex-start; height: 81px; border-radius: 25px; }
+.launcher .space-action .glyph { color: #b6d2fb; margin-right: 20px; }
+.launcher .space-action.selected { background-color: #224949; border-color: #77dec5; }
+.launcher .space-action.selected .glyph { color: #8af1d5; }
+.launcher .space-action .caption { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.launcher .space-status { font-size: 19px; color: #becee7; margin-left: auto; padding-left: 15px; }
+.launcher .selected .space-status { color: #a7f9e3; }
+.launcher #space-settings .pair { margin-top: 15px; }
+.launcher #space-settings .pair .action { height: 76px; }
+.launcher .header .page-title { min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }

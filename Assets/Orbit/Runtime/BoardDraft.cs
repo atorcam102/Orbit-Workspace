@@ -15,7 +15,7 @@ namespace Orbit.Runtime
         private sealed class Draft
         {
             public CardKind kind;
-            public int slot, revision;
+            public int slot, revision, space;
             public int row;
             public string initial;
             public string text;
@@ -42,7 +42,7 @@ namespace Orbit.Runtime
 
         private bool ResumeDraft(Draft draft)
         {
-            if (draft.revision != state.revision || draft.initial == null || string.IsNullOrWhiteSpace(draft.text) ||
+            if (draft.space != spaces.active || draft.revision != state.revision || draft.initial == null || string.IsNullOrWhiteSpace(draft.text) ||
                 draft.text == draft.initial || draft.text.IndexOfAny(new[] {'\n', '\r', '\t'}) >= 0)
                 return false;
 

@@ -11,7 +11,7 @@ namespace Orbit.Runtime
         private const string Key = "Orbit.Board.v1";
         private readonly WorkspaceSession session;
         private readonly Action openRoutines;
-        private readonly BoardState state;
+        private BoardState state;
         private readonly PanelPlacement[] placements = new PanelPlacement[BoardState.Slots];
         private readonly int[] pages = new int[BoardState.Slots];
         private readonly bool[] counting = new bool[BoardState.Slots];
@@ -39,11 +39,12 @@ namespace Orbit.Runtime
         {
             this.session = session;
             this.openRoutines = openRoutines;
-            state = Restore();
+            LoadSpaces();
             for (int i = 0; i < BoardState.Slots; i++)
             {
                 var panel = new SpatialPanel(parent, settings, style, "Panel " + i, "", "", i - 1, "Quick");
                 Panels[i] = panel;
+                if (spaces.active != 0) panel.SelectLayout(Scope(spaces.active), null);
                 if (state.At(i) != null) InstallPlacement(i);
             }
             FitDesktop();
@@ -57,20 +58,17 @@ namespace Orbit.Runtime
             for (int i = 0; i < BoardState.Slots; i++) Panels[i].SetDesktop(session.Camera);
         }
 
-        private static BoardState Restore() =>
-            LocalSnapshot.Read<BoardState>(Key, value => value.Valid) ?? new BoardState();
-
         private void Save()
         {
             state.revision = state.revision == int.MaxValue ? 1 : state.revision + 1;
-            LocalSnapshot.Write(Key, state);
+            LocalSnapshot.Write(Key + Scope(spaces.active), state);
         }
 
         private void InstallPlacement(int i, bool newSlot = false)
         {
             arrivals[i].Reset();
             placements[i] = new PanelPlacement(Panels[i], i, session.Room, session.Camera.transform, T,
-                () => Focus(-1), true, newSlot);
+                () => Focus(-1), true, newSlot, Scope(spaces.active));
         }
 
         public void SetActive(bool active)
@@ -258,11 +256,13 @@ namespace Orbit.Runtime
         {
             long now = Now;
             if (now >= nextTick || now < lastTick) UpdateClocks(now);
+            TickOtherTimers(now);
             lastTick = now;
             if (!active) return;
             session.Room?.Tick(Array.Exists(placements, p => p != null && p.UsesCard));
             foreach (var place in placements) place?.Tick();
             TickProximity();
+            TickSpaces();
             if (modal) TickSpot();
             if (modal) durationInput?.Invoke();
 #if ENABLE_INPUT_SYSTEM && !UNITY_ANDROID

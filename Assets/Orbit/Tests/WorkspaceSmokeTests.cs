@@ -18,6 +18,25 @@ namespace Orbit.Tests
         private const string SaveKey = "Orbit.Routines.v2";
         private readonly Dictionary<string, string> originals = new Dictionary<string, string>();
 
+        private static IEnumerable<string> ExtraKeys()
+        {
+            foreach (string key in new[] { "Orbit.Spaces.desktop.v1" })
+                foreach (string suffix in new[] { "", ".mirror", ".unreadable" })
+                    yield return key + suffix;
+            for (int space = 1; space < 8; space++)
+            {
+                string suffix = ".space" + space;
+                foreach (string end in new[] { "", ".mirror", ".unreadable" })
+                    yield return "Orbit.Board.v1" + suffix + end;
+                for (int i = 0; i < 3; i++)
+                {
+                    yield return "Orbit.Quick.v1." + (i - 1) + suffix;
+                    foreach (string end in new[] { "", ".size", ".unreadable" })
+                        yield return "Orbit.BoardPlace.v1.desktop." + i + suffix + end;
+                }
+            }
+        }
+
         [SetUp]
         public void IsolateLocalState()
         {
@@ -27,6 +46,7 @@ namespace Orbit.Tests
                 PlayerPrefs.DeleteKey(key);
             }
             originals.Clear();
+            foreach (string key in ExtraKeys()) Backup(key);
             Backup("Orbit.Places.desktop.v1");
             Backup("Orbit.Places.desktop.v1.mirror");
             Backup("Orbit.Places.desktop.v1.unreadable");
@@ -76,6 +96,7 @@ namespace Orbit.Tests
                 PlayerPrefs.DeleteKey("Orbit.Place.v1.desktop." + (i + 1));
                 PlayerPrefs.DeleteKey("Orbit.Place.v1.desktop." + (i + 1) + ".size");
             }
+            foreach (string key in ExtraKeys()) PlayerPrefs.DeleteKey(key);
             foreach (var entry in originals) PlayerPrefs.SetString(entry.Key, entry.Value);
             PlayerPrefs.Save();
         }

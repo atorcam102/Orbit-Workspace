@@ -30,7 +30,8 @@ namespace Orbit.Runtime
         private readonly Quaternion rotation;
         private Quaternion looseRotation;
         private readonly Vector2 halfSize;
-        private readonly string layoutKey;
+        private readonly string baseKey;
+        private string layoutKey;
         private Vector3 position;
         private Pose placement;
         private VisualElement options;
@@ -73,22 +74,8 @@ namespace Orbit.Runtime
             pose.SetParent(parent, false);
             // Runtime PanelSettings defaults to 100 pixels per unit and auto-fit colliders.
             pose.localScale = Vector3.one * (100f / Density);
-            layoutKey = $"Orbit.{layout}.v1.{side}";
-            Vector3 restored = home;
-            looseRotation = rotation;
-            if (PlayerPrefs.HasKey(layoutKey))
-            {
-                try
-                {
-                    var saved = JsonUtility.FromJson<SavedPosition>(PlayerPrefs.GetString(layoutKey));
-                    restored = new Vector3(saved.x, saved.y, saved.z);
-                    if (quick && !stationary && saved.oriented && IsValid(restored) && Mathf.Abs(saved.yaw) <= 180)
-                        looseRotation = Quaternion.Euler(0, saved.yaw, 0);
-                }
-                catch (System.ArgumentException) { restored = home; }
-            }
-            pose.localRotation = looseRotation;
-            MoveTo(!stationary && IsValid(restored) ? restored : home);
+            layoutKey = baseKey = $"Orbit.{layout}.v1.{side}";
+            RestorePosition(quick && !stationary);
 
             document = go.AddComponent<UIDocument>();
             document.panelSettings = settings;
@@ -163,6 +150,37 @@ namespace Orbit.Runtime
                 SavePosition();
                 e.StopPropagation();
             });
+        }
+
+        private void RestorePosition(bool allowRotation)
+        {
+            Vector3 restored = home;
+            looseRotation = rotation;
+            if (PlayerPrefs.HasKey(layoutKey))
+            {
+                try
+                {
+                    var saved = JsonUtility.FromJson<SavedPosition>(PlayerPrefs.GetString(layoutKey));
+                    restored = new Vector3(saved.x, saved.y, saved.z);
+                    if (allowRotation && saved.oriented && IsValid(restored) && Mathf.Abs(saved.yaw) <= 180)
+                        looseRotation = Quaternion.Euler(0, saved.yaw, 0);
+                }
+                catch (System.ArgumentException) { restored = home; }
+            }
+            pose.localRotation = looseRotation;
+            MoveTo(!stationary && IsValid(restored) ? restored : home);
+        }
+
+        // Layout keys for the original board stay unchanged when adding spaces.
+        internal void SelectLayout(string suffix, Transform eye)
+        {
+            Unfold();
+            CloseOptions();
+            IsPinned = IsGathered = IsFocused = AdjustingPin = false;
+            layoutKey = baseKey + suffix;
+            SetCompact(false);
+            RestorePosition(true);
+            if (eye != null && !PlayerPrefs.HasKey(layoutKey)) FaceViewer(eye);
         }
 
         public VisualElement Header { get; }

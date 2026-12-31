@@ -44,6 +44,7 @@ namespace Orbit.Runtime
         {
             var body = Page("board-home", null, Any ? ShowCards : (Action)null);
             var head = launcher.Header;
+            new Control(head, "spaces", Mark.Layers, T("Spaces", "Espacios"), () => SpaceList(spaces.active / 4));
             new Control(head, "find", Mark.Locate, T("Find", "Buscar"), () => FindItems());
             new Control(head, "board-language", Mark.None, T("ES", "EN"), () =>
             {
@@ -60,6 +61,12 @@ namespace Orbit.Runtime
             Ui.Label(body, full ? T("Your three panels", "Tus tres paneles") :
                 limit ? T("Your collection is full", "Tu colección está llena") :
                 T("What will you create?", "¿Qué quieres crear?"), "board-title");
+            if (spaces.active != 0)
+            {
+                var tag = head.Q<Label>(className: "wordmark");
+                tag.text = SpaceName(spaces.active);
+                tag.AddToClassList("space-name");
+            }
             var tiles = Ui.Box(body, "choices");
             for (int i = 0; i < BoardState.Slots; i++)
             {

@@ -86,7 +86,7 @@ namespace Orbit.Runtime
             bool keyboard = Device;
             var draft = new Draft
             {
-                kind = card.kind, slot = card.slot, revision = state.revision, row = row, initial = initial,
+                kind = card.kind, slot = card.slot, space = spaces.active, revision = state.revision, row = row, initial = initial,
                 append = row >= 0 && row == card.items.Count
             };
             IVisualElementScheduledItem flush = null;
