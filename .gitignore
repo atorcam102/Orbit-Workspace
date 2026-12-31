@@ -3,6 +3,7 @@
 /[Oo]bj/
 /[Bb]uild/
 /[Bb]uilds/
+/output/pdf/
 /[Ll]ogs/
 /OrbitBuild.log
 /[Uu]ser[Ss]ettings/
@@ -43,3 +44,6 @@ crashlytics-build.properties
 /Assets/Resources/PXR_DebuggerPanel.prefab*
 /Assets/Resources/PXR_PICODebugger*
 /Assets/Resources/PXR_PicoDebuggerSO.asset*
+# AR Foundation generates these editor simulation settings on import.
+/Assets/XR/UserSimulationSettings/
+/Assets/XR/UserSimulationSettings.meta
