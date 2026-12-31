@@ -86,18 +86,20 @@ namespace Orbit.Runtime
             Ui.Button(dock, "Editor", () => Focus(1));
             Ui.Button(dock, "Assistant", () => Focus(2));
             Ui.Button(dock, "Reset layout", ResetLayout).AddToClassList("reset");
-            Ui.Label(hud, "Drag a title bar to move   •   Scroll over it to adjust depth", "hint");
+            Ui.Label(hud, "Drag a title bar to move   •   Scroll for depth   •   Click a tool twice to return", "hint");
         }
 
         private void Focus(int index)
         {
-            ResetLayout();
-            panels[index].Focus();
+            bool focus = !panels[index].IsFocused;
+            for (int i = 0; i < panels.Length; i++)
+                panels[i].SetFocused(focus && i == index);
         }
 
         private void ResetLayout()
         {
             foreach (var panel in panels) panel.Reset();
+            PlayerPrefs.Save();
         }
 
         private void Update()
@@ -114,6 +116,7 @@ namespace Orbit.Runtime
 
         private void OnDestroy()
         {
+            PlayerPrefs.Save();
             assistant?.Dispose();
             if (RenderSettings.skybox == sky) RenderSettings.skybox = null;
             Destroy(sky);

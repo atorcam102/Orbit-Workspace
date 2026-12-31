@@ -31,8 +31,8 @@ namespace Orbit.Tests
                 Assert.That(document.GetComponent<Collider>(), Is.Not.Null, document.name);
                 var center = Camera.main.WorldToViewportPoint(document.transform.position);
                 Assert.That(center.z, Is.Positive);
-                Assert.That(center.x, Is.InRange(0f, 1f));
-                Assert.That(center.y, Is.InRange(0f, 1f));
+                // Custom layouts can intentionally extend past the current viewport.
+                Assert.That(document.transform.localPosition.z, Is.InRange(1.38f, 3.2f));
             }
 
             Assert.That(worldPanels, Is.EqualTo(3));

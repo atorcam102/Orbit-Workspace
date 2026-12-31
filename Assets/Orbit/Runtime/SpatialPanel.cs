@@ -10,6 +10,9 @@ namespace Orbit.Runtime
         private readonly Transform pose;
         private readonly Vector3 home;
         private readonly Quaternion rotation;
+        private readonly string layoutKey;
+        private Vector3 position;
+        public bool IsFocused { get; private set; }
         private Vector2 grabPoint;
         private int pointer = -1;
         public VisualElement Body { get; }
@@ -25,7 +28,15 @@ namespace Orbit.Runtime
             pose.SetParent(parent, false);
             // Runtime PanelSettings defaults to 100 pixels per unit and auto-fit colliders.
             pose.localScale = Vector3.one * (100f / Density);
-            Reset();
+            layoutKey = "Orbit.Panel.v1." + side;
+            Vector3 restored = home;
+            if (PlayerPrefs.HasKey(layoutKey))
+            {
+                try { restored = JsonUtility.FromJson<Vector3>(PlayerPrefs.GetString(layoutKey)); }
+                catch (System.ArgumentException) { restored = home; }
+            }
+            pose.localRotation = rotation;
+            MoveTo(IsValid(restored) ? restored : home);
 
             var document = go.AddComponent<UIDocument>();
             document.panelSettings = settings;
@@ -71,10 +82,12 @@ namespace Orbit.Runtime
                 if (pointer != e.pointerId) return;
                 frame.RemoveFromClassList("moving");
                 pointer = -1;
+                SavePosition();
             });
             header.RegisterCallback<WheelEvent>(e =>
             {
                 MoveTo(pose.localPosition + Vector3.forward * Mathf.Sign(e.delta.y) * 0.09f);
+                SavePosition();
                 e.StopPropagation();
             });
         }
@@ -83,9 +96,30 @@ namespace Orbit.Runtime
         {
             pose.localPosition = new Vector3(Mathf.Clamp(point.x, -1.65f, 1.65f),
                 Mathf.Clamp(point.y, 0.9f, 2.1f), Mathf.Clamp(point.z, 1.38f, 3.2f));
+            if (!IsFocused) position = pose.localPosition;
         }
 
-        public void Reset() => pose.SetLocalPositionAndRotation(home, rotation);
-        public void Focus() => pose.SetLocalPositionAndRotation(new Vector3(0, 1.5f, 1.45f), Quaternion.identity);
+        private static bool IsValid(Vector3 value) =>
+            Mathf.Abs(value.x) <= 1.65f && value.y >= 0.9f && value.y <= 2.1f &&
+            value.z >= 1.38f && value.z <= 3.2f;
+
+        public void SavePosition()
+        {
+            if (!IsFocused) PlayerPrefs.SetString(layoutKey, JsonUtility.ToJson(position));
+        }
+
+        public void Reset()
+        {
+            position = home;
+            SetFocused(false);
+            PlayerPrefs.DeleteKey(layoutKey);
+        }
+
+        public void SetFocused(bool focused)
+        {
+            IsFocused = focused;
+            if (focused) pose.SetLocalPositionAndRotation(new Vector3(0, 1.5f, 1.32f), Quaternion.identity);
+            else pose.SetLocalPositionAndRotation(position, rotation);
+        }
     }
 }

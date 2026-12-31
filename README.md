@@ -13,7 +13,7 @@ A desktop-first Unity prototype for the PICO Space Program, Track B. Edit one C#
 | --- | --- |
 | Drag any title bar | Move that panel in its plane |
 | Wheel over a title bar | Change depth |
-| Terminal / Editor / Assistant in the dock | Restore the default arrangement and bring the selected tool forward |
+| Terminal / Editor / Assistant in the dock | Bring one tool forward temporarily. Click it again to return to the saved arrangement |
 | Reset layout | Recover all panels, including any moved outside the view |
 | Click a text field | Edit, select, copy or paste |
 | Save or Ctrl/Cmd+S in the editor | Write Beacon.cs under Unity's `Application.persistentDataPath` |
@@ -30,7 +30,7 @@ A desktop-first Unity prototype for the PICO Space Program, Track B. Edit one C#
 | Orbit Ollama | **Optional model integration** via the local chat API. Each request includes the current prompt and editor text. No prior turns are sent. Responses are displayed as text and never executed. |
 | XR | Unity OpenXR is listed in the manifest. Desktop has no active XR loader. PICO SDK installation, tracked input, device builds and verification are future work. |
 
-Layout and chat history last one session. There is no overlap prevention. Use the dock if a panel is obscured. On Windows the default save folder is `%USERPROFILE%\AppData\LocalLow\Albert Torras\Orbit Workspace`. The scratch file is separate from the Unity project.
+Panel positions persist locally in Unity PlayerPrefs after a drag or depth adjustment. Focus mode is temporary and Reset layout clears the saved positions. Chat history lasts one session. There is no overlap prevention. Use the dock if a panel is obscured. On Windows the default save folder is `%USERPROFILE%\AppData\LocalLow\Albert Torras\Orbit Workspace`. The scratch file is separate from the Unity project.
 
 ## Optional local AI
 
@@ -47,6 +47,6 @@ The app posts to `http://127.0.0.1:11434/api/chat` only in Ollama mode. Use a lo
 
 ## Roadmap
 
-1. Run the desktop smoke test in Unity, check pointer capture and improve editing and layout persistence.
+1. Run the desktop smoke test in Unity, check pointer capture and add editing shortcuts.
 2. Follow the [PICO integration notes](Docs/PICO.md) to add a tracked rig, ray selection and grab interaction. Test first on the PICO Emulator.
 3. Profile comfort and legibility on a device. Add explicit context selection for AI requests and evaluate a sandboxed project bridge.
