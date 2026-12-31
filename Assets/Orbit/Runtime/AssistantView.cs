@@ -48,10 +48,13 @@ namespace Orbit.Runtime
             Ui.Append(history, "Try “explain” for the starter script or “review” to find a TODO in your edits.", "reply");
             var row = Ui.Box(parent, "mode");
             mode = Ui.Button(row, "Demo", SwitchMode);
-            var notice = Ui.Label(row, "Rule-based replies. Click Demo to use local Ollama.", "notice");
+            string demoHint = Application.platform == RuntimePlatform.Android
+                ? "Rule-based replies. Ollama requires a PC link."
+                : "Rule-based replies. Click Demo for Ollama on this PC.";
+            var notice = Ui.Label(row, demoHint, "notice");
             mode.clicked += () => notice.text = useModel
-                ? "Sends prompt + code to local Ollama on submit."
-                : "Rule-based replies. Click Demo to use local Ollama.";
+                ? "Send shares your prompt and code with Ollama."
+                : demoHint;
             input = Ui.Prompt(parent, "Ask Orbit", "Send", Send);
         }
 

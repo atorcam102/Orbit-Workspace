@@ -20,7 +20,7 @@ namespace Orbit.Runtime
         public VisualElement Body { get; }
 
         public SpatialPanel(Transform parent, PanelSettings settings, StyleSheet style,
-            string title, string icon, string badge, int side)
+            string title, string icon, string badge, int side, string layout = "Panel")
         {
             home = new Vector3(side * 0.99f, 1.5f, side == 0 ? 2f : 1.91f);
             rotation = Quaternion.Euler(0, side * 20, 0);
@@ -30,7 +30,7 @@ namespace Orbit.Runtime
             pose.SetParent(parent, false);
             // Runtime PanelSettings defaults to 100 pixels per unit and auto-fit colliders.
             pose.localScale = Vector3.one * (100f / Density);
-            layoutKey = "Orbit.Panel.v1." + side;
+            layoutKey = $"Orbit.{layout}.v1.{side}";
             Vector3 restored = home;
             if (PlayerPrefs.HasKey(layoutKey))
             {
@@ -56,12 +56,13 @@ namespace Orbit.Runtime
             Ui.Label(header, icon, "icon");
             Ui.Label(header, title, "title");
             Ui.Label(header, badge, "badge");
+            Header = header;
             Ui.Label(header, "•••", "grip");
             Body = Ui.Box(frame, "body");
 
             header.RegisterCallback<PointerDownEvent>(e =>
             {
-                if (e.button != 0 || pointer != -1) return;
+                if (e.button != 0 || pointer != -1 || e.target is Button) return;
                 pointer = e.pointerId;
                 grabPoint = e.localPosition;
                 header.CapturePointer(pointer);
@@ -93,6 +94,20 @@ namespace Orbit.Runtime
                 e.StopPropagation();
             });
         }
+
+        public VisualElement Header { get; }
+        public Button ButtonAt(Vector3 hit)
+        {
+            var local = pose.InverseTransformPoint(hit);
+            var pixel = frame.contentRect.center + new Vector2(local.x, -local.y) * 100f;
+            foreach (var target in buttons)
+                if (target.enabledInHierarchy && target.ContainsPoint(frame.ChangeCoordinatesTo(target, pixel)))
+                    return target;
+            return null;
+        }
+
+        private System.Collections.Generic.List<Button> buttons;
+        public void CacheButtons() => buttons = frame.Query<Button>(className: "action").ToList();
 
         public void SetHandFeedback(bool hover, bool grabbed)
         {

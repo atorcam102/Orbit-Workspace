@@ -136,3 +136,22 @@
 .dock .reset { color: #a8d7ff; background-color: #202e44; }
 .dock .action:hover, .dock .action:focus { background-color: #34445d; }
 .hint { margin-top: 12px; color: #c2cfe7; }
+.daily { padding: 21px 26px 26px; }
+.daily .action { height: 70px; font-size: 24px; flex-grow: 1; flex-basis: 0; margin: 0 5px; }
+.daily .action.selected { color: #b7deff; background-color: #28415e; }
+.daily .action:disabled { opacity: 0.38; }
+.action.targeted { border-width: 4px; border-color: #47efba; }
+.header .action { margin-left: 10px; height: 51px; }
+.options, .track { flex-direction: row; flex-shrink: 0; }
+.options { margin: 8px -5px 0; }
+.eyebrow { margin: 26px 0 12px; color: #b7d7fc; font-size: 19px; letter-spacing: 3px; }
+.segment { height: 7px; border-radius: 4px; margin-right: 6px; flex-grow: 1; background-color: #384056; }
+.segment.filled { background-color: #81ebbe; }
+.segment.current { background-color: #abceff; }
+.instruction { flex-grow: 1; font-size: 36px; -unity-font-style: bold; -unity-text-align: middle-left; white-space: normal; }
+.next { font-size: 23px; white-space: normal; color: #b1c6de; height: 72px; }
+.digits { -unity-font-definition: url("JetBrainsMono-Regular.ttf"); font-size: 95px; -unity-text-align: middle-center; flex-grow: 1; }
+.terminal .digits { color: #94eed2; }
+.assistant .digits { color: #d7bcff; }
+.daily .digits.elapsed { color: #ffba76; }
+.terminal .daily .action.primary { background-color: #94eed2; }

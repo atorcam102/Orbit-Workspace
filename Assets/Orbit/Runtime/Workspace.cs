@@ -9,6 +9,8 @@ namespace Orbit.Runtime
     public sealed class Workspace : MonoBehaviour
     {
         [SerializeField] private string ollamaModel = "qwen2.5-coder:3b";
+        [SerializeField] private bool developerMode = false;
+        private RoutineView routines;
         private Camera view;
         private PanelSettings world, overlay;
         private StyleSheet style;
@@ -40,6 +42,27 @@ namespace Orbit.Runtime
             world.themeStyleSheet = theme;
             world.renderMode = PanelRenderMode.WorldSpace;
 
+            if (developerMode) CreateDeveloperTools();
+            else
+            {
+                panels = new[]
+                {
+                    new SpatialPanel(transform, world, style, "Timer A", "A", "ORBIT", -1, "Daily"),
+                    new SpatialPanel(transform, world, style, "Orbit", "O", "DAILY", 0, "Daily"),
+                    new SpatialPanel(transform, world, style, "Timer B", "B", "ORBIT", 1, "Daily")
+                };
+                routines = new RoutineView(panels, view);
+            }
+#if UNITY_ANDROID && ENABLE_PICO_XR_SDK && !UNITY_EDITOR
+            gameObject.AddComponent<ByteDance.PICO.XR.PXR_Manager>();
+            gameObject.AddComponent<PicoHandInput>().Initialize(view, panels);
+#else
+            CreateDock(theme);
+#endif
+        }
+
+        private void CreateDeveloperTools()
+        {
             panels = new[]
             {
                 new SpatialPanel(transform, world, style, "Terminal", ">_", "SIMULATED", -1),
@@ -60,11 +83,6 @@ namespace Orbit.Runtime
             DeveloperTools.Terminal(panels[0].Body, file);
             DeveloperTools.Editor(panels[1].Body, file, canSave);
             assistant = new AssistantView(panels[2].Body, file, ollamaModel);
-            CreateDock(theme);
-#if UNITY_ANDROID && ENABLE_PICO_XR_SDK && !UNITY_EDITOR
-            gameObject.AddComponent<ByteDance.PICO.XR.PXR_Manager>();
-            gameObject.AddComponent<PicoHandInput>().Initialize(view, panels);
-#endif
         }
 
         private void CreateDock(ThemeStyleSheet theme)
@@ -86,9 +104,9 @@ namespace Orbit.Runtime
             hud.pickingMode = PickingMode.Ignore;
             Ui.Label(hud, "O R B I T   /   WORKSPACE", "brand");
             var dock = Ui.Box(hud, "dock");
-            Ui.Button(dock, "Terminal", () => Focus(0));
-            Ui.Button(dock, "Editor", () => Focus(1));
-            Ui.Button(dock, "Assistant", () => Focus(2));
+            Ui.Button(dock, developerMode ? "Terminal" : "Timer A", () => Focus(0));
+            Ui.Button(dock, developerMode ? "Editor" : "Orbit", () => Focus(1));
+            Ui.Button(dock, developerMode ? "Assistant" : "Timer B", () => Focus(2));
             Ui.Button(dock, "Reset layout", ResetLayout).AddToClassList("reset");
             Ui.Label(hud, "Drag a title bar to move   •   Scroll for depth   •   Click a tool twice to return", "hint");
         }
@@ -108,6 +126,7 @@ namespace Orbit.Runtime
 
         private void Update()
         {
+            routines?.Tick();
             if (!view.stereoEnabled && !Mathf.Approximately(view.aspect, aspect)) FitView();
         }
 
@@ -122,6 +141,7 @@ namespace Orbit.Runtime
         {
             PlayerPrefs.Save();
             assistant?.Dispose();
+            routines?.Dispose();
             if (RenderSettings.skybox == sky) RenderSettings.skybox = null;
             Destroy(sky);
             Destroy(world);

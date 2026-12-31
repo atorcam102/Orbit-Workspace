@@ -95,6 +95,40 @@ internal static class CoreTests
         }
     }
 
+    private static void Routines()
+    {
+        var state = new RoutineState();
+        Check(state.Valid && state.Current == 0, "Start with a valid routine");
+        state.Back();
+        state.Advance();
+        state.selected = 1;
+        Check(state.Current == 0, "Separate progress");
+        for (int i = 0; i < RoutineState.Steps; ++i) state.Advance();
+        Check(state.Complete, "Finish a routine");
+        state.Back();
+        Check(state.Current == RoutineState.Steps - 1, "Undo completion");
+        state.Advance();
+        state.Advance();
+        Check(state.Current == 0, "Restart after completion");
+        state.selected = 0;
+        Check(state.Current == 1, "Resume after switching");
+        var a = state.timers[0];
+        var b = state.timers[1];
+        a.Toggle(100);
+        b.Toggle(110);
+        a.Toggle(130);
+        Check(!a.Running && a.Seconds(210) == 150 && b.Seconds(210) == 500, "Pause only one timer");
+        a.Toggle(210);
+        Check(a.Seconds(350) == 10 && a.Seconds(420) == 0, "Use deadlines across interruptions");
+        a.Toggle(420);
+        Check(!a.Running && a.Seconds(420) == 180, "Acknowledge elapsed timer");
+        a.Reset(0);
+        b.Reset(100);
+        Check(a.minutes == 1 && b.minutes == 99 && state.Valid, "Bound timer duration");
+        state.progress[1] = -1;
+        Check(!state.Valid, "Reject damaged progress");
+    }
+
     public static int Main()
     {
         string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString())).FullName;
@@ -103,6 +137,7 @@ internal static class CoreTests
             Storage(directory);
             Commands();
             HandInteraction();
+            Routines();
             Transport().GetAwaiter().GetResult();
             Console.WriteLine($"{passed} checks passed");
             return 0;

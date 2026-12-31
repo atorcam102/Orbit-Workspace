@@ -3,6 +3,7 @@ using ByteDance.PICO.XR;
 using Orbit.Core;
 using UnityEngine;
 using UnityEngine.XR;
+using UnityEngine.UIElements;
 
 namespace Orbit.Runtime
 {
@@ -15,6 +16,7 @@ namespace Orbit.Runtime
         private Camera view;
         private SpatialPanel[] panels;
         private SpatialPanel grabbed;
+        private Button aimed, pressed;
         private Vector3 originOffset, grabOffset;
         private bool calibrated;
         private float distance;
@@ -24,6 +26,7 @@ namespace Orbit.Runtime
         {
             view = camera;
             panels = targets;
+            foreach (var panel in panels) panel.CacheButtons();
         }
 
         private void Update()
@@ -42,17 +45,33 @@ namespace Orbit.Runtime
             var phase = pinch.Sample(true, (aim.aimStatus & HandAimStatus.AimIndexPinching) != 0);
 
             SpatialPanel hovered = null;
+            Button button = null;
             if (grabbed == null && Physics.Raycast(ray, out var hit, 6f, ~0, QueryTriggerInteraction.Collide))
             {
                 foreach (var panel in panels)
                     if (hit.transform == panel.Surface) hovered = panel;
 
-                if (hovered != null && phase == PinchGesture.Phase.Begin)
+                button = hovered?.ButtonAt(hit.point);
+                if (phase == PinchGesture.Phase.Begin) pressed = button;
+                if (hovered != null && button == null && phase == PinchGesture.Phase.Begin)
                 {
                     grabbed = hovered;
                     distance = hit.distance;
                     grabOffset = grabbed.Surface.position - hit.point;
                 }
+            }
+
+            if (button != aimed)
+            {
+                aimed?.RemoveFromClassList("targeted");
+                aimed = button;
+                aimed?.AddToClassList("targeted");
+            }
+            if (phase == PinchGesture.Phase.Release)
+            {
+                if (pressed != null && pressed == aimed)
+                    using (var submit = NavigationSubmitEvent.GetPooled()) pressed.SendEvent(submit);
+                pressed = null;
             }
 
             if (grabbed != null)
@@ -91,6 +110,8 @@ namespace Orbit.Runtime
         private void ReleaseTracking()
         {
             pinch.Sample(false, false);
+            aimed?.RemoveFromClassList("targeted");
+            aimed = pressed = null;
             Drop();
             if (panels == null) return;
             foreach (var panel in panels) panel.SetHandFeedback(false, false);

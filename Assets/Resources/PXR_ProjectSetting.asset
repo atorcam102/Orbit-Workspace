@@ -13,5 +13,6 @@ MonoBehaviour:
   m_Name: PXR_ProjectSetting
   m_EditorClassIdentifier:
   handTracking: 1
+  videoSeeThrough: 1
   handTrackingSupportType: 0
   isDataCollectionDisabled: 1
