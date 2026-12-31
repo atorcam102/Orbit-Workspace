@@ -66,4 +66,4 @@ pico-cli emulator create --avd OrbitWorkspace
 .\Tools\Run-Pico.ps1
 ```
 
-Create the AVD once. On Windows the installer script also invokes the APK check when the Unity editor or Android SDK is configured. On first launch the system asks for hand tracking access. Review the PICO notice before choosing. The helper starts it if needed and checks its name before installing or replacing the APK. It will not deploy to a connected phone. See [testing notes](Testing.md) for validation limits.
+Create the AVD once. On Windows the script also checks the APK when the Unity Editor or Android SDK is configured. The helper starts the named emulator if needed and verifies its name in ADB. It skips reinstallation if the installed APK matches the local SHA-256 digest. Otherwise it installs with `--replace` to preserve the app's local data and checks the installed file when the emulator provides a digest. It does not deploy to USB devices or accept system notices. See the [testing notes](Testing.md) for validation limits.

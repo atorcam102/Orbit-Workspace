@@ -42,6 +42,17 @@ function Wait-OrbitEmulator([int]$seconds) {
     } while ($timer.Elapsed.TotalSeconds -lt $seconds)
 }
 
+function Get-OrbitInstalledHash([string]$serial) {
+    # Do not stop a running board to reinstall the same build. Only accept the
+    # package manager's single-file base APK path as an argument to adb shell.
+    $files = @(& $Adb -s $serial shell pm path com.atorcam102.orbitworkspace)
+    if ($LASTEXITCODE -or $files.Count -ne 1 -or
+        $files[0] -notmatch '^package:(/data/app/[A-Za-z0-9_~./+=-]+/base\.apk)$') { return }
+    $path = $Matches[1]
+    $result = & $Adb -s $serial shell sha256sum $path
+    if (!$LASTEXITCODE -and "$result" -match '^([0-9a-f]{64})\s') { return $Matches[1] }
+}
+
 $device = Wait-OrbitEmulator 5
 if (!$device) {
     & $PicoCli emulator start --avd $Avd
@@ -50,8 +61,15 @@ if (!$device) {
 }
 if (!$device) { throw "Could not identify $Avd through ADB. No APK installed." }
 
-& $PicoCli app install (Resolve-Path -LiteralPath $Apk).Path --device $device --replace
-if ($LASTEXITCODE) { throw 'Installing the APK failed.' }
+$hash = (Get-FileHash -LiteralPath $Apk -Algorithm SHA256).Hash
+if ((Get-OrbitInstalledHash $device) -eq $hash) {
+    Write-Output "Identical APK already installed on $Avd. Keeping the current session."
+} else {
+    & $PicoCli app install (Resolve-Path -LiteralPath $Apk).Path --device $device --replace
+    if ($LASTEXITCODE) { throw 'Installing the APK failed.' }
+    $installed = Get-OrbitInstalledHash $device
+    if ($installed -and $installed -ne $hash) { throw 'Installed APK differs from the requested build.' }
+}
 & $PicoCli app launch com.atorcam102.orbitworkspace --device $device
 if ($LASTEXITCODE) { throw 'Launching Orbit failed.' }
 Write-Output "Orbit started on $Avd ($device). Check the scene in the emulator."
