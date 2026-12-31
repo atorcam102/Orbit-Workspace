@@ -149,6 +149,7 @@ namespace Orbit.Runtime
     {
         private readonly OrbitIcon glyph;
         private readonly Label caption;
+        private Mark? lastIcon;
 
         public Control(VisualElement parent, string id, Mark icon, string label, Action action,
             string style = null) : base(action)
@@ -165,6 +166,8 @@ namespace Orbit.Runtime
 
         public void Set(Mark icon, string label)
         {
+            if (lastIcon == icon && caption.text == label) return;
+            lastIcon = icon;
             glyph.Set(icon);
             glyph.style.display = icon == Mark.None ? DisplayStyle.None : DisplayStyle.Flex;
             caption.text = label;

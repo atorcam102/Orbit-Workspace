@@ -99,7 +99,7 @@ namespace Orbit.Runtime
             overlay.themeStyleSheet = theme;
             overlay.scaleMode = PanelScaleMode.ScaleWithScreenSize;
             overlay.referenceResolution = new Vector2Int(1600, 900);
-            overlay.match = 0.5f;
+            overlay.match = developerMode ? .5f : 1f;
             var go = new GameObject("Desktop controls");
             go.SetActive(false);
             go.transform.SetParent(transform, false);

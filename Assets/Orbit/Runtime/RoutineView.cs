@@ -81,7 +81,7 @@ namespace Orbit.Runtime
         public void Tick()
         {
             long now = Now;
-            if (now != lastSecond) Refresh(now, false);
+            if (now != lastSecond && (state.timers[0].Running || state.timers[1].Running)) Refresh(now, false);
 #if ENABLE_INPUT_SYSTEM && !UNITY_ANDROID
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)

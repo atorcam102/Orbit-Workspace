@@ -47,15 +47,16 @@ Shader "Orbit/Lake"
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 float3 d = normalize(input.ray);
-                float2 uv = float2(0.432 + atan2(d.x, d.z) * 0.15915494, 0.5 + asin(d.y) * 0.31830989);
+                float2 uv = float2(0.516 + atan2(d.x, d.z) * 0.15915494, 0.5 + asin(d.y) * 0.31830989);
                 float3 light = tex2D(_Panorama, uv).rgb;
-                float brightness = lerp(.048, .17, _Day);
+                float brightness = lerp(.095, .19, _Day);
                 float3 color = light * brightness;
                 // Compress highlights so the glass remains readable against bright sky.
-                color = pow(saturate(color / (1.0 + color)), lerp(.70,.56,_Day));
-                float warmth = smoothstep(.12, .43, color.r);
-                float3 dusk = color * lerp(float3(.45,.69,1.13), float3(1.6,1.08,1.29), warmth);
-                color = lerp(dusk, color * float3(.97,.88,.92), _Day);
+                color = pow(saturate(color / (1.0 + color)), lerp(.68,.56,_Day));
+                float warmth = smoothstep(.23, .53, color.r);
+                float3 dusk = color * lerp(float3(.41,.69,1.18), float3(1.44,.95,1.19), warmth);
+                float3 dawn = color * lerp(float3(.72,.85,1.15), float3(1.19,.88,.91), warmth);
+                color = lerp(dusk, dawn, _Day);
                 color += float3(.014,.028,.074);
                 color *= lerp(.58, 1, smoothstep(-.47,.12,d.y));
                 #ifndef UNITY_COLORSPACE_GAMMA

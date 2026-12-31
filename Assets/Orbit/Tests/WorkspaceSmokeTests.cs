@@ -240,6 +240,35 @@ namespace Orbit.Tests
         }
 
         [UnityTest]
+        public IEnumerator UpgradeOldListsAndDismissAnExpiredClock()
+        {
+            const string oldKey = "Orbit.Routines.v1";
+            const string previous = "{\"selected\":0,\"progress\":[1,5,0],\"spanish\":true," +
+                "\"timers\":[{\"minutes\":3,\"remaining\":180,\"due\":1},{\"minutes\":10,\"remaining\":90,\"due\":0}]}";
+            PlayerPrefs.SetString(oldKey, previous);
+            yield return SceneManager.LoadSceneAsync("Workspace");
+            yield return null;
+            yield return null;
+            Assert.AreEqual(previous, PlayerPrefs.GetString(oldKey));
+            Assert.IsTrue(PlayerPrefs.HasKey(SaveKey));
+            var center = PanelRoot("Orbit");
+            var left = PanelRoot("Timer A");
+            var right = PanelRoot("Timer B");
+            Assert.That(center.Q<Label>(className: "eyebrow").text, Is.EqualTo("PASO 2 / 5"));
+            Assert.That(left.Q<Label>(className: "digits").text, Is.EqualTo("00:00"));
+            Assert.That(right.Q<Label>(className: "digits").text, Is.EqualTo("01:30"));
+            Assert.IsFalse(center.Q<Button>("step-timer").enabledInHierarchy);
+            Assert.That(right.Q<Label>(className: "clock-status").text, Is.EqualTo("EN PAUSA"));
+            CaptureWorkspace("Expired");
+            yield return Tap("toggle", "Timer A");
+            Assert.IsTrue(center.Q<Button>("step-timer").enabledInHierarchy);
+            yield return Tap("library");
+            yield return Tap("routine-1");
+            Assert.That(center.Q<Label>(className: "eyebrow").text, Is.EqualTo("COMPLETADO"));
+            CaptureWorkspace("Finished");
+        }
+
+        [UnityTest]
         public IEnumerator ReturnFromTimerWithoutLosingEditsOrProgress()
         {
             yield return SceneManager.LoadSceneAsync("Workspace");
@@ -256,6 +285,10 @@ namespace Orbit.Tests
             yield return Tap("routine-1");
             yield return Tap("advance");
             CaptureWorkspace("Linked");
+            yield return Tap("focus-card", "Desktop controls");
+            var dockA = PanelRoot("Desktop controls").Q<Button>("focus-a");
+            Assert.That(dockA.Q<Label>().text, Does.Contain("A  0"));
+            CaptureWorkspace("Focused");
             yield return Tap("focus-a", "Desktop controls");
             yield return Tap("view-step", "Timer A");
             Assert.IsTrue(center.Q(className: "frame").visible);

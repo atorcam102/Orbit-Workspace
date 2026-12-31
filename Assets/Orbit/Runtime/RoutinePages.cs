@@ -173,8 +173,14 @@ namespace Orbit.Runtime
                 var btn = shortcuts[i * 2];
                 btn.EnableInClassList("alarm", elapsed);
                 string id = i == 0 ? "A" : "B";
-                string label = elapsed ? T("Done", "Listo") : T("Timer", "Reloj");
-                btn.Set(elapsed ? Mark.Check : Mark.Clock, label + " " + id);
+                bool hidden = !panels[i * 2].IsFocused && Array.Exists(panels, p => p.IsFocused);
+                if (elapsed) btn.Set(Mark.Check, T("Done", "Listo") + " " + id);
+                else if (hidden && !timer.Ready)
+                {
+                    int seconds = timer.Seconds(lastSecond);
+                    btn.Set(timer.paused ? Mark.Pause : Mark.Clock, $"{id}  {seconds / 60:00}:{seconds % 60:00}");
+                }
+                else btn.Set(Mark.Clock, T("Timer ", "Reloj ") + id);
             }
         }
     }

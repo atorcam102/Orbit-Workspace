@@ -205,7 +205,7 @@ namespace Orbit.Runtime
             edit.tooltip = !timer.Ready ? T("Reset to edit", "Reinicia para editar")
                 : choosing ? T("Close", "Cerrar") : T("Name and time", "Nombre y duración");
             if (choosing) return false;
-            status.text = expired ? T("TIME'S UP", "TIEMPO") : counting ?
+            status.text = expired ? T("TIME'S UP", "TERMINADO") : counting ?
                 T("RUNNING", "EN MARCHA") : timer.Ready ? T("READY", "LISTO") : T("PAUSED", "EN PAUSA");
             panel.Body.EnableInClassList("elapsed", expired);
             if (expired) toggle.Set(Mark.Check, T("Dismiss", "Aceptar"));

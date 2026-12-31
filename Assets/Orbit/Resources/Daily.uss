@@ -155,6 +155,7 @@
 .daily .long-text { font-size: 30px; letter-spacing: -.3px; }
 .daily .action.step-timer { height: 61px; margin-top: 15px; color: #ffdc9e; background-color: rgba(255, 189, 97, .137); }
 .daily .action.step-timer:hover { background-color: rgba(255, 189, 97, .26); }
+.daily .action.step-timer:disabled { opacity: 1; background-color: transparent; padding-left: 0; border-color: transparent; color: #d3deef; }
 .daily .peek { height: 88px; padding-bottom: 16px; }
 .peek .glyph { width: 25px; height: 25px; color: #acbdd7; margin-right: 13px; }
 .daily .preview { font-size: 22px; color: #c2cce1; white-space: normal; flex-shrink: 1; }
@@ -202,6 +203,10 @@
 .daily .pair { margin: 0 -5px 10px; }
 .pair .action { flex-basis: 0; flex-grow: 1; margin: 0 5px; font-size: 21px; padding: 0 2px; height: 61px; border-radius: 22px; }
 .daily .overline, .daily .error { height: 49px; }
+.left-clock .overline, .right-clock .overline { height: 42px; }
+.left-clock .pair .action, .right-clock .pair .action { height: 59px; }
+.daily .action#view-step { color: #e4f2ff; background-color: rgba(165, 211, 255, .16); }
+.daily .action#view-step:hover { background-color: rgba(165, 211, 255, .3); }
 .daily .action#close-presets { margin-top: auto; }
 .daily .subtitle { height: 66px; color: #c4d2ec; font-size: 23px; }
 .daily .action.tile { height: 93px; padding: 0 22px; margin-bottom: 10px; border-radius: 25px; }
