@@ -34,6 +34,11 @@ namespace Orbit.PlayerChecks
             PlayerPrefs.SetString("Orbit.Routines.v2", JsonUtility.ToJson(new RoutineState { spanish = true }));
             PlayerPrefs.DeleteKey("Orbit.Spaces.desktop.v1");
             PlayerPrefs.DeleteKey("Orbit.Spaces.desktop.v1.mirror");
+            PlayerPrefs.DeleteKey("Orbit.Places.desktop.v1");
+            PlayerPrefs.DeleteKey("Orbit.Places.desktop.v1.mirror");
+            PlayerPrefs.DeleteKey("Orbit.Ambient.v1");
+            PlayerPrefs.DeleteKey("Orbit.Board.v1.space2");
+            PlayerPrefs.DeleteKey("Orbit.Board.v1.space2.mirror");
             PlayerPrefs.DeleteKey("Orbit.Board.v1");
             PlayerPrefs.DeleteKey("Orbit.Board.v1.mirror");
             PlayerPrefs.DeleteKey("Orbit.BoardDraft.v1");
@@ -253,6 +258,62 @@ namespace Orbit.PlayerChecks
             yield return Capture("English");
             yield return Click("new-panel", Dock);
             yield return Click("board-language", Menu);
+
+            // Exercise the new pages with real desktop hit tests. Never open a native picker or microphone.
+            yield return Click("voice", Menu);
+            Check(Root(Menu).Q<Button>("record") != null, "Missing Record in the voice studio.");
+            yield return Click("go-back", Menu);
+            yield return Click("find", Menu);
+            yield return Click("mark-keys", Menu);
+            yield return Click("mark-nearer", Menu);
+            yield return Click("save-mark", Menu);
+            yield return new WaitForSecondsRealtime(.32f);
+            Check(Root(Menu).Q<Label>(className: "guide-range").text.Contains(" m"), "Missing live distance.");
+            yield return Click("go-back", Menu);
+            yield return Click("go-back", Menu);
+            yield return Click("spaces", Menu);
+            yield return Click("open-space-2", Menu);
+            yield return Click("today", Right);
+            yield return TypeLine("Café con Sam");
+            yield return Click("create", Right);
+            yield return Click("widgets", Menu);
+            yield return Capture("Widgets");
+            yield return Click("widget-photo", Menu);
+            yield return Click("sample-photo", Menu);
+            Check(Root(Menu).Q<Image>("preview-photo")?.image != null, "Photo preview failed.");
+            yield return Click("go-back", Menu);
+            yield return Click("go-back", Menu);
+            yield return Click("widget-habit", Menu);
+            yield return TypeLine("Leer 10 min");
+            yield return Click("swap-1", Menu);
+            yield return Click("habit-toggle", Center);
+            Check(Root(Center).Q<Label>(className: "habit-count").text == "1", "Habit check-in failed.");
+            yield return Click("actions", Left);
+            yield return Click("proximity", Menu);
+            yield return Click("radius-2", Menu);
+            yield return Click("go-back", Menu);
+            yield return Click("go-back", Menu);
+            yield return Click("create", Center);
+            yield return Click("board-settings", Menu);
+            yield return Click("ambient", Menu);
+            yield return Click("go-back", Menu);
+            yield return Click("close-home", Menu);
+            yield return Point(Vector2.zero);
+            yield return new WaitForSecondsRealtime(4.65f);
+            var chip = Root(Center).Q<Button>("expand");
+            Check(chip != null, "Ambient panel failed to fold.");
+            yield return Capture("Ambient");
+            yield return Point(Project(chip, Center));
+            yield return new WaitForSecondsRealtime(.75f);
+            Check(Root(Center).Q<Button>("expand") == null, "Hover failed to reopen a panel.");
+            yield return Click("create", Center);
+            yield return Click("board-settings", Menu);
+            yield return Click("ambient", Menu);
+            yield return Click("go-back", Menu);
+            yield return Click("spaces", Menu);
+            yield return Click("open-space-0", Menu);
+            Check(Root(Left).Q<Label>("note-text")?.text == "Acuérdate de llevar las llaves.", "Space lost its note.");
+            yield return Click("create", Center);
         }
 
         private IEnumerator Start()
