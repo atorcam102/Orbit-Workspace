@@ -3,7 +3,8 @@
 param(
     [string]$Apk = (Join-Path $PSScriptRoot '../Builds/Android/OrbitWorkspace.apk'),
     [string]$Sdk = $env:ANDROID_HOME,
-    [string]$Unity = $env:UNITY_EDITOR
+    [string]$Unity = $env:UNITY_EDITOR,
+    [switch]$MatchProject
 )
 $ErrorActionPreference = 'Stop'
 if (!(Test-Path -LiteralPath $Apk -PathType Leaf)) { throw "APK not found: $Apk" }
@@ -38,6 +39,17 @@ if ($LASTEXITCODE) { throw 'Cannot read AndroidManifest.xml.' }
 $entries = & $aapt list $Apk
 if ($LASTEXITCODE) { throw 'Cannot read native libraries.' }
 $issues = @()
+if ($MatchProject) {
+    # Keep launch checks compatible with earlier test APKs. Packaging must use this checkout's version.
+    $settings = Get-Content -LiteralPath "$PSScriptRoot/../ProjectSettings/ProjectSettings.asset" -Raw
+    $version = [regex]::Match($settings, '(?m)^  bundleVersion: (\S+)').Groups[1].Value
+    $code = [regex]::Match($settings, '(?m)^  AndroidBundleVersionCode: (\d+)').Groups[1].Value
+    $identity = $info | Where-Object { $_ -like 'package: name=*' }
+    if (!$version -or !$code -or $identity -notmatch " versionCode='$code' " -or
+        $identity -notmatch " versionName='$([regex]::Escape($version))' ") {
+        $issues += "Expected the project version $version (Android code $code). Rebuild before packaging."
+    }
+}
 foreach ($lib in 'libunity.so','libil2cpp.so','libopenxr_loader.so') {
     if ($entries -cnotcontains "lib/arm64-v8a/$lib") { $issues += "Missing ARM64 $lib" }
 }
@@ -52,6 +64,8 @@ if ($info -match "^uses-permission: name='android\.permission\.(READ_EXTERNAL_ST
 }
 if ($info -match "^uses-permission: name='android\.permission\.RECORD_AUDIO'") {
     Write-Output 'Voice notes declare microphone access. Check the runtime prompt separately.'
+} elseif ($MatchProject) {
+    $issues += 'Voice recording requires an Android microphone declaration'
 }
 # Read only attributes of the same meta-data element. Never count unrelated
 # enabled features or permissions as evidence for a specific flag.
