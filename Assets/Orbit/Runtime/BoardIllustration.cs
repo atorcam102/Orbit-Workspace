@@ -88,6 +88,15 @@ namespace Orbit.Runtime
                         Path(Ink(0x43867a), 5, 77,y, i == 2 ? 98 : 111,y);
                     }
                     break;
+                case CardKind.Photo:
+                    Sheet(22, 30, 120, 115, 18, shade);
+                    Sheet(20, 24, 120, 113, 18, Ink(0xb875a5));
+                    Sheet(20, 18, 120, 114, 18, Ink(0xffe6f4));
+                    Sheet(29, 27, 102, 83, 11, Ink(0xe4acda));
+                    Disk(100, 54, 15, Ink(0xffebaa));
+                    Path(Ink(0x9357a3), 0, 29,93,61,55,96,98,96,110,37,110,29,104);
+                    Path(Ink(0x603e83), 0, 55,110,102,72,131,96,131,104,123,110);
+                    break;
                 case CardKind.Calendar:
                     Sheet(22, 32, 118, 112, 23, shade);
                     Sheet(21, 26, 118, 110, 22, Ink(0xc67655));

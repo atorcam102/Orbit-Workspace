@@ -25,6 +25,7 @@ namespace Orbit.Runtime
                 T("Read for ten minutes", "Leer diez minutos"), "", Widgets,
                 title => AddTool(new QuickCard {kind = CardKind.Habit, text = title})));
             var bottom = Ui.Box(body, "choices");
+            Tile(bottom, CardKind.Photo, () => PhotoPage());
             Tile(bottom, CardKind.Voice, () => VoiceStudio());
             Tile(bottom, CardKind.Timer, () => AddTool(new QuickCard {kind = CardKind.Timer}));
             Ui.Label(body, state.FreeSlot >= 0 ? T("Pick a widget to place it here.", "Elige un widget para colocarlo aquí.") :

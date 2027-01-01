@@ -37,6 +37,7 @@ namespace Orbit.Runtime
             CardKind.Time => T("Clock", "Reloj"),
             CardKind.Calendar => T("Calendar", "Calendario"),
             CardKind.Habit => T("Habit", "Hábito"),
+            CardKind.Photo => T("Photo", "Foto"),
             _ => T("Timer", "Temporizador")
         };
 
@@ -48,6 +49,7 @@ namespace Orbit.Runtime
             CardKind.Time => Mark.Time,
             CardKind.Calendar => Mark.Calendar,
             CardKind.Habit => Mark.Habit,
+            CardKind.Photo => Mark.Photo,
             _ => Mark.Clock
         };
 
@@ -93,6 +95,7 @@ namespace Orbit.Runtime
             if (!active)
             {
                 InterruptAudio();
+                ClosePicker();
                 proximityNotice?.Hide();
                 foreach (var panel in Panels) panel.SetVisible(false);
                 foreach (var place in placements) place?.HidePreview();
@@ -219,6 +222,7 @@ namespace Orbit.Runtime
         private void ShowCards()
         {
             InterruptAudio();
+            ClosePicker();
             EndSpotView();
             modal = false;
             durationInput = null;
@@ -326,6 +330,7 @@ namespace Orbit.Runtime
             if (!active) return;
             session.Room?.Tick(Array.Exists(placements, p => p != null && p.UsesCard));
             foreach (var place in placements) place?.Tick();
+            TickPicker();
             voiceFrame?.Invoke();
             TickProximity();
             TickSpaces();
@@ -351,6 +356,8 @@ namespace Orbit.Runtime
         {
             disposed = true;
             audio.Dispose();
+            ClosePicker();
+            foreach (var photo in photos) if (photo != null) UnityEngine.Object.Destroy(photo);
             targetLabel?.Dispose();
             proximityNotice?.Dispose();
             foreach (var place in placements) place?.Dispose();

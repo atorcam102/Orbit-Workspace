@@ -23,6 +23,8 @@ namespace Orbit.Runtime
             if (card?.kind != CardKind.Calendar) monthOffset[i] = 0;
             head.Clear();
             body.Clear();
+            if (photos[i] != null) UnityEngine.Object.Destroy(photos[i]);
+            photos[i] = null;
             body.RemoveFromClassList("elapsed");
             if (card == null) return;
             foreach (CardKind kind in Enum.GetValues(typeof(CardKind)))
@@ -46,6 +48,7 @@ namespace Orbit.Runtime
                 case CardKind.Time: WallClock(body, card); break;
                 case CardKind.Calendar: CalendarPanel(body, card); break;
                 case CardKind.Habit: Habit(body, card); break;
+                case CardKind.Photo: PhotoPanel(body, card); break;
             }
         }
 

@@ -181,5 +181,57 @@ namespace Orbit.Tests
             yield return Tap("swap-2", "Launcher");
             CheckHandRay(2, "edit-note");
         }
+
+        [UnityTest]
+        public IEnumerator PhotoFrameKeepsOnlyAResizedLocalCopyAndForgetsItOnDelete()
+        {
+            yield return OpenBoard();
+            yield return Tap("widgets", "Launcher");
+            CheckHandRay(3, "widget-photo");
+            yield return Tap("widget-photo", "Launcher");
+            CheckHandRay(3, "choose-photo", "sample-photo");
+            yield return Tap("sample-photo", "Launcher");
+            CheckHandRay(3, "save-photo");
+            Assert.IsNotNull(PanelRoot("Launcher").Q<Image>("preview-photo").image);
+            yield return Tap("go-back", "Launcher");
+            // Exercise the same post-picker callback with a generated local test image.
+            var board = ActiveBoard();
+            var finish = board.GetType().GetMethod("FinishPhoto", Hidden);
+            var outcome = System.Enum.Parse(finish.GetParameters()[0].ParameterType, "Selected");
+            finish.Invoke(board, new object[] {outcome, new byte[17]});
+            yield return null;
+            Assert.IsNotNull(PanelRoot("Launcher").Q<Button>("choose-photo"));
+            var original = new Texture2D(1600, 800, TextureFormat.RGB24, false);
+            var pixels = new Color32[1600 * 800];
+            for (int i = 0; i < pixels.Length; ++i)
+                pixels[i] = new Color32((byte)(i % 1600 / 8), (byte)(i / 1600 / 4), 156, 255);
+            original.SetPixels32(pixels);
+            original.Apply();
+            byte[] jpeg = original.EncodeToJPG();
+            Object.Destroy(original);
+            finish.Invoke(board, new object[] {outcome, jpeg});
+            yield return null;
+            yield return null;
+            yield return Tap("save-photo", "Launcher");
+            var path = CurrentMedia(".img");
+            try
+            {
+                Assert.IsTrue(File.Exists(path));
+                CheckHandRay(1, "fit-photo");
+                yield return Tap("fit-photo", "Panel 1");
+                yield return OpenBoard();
+                var frame = PanelRoot("Panel 1").Q<Image>("picture");
+                Assert.AreEqual(1280, frame.image.width);
+                Assert.AreEqual(640, frame.image.height);
+                Assert.AreEqual(ScaleMode.ScaleAndCrop, frame.scaleMode);
+                yield return Tap("fit-photo", "Panel 1");
+                Assert.AreEqual(ScaleMode.ScaleToFit, frame.scaleMode);
+                yield return Tap("actions", "Panel 1");
+                yield return Tap("delete-panel", "Launcher");
+                yield return Tap("confirm-delete", "Launcher");
+                Assert.IsFalse(File.Exists(path));
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
     }
 }

@@ -46,6 +46,13 @@ foreach ($permission in 'HAND_TRACKING','SPATIAL_DATA') {
         $issues += "Missing permission $permission"
     }
 }
+# Selecting a single photo should never require reading the user's entire library.
+if ($info -match "^uses-permission: name='android\.permission\.(READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE|READ_MEDIA_IMAGES)'") {
+    $issues += 'Unexpected broad photo or storage permission'
+}
+if ($info -match "^uses-permission: name='android\.permission\.RECORD_AUDIO'") {
+    Write-Output 'Voice notes declare microphone access. Check the runtime prompt separately.'
+}
 # Read only attributes of the same meta-data element. Never count unrelated
 # enabled features or permissions as evidence for a specific flag.
 $flags = @{}

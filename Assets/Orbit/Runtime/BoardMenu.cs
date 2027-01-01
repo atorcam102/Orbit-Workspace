@@ -10,6 +10,7 @@ namespace Orbit.Runtime
         private VisualElement Page(string id, string title, Action goBack)
         {
             InterruptAudio();
+            ClosePicker();
             EndSpotView();
             if (!modal && Device) launcher.FaceViewer(session.Camera.transform);
             modal = true;

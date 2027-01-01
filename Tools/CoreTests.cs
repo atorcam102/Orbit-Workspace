@@ -539,6 +539,41 @@ internal static class CoreTests
             "Reject invalid alarm and dial settings");
     }
 
+    private static void Photos()
+    {
+        bool Rejects(byte[] bytes)
+        {
+            try { PhotoInfo.Inspect(bytes); return false; }
+            catch (InvalidDataException) { return true; }
+        }
+        byte[] png = {137,80,78,71,13,10,26,10, 0,0,0,13, 73,72,68,82, 0,0,6,0, 0,0,4,0};
+        var shape = PhotoInfo.Inspect(png);
+        Check(shape.Png && shape.Width == 1536 && shape.Height == 1024, "Read PNG dimensions before decoding");
+        png[18] = 33;
+        Check(Rejects(png) && Rejects(new byte[4]) && Rejects(new byte[64]), "Bound photo dimensions and formats");
+        byte[] jpeg = {255,216, 255,225,0,34, 69,120,105,102,0,0, 73,73,42,0,8,0,0,0,
+            1,0, 18,1,3,0,1,0,0,0,6,0,0,0, 0,0,0,0, 255,192,0,11,8,0,2,0,3,1,1,17,0};
+        shape = PhotoInfo.Inspect(jpeg);
+        Check(!shape.Png && shape.Width == 3 && shape.Height == 2 && shape.Orientation == 6 &&
+            shape.RotatedIndex(0,0,3,2) == 4 && shape.RotatedIndex(2,1,3,2) == 1, "Read phone orientation and rotate clockwise");
+        for (byte orientation = 1; orientation <= 8; ++orientation)
+        {
+            jpeg[30] = orientation;
+            var frame = PhotoInfo.Inspect(jpeg);
+            var positions = new System.Collections.Generic.HashSet<int>();
+            for (int i = 0; i < 6; i++)
+            {
+                int index = frame.RotatedIndex(i % 3, i / 3, 3, 2);
+                if (index >= 0 && index < 6) positions.Add(index);
+            }
+            if (positions.Count != 6 || frame.Orientation != orientation)
+                throw new Exception("Invalid rotation " + orientation);
+        }
+        Check(true, "All eight EXIF orientations preserve every pixel of a non-square image");
+        jpeg[5] = 200;
+        Check(Rejects(jpeg), "Reject a JPEG marker that runs past the input");
+    }
+
     public static int Main()
     {
         string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString())).FullName;
@@ -556,6 +591,7 @@ internal static class CoreTests
             Spaces();
             VoiceNotes(directory);
             DailyWidgets();
+            Photos();
             ExactTimes();
             Transport().GetAwaiter().GetResult();
             Console.WriteLine($"{passed} checks passed");

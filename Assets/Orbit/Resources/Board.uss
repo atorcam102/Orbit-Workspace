@@ -428,3 +428,17 @@
 .check-dot.current { border-width: 3px; border-color: #d3ffe4; }
 .quick .action#habit-toggle { height: 77px; }
 .quick .action.primary#habit-toggle { background-color: #9af4c9; }
+
+/* Photo imports and frames */
+.quick.Photo .header > .glyph { color: #ffbfeb; }
+.launcher .choice.Photo { background-color: rgba(233,145,219,.13); border-color: rgba(245,174,225,.3); }
+.launcher .choice.Photo:hover { background-color: rgba(233,145,219,.24); }
+.launcher .Photo .choice-art, .launcher #photo-page .choice-art { rotate: 6deg; }
+.launcher #photo-page .choice-art { width: 185px; height: 185px; margin: 16px 0 18px; align-self: center; }
+.launcher #photo-page .photo-title { font-size: 37px; -unity-text-align: middle-center; }
+.launcher #photo-page .pair { margin-top: auto; margin-bottom: 0; }
+.launcher #photo-page .action, .launcher #photo-preview .action { height: 76px; font-size: 25px; }
+.launcher #preview-photo { height: 298px; width: 100%; }
+.launcher #save-photo { margin-top: auto; }
+.quick #picture { width: 100%; height: 369px; border-radius: 24px; overflow: hidden; background-color: rgba(8,15,31,.32); }
+.quick #fit-photo { height: 70px; margin-top: auto; }
