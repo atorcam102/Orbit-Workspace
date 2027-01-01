@@ -1,0 +1,50 @@
+ORBIT WORKSPACE  |  Albert Torras
+Unity · Track B · PICO Emulator project
+https://github.com/atorcam102/Orbit-Workspace
+
+The APK runs offline. No account or model is required. English and Spanish
+are available. The language switch shows the language you can switch to.
+
+OPEN THE APP
+
+Install the included APK on PICO Emulator. Open Orbit Workspace. If the
+system shows its hand tracking notice, review it and decide whether to allow
+hand input. In the lower-right controller menu, select Eye Gesture Mode.
+Aim the ring with the mouse. Click to pinch, or hold the header for half a
+second and drag slowly. These steps use a simulated hand with the webcam off.
+
+TRY IT IN TWO MINUTES
+
+1. On the first screen choose Spaces, then Kitchen. If panels are already
+   visible, use the Orbit or plus button on a panel to reach Home.
+   Check Tea, start Steep tea and move the list by its top edge. A green pin
+   means Orbit has located the saved reference. An amber pin needs attention.
+
+2. Open the list's three dots. Choose Remind me, pick 1 m and use Preview.
+   The list folds and reopens as the simulated distance changes. This preview
+   leaves the real reminder setting alone. Use Done to keep a radius, or
+   Pin here and save if the panel is free.
+
+3. Open Home and choose Find. Pick Wallet, or Mark then Wallet if a list
+   appears. Move the target to one side, adjust depth with + or - and save.
+   Orbit shows the direction and distance to the point you marked. Move the
+   mark yourself if you put the wallet somewhere else.
+
+4. Switch to Desk. Tap a date, enter a short plan and confirm. Return to
+   Kitchen. The list, position and running timer belong to that space.
+   In Settings, enable Ambient. Close the menu and look at the middle panel.
+   After four seconds the side panels fold. Point to one or tap it to reopen.
+
+5. Try Widgets, Photo, Try example. To use all three slots, choose a free
+   panel to put away. Retrieve it later in Saved. A pin or a running timer
+   protects a panel from being replaced. Recording a voice note is optional.
+
+WHAT THE TEST SHOWS
+
+The enclosed PNG files are captures from the running Android app. The guide
+shows a manual location after relaunch. The photo frame uses a test image.
+Physical hand accuracy, microphone capture, real room persistence, printed
+target tracking and passthrough still need a headset. Alerts need Orbit open.
+
+Full setup and verification details are in the repository under Docs/PICO.md
+and Docs/Testing.md. SHA256SUMS.txt lists the files in this folder.

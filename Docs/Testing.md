@@ -1,8 +1,35 @@
 # Validation
 
+## Orbit 0.3.0, 1 January 2027
+
+The Unity runtime and tests were checked again in a clean local clone of [8e63ed5](https://github.com/atorcam102/Orbit-Workspace/commit/8e63ed5adb567ac11c1898160a800845a10025e4). Its commit matched GitHub main at the time of the check. The Android and Windows players were built separately with Unity **6000.6.12f1**. The production builds exclude the Windows verification harness.
+
+| Check | Result |
+| --- | --- |
+| [Core](../Tools/CoreTests.cs) | 171 passed. Includes proximity, directional guidance, space changes, dates, habits, sound and image validation. |
+| [Spatial memory](../Assets/Orbit/Tests/SpatialMemoryTests.cs), [widgets](../Assets/Orbit/Tests/WidgetTests.cs) and the existing Play Mode suite | 43 of 43 passed in the development project and again after a clean import. No skips. Simulated camera movement tested entering and leaving a radius, switching on return, and keeping a text editor open. |
+| [Windows verification player](../Assets/Orbit/PlayerChecks/WindowsSmoke.cs) | Passed at 1600 × 900 and 1280 × 960 using a virtual mouse and UI Toolkit text events. Includes placing a marker, changing spaces, editing a plan, opening the sample photo, placing a habit on a full board, inspecting a distance reminder and reopening a folded label by hovering. |
+| [Android managed code](../Tools/Test-Pico-Managed.ps1) | Roslyn compiled the Android branches against installed Unity, PICO and AR Foundation assemblies with warnings treated as errors. |
+| [APK](../Tools/Test-PicoApk.ps1) | Signature, ARM64, Unity Activity, IL2CPP, PICO SDK code 6032, required feature flags and media permissions passed. The release check accepted version 0.3.0, code 3, and rejected the previous 0.2.0 build. |
+| [Launcher](../Tools/Test-PicoLauncher.ps1) and [printed targets](../Tools/Artwork/check_cards.py) | Seven simulated launcher checks passed. Both PDFs match the three Unity reference images at 80 mm. |
+| [Portable packages](../Tools/Write-OrbitArchive.ps1) | All 226 Windows ZIP entries and all 6 PICO ZIP entries matched their staged files by SHA-256. All 213 Windows runtime files also matched the original player output. The Windows packager rejected a 0.2.0 player. |
+
+### PICO Emulator 6.3.1
+
+The following checks used successive development APKs for 0.3.0. The final signed APK had SHA-256 `1491155546026188d6321c1682b1191aa8af7567118ac84e7f6461de2fb90ab3`. Input used the simulated right hand in Eye Gesture Mode inside the app. The earlier two-hand tests are documented below.
+
+1. Choose **Remind me → 1 m → Preview** on a list. The label folded, reopened with a notice and returned to the original setting. This supplied simulated distances. The Play Mode suite separately moved the camera through the real proximity logic.
+2. Place a **Wallet** marker to the left, save it and relaunch the Android app. Selecting Wallet again showed the same [left arrow and 1.9 m range](Orbit-PICO-Guide.png). The item itself was never tracked.
+3. Switch spaces, edit a date and return to it after relaunch. The active space, the plan and the pre-existing panels survived. Automatic changes across rooms were checked with a moving Unity camera.
+4. Open **Voice**. Android still showed microphone access as ungranted. Unity tested preview, playback, persistence, failed reads and deletion with a synthetic clip.
+5. Import a test PNG with the system picker, fill the frame, remove the separate input file and relaunch. The [saved copy and framing](Orbit-PICO-Photo.png) survived. Opening the picker and saving the frame used simulated pinches. Selecting the file inside Android's system window required an Android tap.
+6. On the final APK enable **Ambient**, face the groceries and wait. The [side panels folded](Orbit-PICO-Ambient.png). Selecting the recipe reopened it. Ambient was then turned off.
+
+**Still open.** Test the Windows system file chooser manually. Verify microphone capture, real hand targeting, room persistence after a device restart, anchor drift, passthrough and moving printed targets with a physical headset. Closing the Android app is a different test from rebooting the emulator or the headset.
+
 ## Orbit 0.2.0, 31 December 2026
 
-The [Win64 package](https://github.com/atorcam102/Orbit-Workspace/commit/58f636057b6b31f746e887af8d257c1a7fd527ed) and [ARM64 IL2CPP APK](https://github.com/atorcam102/Orbit-Workspace/commit/65417734d165004d14b231c36f1d4c390c5eed08) were built with Unity **6000.6.12f1** in separate GitHub checkouts. The later change adds recovery when the PICO provider cannot find the saved room. The [English board](Orbit-Board.png), [Spanish launcher](Orbit-Inicio.png) and [Windows verification player](Orbit-Paneles.png) show actual camera renders. The desktop dock is a separate overlay and sits outside the scene camera.
+The [Win64 package](https://github.com/atorcam102/Orbit-Workspace/commit/58f636057b6b31f746e887af8d257c1a7fd527ed) and [ARM64 IL2CPP APK](https://github.com/atorcam102/Orbit-Workspace/commit/65417734d165004d14b231c36f1d4c390c5eed08) were built with Unity **6000.6.12f1** in separate GitHub checkouts. The later change adds recovery when the PICO provider cannot find the saved room. The [English board](Orbit-Board.png), [Spanish launcher from 0.2.0](https://github.com/atorcam102/Orbit-Workspace/blob/41aba55/Docs/Orbit-Inicio.png) and [Windows verification player](Orbit-Paneles.png) show actual camera renders. The desktop dock is a separate overlay and sits outside the scene camera.
 
 | Check | Result and coverage |
 | --- | --- |
@@ -22,7 +49,7 @@ Earlier Windows builds logged shader warnings in PICO outline and environment de
 
 ## PICO emulator walkthrough
 
-The Android test used **PICO XR SDK 6.3.2**, **PICO Emulator 6.3.1** and the right hand in **Eye Gesture Mode** (`eye_hand` in the CLI). PICO CLI dispatched simulated taps and drags to the running APK. The application used its normal PICO input and local anchor code. No camera, physical headset or printed target was involved.
+This 0.2.0 Android test used **PICO XR SDK 6.3.2**, **PICO Emulator 6.3.1** and the right hand in **Eye Gesture Mode** (`eye_hand` in the CLI). PICO CLI dispatched simulated taps and drags to the running APK. The application used its normal PICO input and local anchor code. No camera, physical headset or printed target was involved.
 
 1. Create a list from **Templates → Groceries**. Check Milk and Bread. Create a timer, tap its dial, set **7** seconds and leave it stopped.
 2. Enter **Tea at 5** on the in-app keyboard and put the note away. Bring it back from **Saved**. Move the timer down with a pinch.
@@ -68,6 +95,14 @@ Wait for the test process to exit before using the same project in another Unity
 ```
 
 The Windows script builds a dedicated verification player in `Builds/Check` and runs it twice. It uses its own product name, independent preferences and a compile-time flag. The regular player and APK exclude this harness. Files named `Logs/Orbit-Win-*.png` show the camera output. For a hidden window the harness explicitly requests an offscreen UI repaint. The screen-space dock is exercised by pointer input, independently of those images.
+
+Build the regular players separately with the Orbit menu. After building, the following commands validate and package the files. Each name must be unused. The PICO packager takes an optional `-Apk` for a separate Android checkout. The Windows packager accepts `-PlayerDirectory` for a separate Win64 build.
+
+```powershell
+.\Tools\Test-PicoApk.ps1 -MatchProject
+.\Tools\Package-Pico.ps1 -Name Orbit-03-PICO
+.\Tools\Package-Windows.ps1 -Name Orbit-03-Windows
+```
 
 ## Manual checks
 

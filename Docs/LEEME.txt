@@ -1,11 +1,24 @@
 ORBIT WORKSPACE  ·  Albert Torras
-Versión 0.2.0 para Windows de 64 bits
+Versión 0.3.0 para Windows de 64 bits
 
 Extrae la carpeta completa. Abre OrbitWorkspace.exe y conserva las carpetas que
 lo acompañan. Si ves los botones en inglés, pulsa ES. Puedes usar Orbit sin
 cuenta, sin conexión y sin gafas.
 
 PRUEBA EN UN MINUTO
+
+1. En Espacios, abre Cocina. Si ya estás viendo paneles, usa + o el icono
+   de Orbit para abrir el menú. Marca Té y arrastra el reloj por arriba.
+2. Pulsa los tres puntos de la lista, Avísame, 1 m y Simular. La lista se
+   recoge y vuelve a abrirse en siete segundos. Puedes probarlo sentado.
+3. Vuelve al menú. En Buscar, elige Cartera y arrastra el punto a un lado.
+   Usa + o - para cambiar la distancia. Pulsa Guardar este punto. Verás una
+   flecha y la distancia al lugar que marcaste. Si mueves el objeto, actualiza
+   la marca. En el PC la posición es virtual.
+4. En Espacios, cambia a Escritorio. Pulsa Hoy en el calendario, escribe un
+   plan y pulsa Listo. Vuelve a Cocina para recuperar tus otros paneles.
+
+CREA TU PROPIO TABLERO EN ESPACIOS > INICIO
 
 1. Crea una lista. Escribe Pan, pulsa Otro, escribe Café y pulsa Listo.
    Pulsa una fila para marcarla. El lápiz permite editarla.
@@ -16,6 +29,16 @@ PRUEBA EN UN MINUTO
    Verás un aviso al cabo de siete segundos.
    Las alertas solo suenan mientras Orbit está abierto. Al volver a entrar,
    el reloj calcula el tiempo restante.
+
+PARA PERSONALIZARLO
+
+En Widgets puedes añadir un reloj, un hábito, un calendario, una foto,
+una nota de voz o un temporizador. En Foto, pulsa Ver ejemplo para probar
+el marco sin elegir ningún archivo. La grabación de voz es opcional.
+
+En los ajustes del inicio activa Ambiente y cierra el menú. Aparta el cursor
+cuatro segundos y vuelve a acercarlo para desplegar un panel. Los que tienen
+un aviso de proximidad se abren según la distancia elegida.
 
 PARA VOLVER A ENCONTRARLOS
 
@@ -31,9 +54,9 @@ Las rutinas quedan disponibles desde el inicio. La flecha superior de la guía
 vuelve a los paneles.
 
 La versión de Windows simula el seguimiento de tarjetas sin usar la cámara.
-En el emulador de PICO se ha probado el APK con la mano derecha simulada.
+En el emulador de PICO se ha probado el APK con ambas manos simuladas.
 Falta comprobar los gestos y la memoria de la habitación en unas gafas reales.
-No guardes información confidencial en las notas locales.
+Los archivos se guardan en local. Evita guardar información confidencial.
 
 En Docs encontrarás el inicio rápido, las tarjetas opcionales en PDF y las
 licencias de las tipografías.
