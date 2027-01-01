@@ -233,5 +233,51 @@ namespace Orbit.Tests
             }
             finally { if (File.Exists(path)) File.Delete(path); }
         }
+
+        [UnityTest]
+        public IEnumerator AmbientFoldsAndReopensWithoutMovingCardsOrHidingAnAlarm()
+        {
+            yield return OpenBoard();
+            yield return Tap("board-settings", "Launcher");
+            CheckHandRay(3, "ambient", "sound");
+            yield return Tap("ambient", "Launcher");
+            Assert.AreEqual("on", PlayerPrefs.GetString("Orbit.Ambient.v1"));
+            CaptureWorkspace("AmbientSettings");
+            yield return Tap("go-back", "Launcher");
+            yield return Tap("spaces", "Launcher");
+            yield return Tap("open-space-1", "Launcher");
+            yield return OpenBoard();
+            yield return Tap("set-duration", "Panel 0");
+            yield return Tap("num-7", "Launcher");
+            yield return Tap("duration-play", "Launcher");
+            var pose = GameObject.Find("Panel 2").transform;
+            var here = pose.position;
+            var left = PanelRoot("Panel 0");
+            var right = PanelRoot("Panel 2");
+            yield return new WaitForSecondsRealtime(4.65f);
+            CheckHandRay(0, "expand");
+            CheckHandRay(2, "expand");
+            CaptureWorkspace("Ambient");
+            var panel = TargetPanel(2);
+            var point = panel.GetType().GetMethod("SetHandFeedback");
+            point.Invoke(panel, new object[] {true, false, here, false});
+            yield return new WaitForSecondsRealtime(.65f);
+            Assert.IsNull(right.Q<Button>("expand"));
+            Assert.Less(Vector3.Distance(here, pose.position), .0001f);
+            CheckHandRay(2, "edit-note");
+            point.Invoke(panel, new object[] {false, false, here, false});
+            yield return new WaitForSecondsRealtime(2.4f);
+            Assert.IsNull(left.Q<Button>("expand"));
+            Assert.AreEqual("00:00", left.Q<Label>(className: "digits").text);
+            CheckHandRay(0, "toggle");
+            yield return Tap("toggle", "Panel 0");
+            yield return Tap("create", "Panel 0");
+            yield return Tap("board-settings", "Launcher");
+            yield return Tap("ambient", "Launcher");
+            yield return Tap("go-back", "Launcher");
+            yield return Tap("close-home", "Launcher");
+            Assert.AreEqual("off", PlayerPrefs.GetString("Orbit.Ambient.v1"));
+            CheckHandRay(1, "item-0");
+        }
     }
 }

@@ -61,8 +61,8 @@ namespace Orbit.Runtime
                 bool pin = choice > 0 && !Panels[i].IsPinned;
                 apply.Set(Mark.Check, pin ? T("Pin here and save", "Fijar aquí y guardar") : T("Done", "Listo"));
                 demo.SetEnabled(choice > 0);
-                help.text = choice == 0 ? T("This panel stays open. Releasing a pin also turns reminders off.",
-                    "El panel queda abierto. Al soltar su chincheta también se desactiva el aviso.") :
+                help.text = choice == 0 ? T("No distance alerts. Releasing the pin also turns reminders off.",
+                    "Sin avisos de distancia. Al soltar la chincheta también se desactiva el aviso.") :
                     !pin && !placement.Located ? T("Waiting for the saved place. Alerts pause while tracking is lost.",
                         "Buscando el lugar guardado. Sin seguimiento, los avisos se pausan.") :
                     T("It folds when you leave and opens when you return. Keep this space open in Orbit.",
@@ -124,7 +124,7 @@ namespace Orbit.Runtime
                             T("Opens within ", "Se abre a ") + Mathf.RoundToInt(range) + " m",
                             () => Expand(slot));
                 }
-                else panel.Unfold();
+                else if (!AmbientCard(i, card, range, preview)) panel.Unfold();
             }
             proximityNotice?.Tick();
         }

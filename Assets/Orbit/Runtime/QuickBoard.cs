@@ -86,6 +86,8 @@ namespace Orbit.Runtime
         private void InstallPlacement(int i, bool newSlot = false)
         {
             arrivals[i].Reset();
+            keepOpen[i] = 0;
+            attention[i].Reset();
             placements[i] = new PanelPlacement(Panels[i], i, session.Room, session.Camera.transform, T,
                 () => Focus(-1), true, newSlot, Scope(spaces.active));
         }
@@ -221,6 +223,7 @@ namespace Orbit.Runtime
 
         private void ShowCards()
         {
+            ResetAttention();
             InterruptAudio();
             ClosePicker();
             EndSpotView();
@@ -248,6 +251,7 @@ namespace Orbit.Runtime
 
         public void Gather()
         {
+            ResetAttention();
             var eye = Device ? session.Camera.transform : null;
             for (int i = 0; i < BoardState.Slots; i++) Panels[i].Reset(eye);
             PlayerPrefs.Save();

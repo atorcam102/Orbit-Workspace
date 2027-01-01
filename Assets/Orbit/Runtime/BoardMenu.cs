@@ -118,9 +118,22 @@ namespace Orbit.Runtime
         private void Settings()
         {
             var body = Page("board-settings", T("Settings", "Ajustes"), Home);
+            var mode = new Control(launcher.Header, "ambient", ambient ? Mark.Moon : Mark.Sun,
+                ambient ? T("Ambient on", "Ambiente activo") : T("Ambient off", "Ambiente inactivo"), ToggleAmbient);
+            mode.EnableInClassList("selected", ambient);
             session.AddSettings(body, Settings);
             if (Any) new Control(body, "gather", Mark.Center, T("Gather all panels", "Reunir los paneles"), Gather, "wide");
             var hint = Ui.Box(body, "help");
+            if (ambient)
+            {
+                hint.Add(new OrbitIcon(Mark.Moon));
+                Ui.Label(hint, Device
+                    ? T("Panels fold after 4 seconds. Turn toward a panel or point to reopen it.",
+                        "Los paneles se recogen en 4 segundos. Gira la cabeza hacia uno o apunta para abrirlo.")
+                    : T("Panels fold after 4 seconds. Hover over one or click to open it again.",
+                        "Los paneles se recogen en 4 segundos. Pasa el ratón por encima o pulsa para abrirlos."), "help-text");
+                return;
+            }
             hint.Add(new OrbitIcon(Mark.Hand));
             Ui.Label(hint, Device
                 ? T("Pinch and move a panel. Release to pin it. Pinch twice in empty space to gather your panels.",

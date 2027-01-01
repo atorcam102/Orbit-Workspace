@@ -574,6 +574,22 @@ internal static class CoreTests
         Check(Rejects(jpeg), "Reject a JPEG marker that runs past the input");
     }
 
+    private static void Ambient()
+    {
+        var gate = new AttentionGate();
+        bool Look(int frames, float dot = -1f, bool pointing = false, bool busy = false)
+        {
+            for (int i = 0; i < frames; ++i) gate.Step(busy, pointing, dot, .1f);
+            return gate.Folded;
+        }
+        Check(!Look(39) && Look(3), "Ambient panels fold after four idle seconds");
+        Check(Look(2, 1) && Look(3, .97f) && Look(2, 1) && !Look(2, 1), "Require sustained head attention");
+        Check(!Look(60, .97f) && Look(44, .9f), "Head jitter near a panel does not close it");
+        Check(!Look(5, pointing: true) && !Look(36) && Look(6), "Hand or mouse hover opens and resets the delay");
+        Check(!Look(45, busy: true), "Grabs, playback and timer alerts keep a panel open");
+        Check(!gate.Step(false, false, float.NaN, 90), "Skip a frame stall after resume");
+    }
+
     public static int Main()
     {
         string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString())).FullName;
@@ -592,6 +608,7 @@ internal static class CoreTests
             VoiceNotes(directory);
             DailyWidgets();
             Photos();
+            Ambient();
             ExactTimes();
             Transport().GetAwaiter().GetResult();
             Console.WriteLine($"{passed} checks passed");

@@ -47,6 +47,7 @@ namespace Orbit.Tests
             }
             originals.Clear();
             foreach (string key in ExtraKeys()) Backup(key);
+            Backup("Orbit.Ambient.v1");
             Backup("Orbit.Places.desktop.v1");
             Backup("Orbit.Places.desktop.v1.mirror");
             Backup("Orbit.Places.desktop.v1.unreadable");
